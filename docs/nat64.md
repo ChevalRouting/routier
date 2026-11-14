@@ -1,0 +1,154 @@
+# NAT64
+
+Routing's NAT editor includes a NAT64 section that owns IPv6-to-IPv4 translation
+per client subnet. It uses
+Jool, the well-known `64:ff9b::/96` prefix, and PREF64 router advertisements.
+CLAT runs in the guest and discovers the translation prefix through PREF64.
+Enabling NAT64 does not remove DHCPv4 or any existing IPv4 address.
+
+## Configuration
+
+```yaml
+nftables:
+  nat64:
+    public:
+      enabled: true
+      id: 1
+      interface: public
+      source: 2001:db8:1::/64
+      egress: air
+      pool4: 192.0.2.64
+      dns64: true
+```
+
+`interface` and `egress` reference configured interface names, or a WireGuard
+name for egress. `source` can be a subnet or a single client's `/128` during a
+limited test. Source ranges cannot overlap. The egress must be selected explicitly;
+choose the existing policy's tunnel when translated traffic must use that tunnel.
+Set `gateway` for an Ethernet egress; omit it for a point-to-point tunnel.
+
+`pool4` is one dedicated unused IPv4 address per entry. It is assigned inside the
+translator namespace and masqueraded on the selected egress. It must not be an
+existing router address or host route. The documentation addresses above are
+examples; allocate an unused address before applying a real configuration.
+
+The stable numeric `id` must be unique and between 1 and 4095. It reserves:
+
+| Resource | Value |
+| --- | --- |
+| Network namespace | `routier-nat64-<id>` |
+| Router veth | `rn64<id>` |
+| Routing table | `64000 + id` |
+| Policy rule priority | `20000 + id` |
+| Transit network | A dedicated `/30` inside `169.254.64.0/18` |
+
+Runtime setup rejects an occupied routing table or policy priority. Keep these
+resources out of manual configuration and other routing managers.
+
+## Generated configuration
+
+Each enabled entry gets an isolated Jool netfilter instance, IPv4 translation
+pool, veth pair and routes. Only the selected ingress interface and IPv6 source
+range route the NAT64 prefix to that instance. The firewall rejects incorrect
+namespace sources and egress paths, and masquerades translated IPv4 on the
+selected egress. IPv4 destinations in private, shared, loopback, link-local,
+documentation, benchmark, multicast and reserved ranges are blocked.
+
+PREF64 is added to the client interface's existing radvd configuration. Router
+advertisements must already be enabled on that interface. The advertised prefix
+lifetime is 600 seconds. Advertisement is link-wide even when a test entry limits
+translation to one `/128`; other clients on that link cannot use the translator.
+
+With `dns64: true`, Routier adds the source range to BIND's DNS64 clients and DNS
+ACL, listens on the client interface's static IPv6 addresses, opens the required
+DNS firewall rules and advertises its IPv6 resolver through RDNSS on that link.
+DNS64 requires the local recursive resolver on port 53. Views, VRF resolver
+instances and VRF client or egress interfaces are not supported in this first
+version. DNSSEC validation is retained and `break-dnssec` stays disabled.
+
+The effective subnet list is rendered to `/etc/routier/nat64.json` for review.
+Runtime ownership is stored under `/run/routier/nat64.json`, rebuilt on boot.
+The normal draft, validation, apply and confirmation workflow remains in use.
+
+## Apply and removal
+
+Jool must be installed for the running kernel before applying an enabled entry.
+Routier uses `modprobe jool`, so install matching modules and run `depmod` first.
+Runtime setup precedes the DNS and RA reload. Failed setup removes newly created
+instances. Unchanged entries retain their translation state and sessions.
+
+To edit an active entry, disable it and apply, then edit and enable it in a second
+apply. Removing an entry reloads DNS and RA configuration before deleting its
+namespace and owned routes. Clients can retain the old PREF64 until its 600-second
+lifetime expires. Translation sessions do not survive disable, reboot or an
+instance replacement. No translator HA state synchronization is provided.
+
+## Testing on an existing VM
+
+Keep the VM's existing IPv4 addresses, routes and services intact. Start with an
+isolated guest namespace or test container with IPv6-only uplink connectivity and
+a separate CLAT interface. Use an allocated IPv6 address and a `/128` source entry
+for that client. The physical link remains dual stack throughout.
+
+Use the NAT64 editor to select the client interface, source, egress and dedicated
+translation address. Review the render diff, apply and confirm through Routier.
+Do not add manual production Jool, BIND or radvd overrides alongside this setting.
+
+Check received router advertisements for PREF64 and verify that CLAT learns
+`64:ff9b::/96` without a configured prefix or DNS-based discovery fallback. Verify
+native IPv6, IPv4 literals through CLAT, DNS64 answers for an A-only test name,
+TCP, UDP, ICMP and MTU behavior. Check that translated traffic leaves through the
+selected egress and cannot fall back to another interface. Finally disable the
+entry and verify removal and continued operation of the VM's original IPv4.
+
+Inspect a configured translator with:
+
+```sh
+ip netns exec routier-nat64-1 jool instance display
+ip netns exec routier-nat64-1 jool -i routier stats display
+ip netns exec routier-nat64-1 jool -i routier session display
+ip -6 rule show
+ip rule show
+nft list table inet routier_nat64
+```
+
+## Local validation
+
+Run `task check-style`, `task test` and `task build EMBED=1`.
+`TestNAT64LinuxNetworkIntegration` additionally runs with
+`ROUTIER_NAT64_INTEGRATION=1` inside an isolated privileged Linux container with
+iproute2, nftables, radvd, BIND and a generated `/etc/bind/rndc.key`. It validates
+real namespace and policy routing plus generated configuration syntax. Its Jool
+commands are stubbed because the module must match the test kernel. It does not
+prove packet translation or CLAT discovery; those remain target-system tests.
+
+For `linux-stable`, build and package Jool against the exact running kernel's
+headers. Do not install an LTS or virtual-kernel module on a stable kernel.
+A kernel update requires a matching rebuilt module.
+
+## Build an APK with stable-kernel modules
+
+The APK can compile and own the two Jool NAT64 modules for an exact kernel:
+
+```sh
+task apk ARCH=x86_64 VERSION=0.0.0 RELEASE=425 \
+  JOOL_KERNEL_RELEASE=7.0.10-0-stable \
+  JOOL_KERNEL_DEV=linux-stable-dev=7.0.10-r0 \
+  JOOL_KERNEL_PACKAGE=linux-stable=7.0.10-r0
+```
+
+The isolated package builder installs kernel build dependencies without running
+bootloader hooks on its container filesystem. Normal install and upgrade hooks
+remain enabled in the resulting APK. The build downloads pinned Jool 4.1.15
+sources, verifies their SHA-256, builds
+against the selected headers and verifies the module vermagic. The package pins
+the corresponding runtime kernel and installs `jool_common.ko` and `jool.ko`
+below `/lib/modules/<release>/extra/routier/`. Both fresh installs and upgrades
+run `depmod` before starting or restarting the UI. The install hook does not load
+Jool or create a translator; enabling NAT64 through the config loads it normally.
+Omit the three build variables for a package without bundled modules.
+
+A bundled-module APK must be rebuilt for each kernel update. Its exact kernel
+dependency prevents an ordinary upgrade from silently leaving mismatched modules.
+The package upgrade restarts the UI and updates version metadata, without applying
+or rewriting the router configuration.

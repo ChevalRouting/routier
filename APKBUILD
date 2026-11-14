@@ -13,6 +13,26 @@ install="$pkgname.post-install $pkgname.post-upgrade $pkgname.pre-deinstall $pkg
 subpackages="$pkgname-openrc"
 source="$pkgname-$pkgver.tar.gz"
 
+_jool_version=4.1.15
+_jool_kernel_release=${JOOL_KERNEL_RELEASE:-}
+_jool_kernel_dev=${JOOL_KERNEL_DEV:-}
+_jool_kernel_package=${JOOL_KERNEL_PACKAGE:-}
+
+if [ -n "$_jool_kernel_release" ]; then
+	[ -n "$_jool_kernel_dev" ] && [ -n "$_jool_kernel_package" ] || return 1
+	depends="$depends kmod $_jool_kernel_package"
+	makedepends="$makedepends $_jool_kernel_dev"
+	source="$source https://github.com/NICMx/Jool/releases/download/v$_jool_version/jool-$_jool_version.tar.gz"
+fi
+
+prepare() {
+	default_prepare
+
+	if [ -n "$_jool_kernel_release" ]; then
+		printf '%s  %s\n' 51604bcf6a9f7fbb9080876102d05da01dc91d8c73cd5828fd73d5895643f8cd "$srcdir/jool-$_jool_version.tar.gz" | sha256sum -c -
+	fi
+}
+
 build() {
 	unset GOCACHE
 	unset GOMODCACHE
@@ -23,6 +43,17 @@ build() {
 	_ldflags="-s -w -X main.VERSION=${pkgver}-r${pkgrel} -X github.com/ChevalRouting/routier/pkg/server/api/app.Version=${pkgver}-r${pkgrel}"
 	CGO_ENABLED=1 go build -tags prod -ldflags="$_ldflags" -o routier ./cmd/routier
 	CGO_ENABLED=1 go build -tags prod -ldflags="$_ldflags" -o routier-ui ./cmd/routier-ui
+
+	if [ -n "$_jool_kernel_release" ]; then
+		for component in common nat64; do
+			(cd "$srcdir/jool-$_jool_version/src/mod/$component" && make KERNEL_DIR="/lib/modules/$_jool_kernel_release/build")
+		done
+
+		for module in common/jool_common nat64/jool; do
+			vermagic=$(modinfo -F vermagic "$srcdir/jool-$_jool_version/src/mod/$module.ko")
+			[ "${vermagic%% *}" = "$_jool_kernel_release" ] || return 1
+		done
+	fi
 }
 
 check() {
@@ -34,6 +65,17 @@ package() {
 	chgrp wheel "$pkgdir/usr/bin/routier"
 	chmod 4750 "$pkgdir/usr/bin/routier"
 	install -Dm755 routier-ui "$pkgdir/usr/bin/routier-ui"
+	install -Dm755 scripts/routier-depmod "$pkgdir/usr/libexec/routier/depmod"
+
+	if [ -n "$_jool_kernel_release" ]; then
+		for module in common/jool_common nat64/jool; do
+			install -Dm644 "$srcdir/jool-$_jool_version/src/mod/$module.ko" "$pkgdir/lib/modules/$_jool_kernel_release/extra/routier/${module##*/}.ko"
+		done
+
+		install -dm755 "$pkgdir/usr/share/routier"
+		printf '%s\n' "$_jool_kernel_release" > "$pkgdir/usr/share/routier/jool-kernel"
+	fi
+
 	install -dm755 "$pkgdir/usr/sbin"
 	ln -s /usr/bin/routier "$pkgdir/usr/sbin/setup-routier"
 	install -Dm640 scripts/routier.doas "$pkgdir/etc/doas.d/routier.conf"

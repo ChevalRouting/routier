@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+for directory in /lib/modules/*/extra/routier; do
+	[ -d "$directory" ] || continue
+	release=${directory%/extra/routier}
+	depmod -a "${release##*/}"
+done

@@ -3,6 +3,10 @@ set -e
 
 cd /app
 
+if [ -n "${JOOL_KERNEL_RELEASE:-}" ]; then
+  apk add --no-cache --no-scripts "${JOOL_KERNEL_DEV:?}" "${JOOL_KERNEL_PACKAGE:?}" kmod
+fi
+
 OUTDIR="dist/$(apk --print-arch)"
 
 mkdir -p "$OUTDIR"
