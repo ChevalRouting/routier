@@ -1,8 +1,6 @@
 #!/bin/sh
 set -eu
 
-/usr/libexec/routier/depmod
-
 install -dm700 /var/lib/routier
 install -dm700 /var/lib/routier/snapshots
 

@@ -2,9 +2,43 @@
 
 Routing's NAT editor includes a NAT64 section that owns IPv6-to-IPv4 translation
 per client subnet. It uses
-Jool, the well-known `64:ff9b::/96` prefix, and PREF64 router advertisements.
+Jool, a configurable per-instance prefix (default `64:ff9b::/96`), and PREF64 router advertisements.
 CLAT runs in the guest and discovers the translation prefix through PREF64.
 Enabling NAT64 does not remove DHCPv4 or any existing IPv4 address.
+
+## Installation
+
+NAT64 is optional. The base `routier` and `routier-openrc` packages do not depend
+on Jool. Install the third package to add the capability:
+
+```sh
+apk add routier-nat64
+```
+
+`routier-nat64` depends on the matching Routier version, `jool-tools`, `kmod` and
+the kernel package it was built against. It owns the Jool modules and runs
+`depmod` on installation and upgrade. It does not load Jool or change the router
+configuration; applying an enabled NAT64 entry loads the module.
+
+The NAT editor detects Jool tools and the module for the running kernel. Missing
+support shows an installation hint. A kernel upgrade needs matching modules;
+installing an add-on for a different kernel does not make NAT64 available yet.
+
+When upgrading from packages that bundled Jool modules in `routier`, install
+`routier-nat64` in the same package transaction to preserve support after reboot.
+Disable and apply NAT64 before removing the add-on. Removal refreshes module
+dependency metadata but does not unload modules or remove active translators.
+
+Build the optional package alongside Routier with:
+
+```sh
+task apk ARCH=x86_64 VERSION=0.0.0 RELEASE=427 \
+  JOOL_KERNEL_RELEASE=7.0.10-0-stable \
+  JOOL_KERNEL_DEV=linux-stable-dev=7.0.10-r0 \
+  JOOL_KERNEL_PACKAGE=linux-stable=7.0.10-r0
+```
+
+Omit the three kernel settings to build only the base and OpenRC packages.
 
 ## Configuration
 
@@ -23,7 +57,7 @@ nftables:
 
 `interface` and `egress` reference configured interface names, or a WireGuard
 name for egress. `source` can be a subnet or a single client's `/128` during a
-limited test. Source ranges cannot overlap. The egress must be selected explicitly;
+limited test. Overlapping source ranges on the same ingress require distinct, non-overlapping translation prefixes. The egress must be selected explicitly;
 choose the existing policy's tunnel when translated traffic must use that tunnel.
 Set `gateway` for an Ethernet egress; omit it for a point-to-point tunnel.
 
@@ -48,7 +82,8 @@ resources out of manual configuration and other routing managers.
 ## Generated configuration
 
 Each enabled entry gets an isolated Jool netfilter instance, IPv4 translation
-pool, veth pair and routes. Only the selected ingress interface and IPv6 source
+pool, veth pair and routes. Translation uses ports and ICMP identifiers
+`61001-65535`, outside Linux's default ephemeral range. Only the selected ingress interface and IPv6 source
 range route the NAT64 prefix to that instance. The firewall rejects incorrect
 namespace sources and egress paths, and masquerades translated IPv4 on the
 selected egress. IPv4 destinations in private, shared, loopback, link-local,
@@ -77,8 +112,9 @@ Routier uses `modprobe jool`, so install matching modules and run `depmod` first
 Runtime setup precedes the DNS and RA reload. Failed setup removes newly created
 instances. Unchanged entries retain their translation state and sessions.
 
-To edit an active entry, disable it and apply, then edit and enable it in a second
-apply. Removing an entry reloads DNS and RA configuration before deleting its
+Translation changes replace the affected instance in one apply, releasing conflicting
+routes before creating its replacement. Failed setup restores the previous instance.
+Renaming an entry or changing DNS64 preserves translation sessions. Removing an entry reloads DNS and RA configuration before deleting its
 namespace and owned routes. Clients can retain the old PREF64 until its 600-second
 lifetime expires. Translation sessions do not survive disable, reboot or an
 instance replacement. No translator HA state synchronization is provided.
@@ -125,30 +161,3 @@ prove packet translation or CLAT discovery; those remain target-system tests.
 For `linux-stable`, build and package Jool against the exact running kernel's
 headers. Do not install an LTS or virtual-kernel module on a stable kernel.
 A kernel update requires a matching rebuilt module.
-
-## Build an APK with stable-kernel modules
-
-The APK can compile and own the two Jool NAT64 modules for an exact kernel:
-
-```sh
-task apk ARCH=x86_64 VERSION=0.0.0 RELEASE=425 \
-  JOOL_KERNEL_RELEASE=7.0.10-0-stable \
-  JOOL_KERNEL_DEV=linux-stable-dev=7.0.10-r0 \
-  JOOL_KERNEL_PACKAGE=linux-stable=7.0.10-r0
-```
-
-The isolated package builder installs kernel build dependencies without running
-bootloader hooks on its container filesystem. Normal install and upgrade hooks
-remain enabled in the resulting APK. The build downloads pinned Jool 4.1.15
-sources, verifies their SHA-256, builds
-against the selected headers and verifies the module vermagic. The package pins
-the corresponding runtime kernel and installs `jool_common.ko` and `jool.ko`
-below `/lib/modules/<release>/extra/routier/`. Both fresh installs and upgrades
-run `depmod` before starting or restarting the UI. The install hook does not load
-Jool or create a translator; enabling NAT64 through the config loads it normally.
-Omit the three build variables for a package without bundled modules.
-
-A bundled-module APK must be rebuilt for each kernel update. Its exact kernel
-dependency prevents an ordinary upgrade from silently leaving mismatched modules.
-The package upgrade restarts the UI and updates version metadata, without applying
-or rewriting the router configuration.

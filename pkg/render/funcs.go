@@ -76,19 +76,24 @@ func parseHostIP(s string) net.IP {
 func templateFuncs(data TemplateData) template.FuncMap {
 	cfg := data.Config
 	return template.FuncMap{
-		"iface":      func(name string) string { return ifaceDevice(cfg, name) },
-		"addr":       func(ifaceName string) string { return ifaceAddr(cfg, ifaceName) },
-		"addr4":      func(ifaceName string) string { return ifaceAddr4(cfg, ifaceName) },
-		"addr6":      func(ifaceName string) string { return ifaceAddr6(cfg, ifaceName) },
-		"network4":   func(ifaceName string) string { return ifaceNetwork4(cfg, ifaceName) },
-		"network6":   func(ifaceName string) string { return ifaceNetwork6(cfg, ifaceName) },
-		"gateway":    func(ifaceName string) string { return ifaceGateway(cfg, ifaceName) },
-		"gateway6":   func(ifaceName string) string { return ifaceGateway6(cfg, ifaceName) },
-		"ip":         cidrIP,
-		"subnet":     cidrSubnet,
-		"join":       strings.Join,
-		"contains":   strings.Contains,
-		"extraLines": indentLines,
+		"nat64RDNSS":   func(name string) string { return nat64RDNSS(cfg, name) },
+		"nat64Table":   func() string { return nat64Table(cfg) },
+		"nat64DNS":     func() string { return nat64DNS(cfg) },
+		"nat64PREF64":  func(name string) string { return nat64PREF64(cfg, name) },
+		"nat64Enabled": func() bool { return len(cfg.NAT64Entries()) > 0 },
+		"iface":        func(name string) string { return ifaceDevice(cfg, name) },
+		"addr":         func(ifaceName string) string { return ifaceAddr(cfg, ifaceName) },
+		"addr4":        func(ifaceName string) string { return ifaceAddr4(cfg, ifaceName) },
+		"addr6":        func(ifaceName string) string { return ifaceAddr6(cfg, ifaceName) },
+		"network4":     func(ifaceName string) string { return ifaceNetwork4(cfg, ifaceName) },
+		"network6":     func(ifaceName string) string { return ifaceNetwork6(cfg, ifaceName) },
+		"gateway":      func(ifaceName string) string { return ifaceGateway(cfg, ifaceName) },
+		"gateway6":     func(ifaceName string) string { return ifaceGateway6(cfg, ifaceName) },
+		"ip":           cidrIP,
+		"subnet":       cidrSubnet,
+		"join":         strings.Join,
+		"contains":     strings.Contains,
+		"extraLines":   indentLines,
 		"quote": func(s string) string {
 			return fmt.Sprintf("%q", s)
 		},
@@ -322,6 +327,13 @@ func routierManagedRules(cfg *config.Config) map[string][]string {
 	out := map[string][]string{}
 	if cfg.Nftables != nil && cfg.Nftables.DisableAutoRules {
 		return out
+	}
+
+	out["forward"] = append(out["forward"], nat64ForwardRules(cfg)...)
+	for _, entry := range cfg.NAT64Entries() {
+		if entry.DNS64 {
+			out["input"] = append(out["input"], fmt.Sprintf("iifname %q ip6 saddr %s meta l4proto { tcp, udp } th dport %d accept", config.NAT64Device(cfg, entry.Interface), entry.Source, bindPort(cfg)))
+		}
 	}
 
 	add := func(chain, rule string) { out[chain] = append(out[chain], rule) }

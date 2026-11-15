@@ -14,7 +14,16 @@ mkdir -p "$OUTDIR"
 mkdir -p /work
 chown builder:builder /work
 
-cp APKBUILD scripts/routier.post-install scripts/routier.post-upgrade scripts/routier.pre-deinstall scripts/routier-openrc.post-install scripts/routier-openrc.pre-deinstall /work/
+cp APKBUILD \
+  scripts/routier.post-install \
+  scripts/routier.post-upgrade \
+  scripts/routier.pre-deinstall \
+  scripts/routier-openrc.post-install \
+  scripts/routier-openrc.pre-deinstall \
+  scripts/routier-nat64.post-install \
+  scripts/routier-nat64.post-upgrade \
+  scripts/routier-nat64.post-deinstall \
+  /work/
 
 mkdir -p /tmp/routier-${VERSION}
 for entry in .[!.]* *; do

@@ -1,8 +1,6 @@
 #!/bin/sh
 set -eu
 
-/usr/libexec/routier/depmod
-
 install -dm700 /var/lib/routier
 install -dm700 /var/lib/routier/snapshots
 chown -R root:root /etc/routier 2>/dev/null || true

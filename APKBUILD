@@ -20,7 +20,8 @@ _jool_kernel_package=${JOOL_KERNEL_PACKAGE:-}
 
 if [ -n "$_jool_kernel_release" ]; then
 	[ -n "$_jool_kernel_dev" ] && [ -n "$_jool_kernel_package" ] || return 1
-	depends="$depends kmod $_jool_kernel_package"
+	subpackages="$subpackages $pkgname-nat64"
+	install="$install $pkgname-nat64.post-install $pkgname-nat64.post-upgrade $pkgname-nat64.post-deinstall"
 	makedepends="$makedepends $_jool_kernel_dev"
 	source="$source https://github.com/NICMx/Jool/releases/download/v$_jool_version/jool-$_jool_version.tar.gz"
 fi
@@ -65,16 +66,6 @@ package() {
 	chgrp wheel "$pkgdir/usr/bin/routier"
 	chmod 4750 "$pkgdir/usr/bin/routier"
 	install -Dm755 routier-ui "$pkgdir/usr/bin/routier-ui"
-	install -Dm755 scripts/routier-depmod "$pkgdir/usr/libexec/routier/depmod"
-
-	if [ -n "$_jool_kernel_release" ]; then
-		for module in common/jool_common nat64/jool; do
-			install -Dm644 "$srcdir/jool-$_jool_version/src/mod/$module.ko" "$pkgdir/lib/modules/$_jool_kernel_release/extra/routier/${module##*/}.ko"
-		done
-
-		install -dm755 "$pkgdir/usr/share/routier"
-		printf '%s\n' "$_jool_kernel_release" > "$pkgdir/usr/share/routier/jool-kernel"
-	fi
 
 	install -dm755 "$pkgdir/usr/sbin"
 	ln -s /usr/bin/routier "$pkgdir/usr/sbin/setup-routier"
@@ -99,4 +90,18 @@ openrc() {
 	install -Dm755 "$builddir/scripts/routier-upgrade.initd" "$subpkgdir/etc/init.d/routier-upgrade"
 	install -Dm755 "$builddir/scripts/routier-live.initd" "$subpkgdir/etc/init.d/routier-live"
 	install -Dm755 "$builddir/scripts/routier-cloud.initd" "$subpkgdir/etc/init.d/routier-cloud"
+}
+
+nat64() {
+	pkgdesc="Optional Jool NAT64 capability for Routier"
+	depends="$pkgname=$pkgver-r$pkgrel jool-tools kmod $_jool_kernel_package"
+
+	install -Dm755 "$builddir/scripts/routier-depmod" "$subpkgdir/usr/libexec/routier/depmod"
+
+	for module in common/jool_common nat64/jool; do
+		install -Dm644 "$srcdir/jool-$_jool_version/src/mod/$module.ko" "$subpkgdir/lib/modules/$_jool_kernel_release/extra/routier/${module##*/}.ko"
+	done
+
+	install -dm755 "$subpkgdir/usr/share/routier"
+	printf '%s\n' "$_jool_kernel_release" > "$subpkgdir/usr/share/routier/jool-kernel"
 }

@@ -48,7 +48,20 @@ export interface NftChain {
   managed?: ManagedRule[]
 }
 
+export interface NAT64Subnet {
+  prefix?: string
+  enabled: boolean
+  id: number
+  interface: string
+  source: string
+  egress: string
+  gateway?: string
+  pool4: string
+  dns64: boolean
+}
+
 export interface NftablesConfig {
+  nat64?: Record<string, NAT64Subnet>
   disable_auto_rules?: boolean
   defines?: string
   chains?: Record<string, NftChain>
@@ -91,7 +104,7 @@ export function emptyRule(): ManagedRule {
 
 export function fromApi(raw: unknown): NftablesConfig {
   const r = (raw && typeof raw === 'object') ? raw as NftablesConfig : {}
-  return { disable_auto_rules: r.disable_auto_rules ?? false, defines: r.defines ?? '', chains: r.chains ?? {}, include: r.include ?? [] }
+  return { nat64: r.nat64 ?? {}, disable_auto_rules: r.disable_auto_rules ?? false, defines: r.defines ?? '', chains: r.chains ?? {}, include: r.include ?? [] }
 }
 
 export function trimRuleBlock(s: string): string {
@@ -121,6 +134,7 @@ export function cleanChain(ch: NftChain): NftChain | null {
 
 export function toApi(cfg: NftablesConfig): NftablesConfig {
   const out: NftablesConfig = {}
+  if (Object.keys(cfg.nat64 ?? {}).length) out.nat64 = cfg.nat64
   if (cfg.disable_auto_rules) out.disable_auto_rules = true
   if (cfg.defines && cfg.defines.trim()) out.defines = trimRuleBlock(cfg.defines)
   const chains: Record<string, NftChain> = {}

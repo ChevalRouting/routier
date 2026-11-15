@@ -15,18 +15,28 @@
 
 import * as runtime from '../runtime';
 import type {
+  ApiNatConfigPutRequest,
   NatSpec,
   TypesResponseArrayNatSpec,
+  TypesResponseNatSettings,
   TypesResponseTypesStatusResponse,
 } from '../models/index';
 import {
+    ApiNatConfigPutRequestFromJSON,
+    ApiNatConfigPutRequestToJSON,
     NatSpecFromJSON,
     NatSpecToJSON,
     TypesResponseArrayNatSpecFromJSON,
     TypesResponseArrayNatSpecToJSON,
+    TypesResponseNatSettingsFromJSON,
+    TypesResponseNatSettingsToJSON,
     TypesResponseTypesStatusResponseFromJSON,
     TypesResponseTypesStatusResponseToJSON,
 } from '../models/index';
+
+export interface ApiNatConfigPutOperationRequest {
+    ApiNatConfigPutRequest: ApiNatConfigPutRequest;
+}
 
 export interface ApiNatPutRequest {
     NatSpec: Array<NatSpec>;
@@ -36,6 +46,76 @@ export interface ApiNatPutRequest {
  *
  */
 export class NatApi extends runtime.BaseAPI {
+
+    /**
+     * Get NAT rules and NAT64 subnet settings
+     */
+    async apiNatConfigGetRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TypesResponseNatSettings>> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["Authorization"] = await this.configuration.apiKey("Authorization"); // BearerAuth authentication
+        }
+
+        const response = await this.request({
+            path: `/api/nat/config`,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => TypesResponseNatSettingsFromJSON(jsonValue));
+    }
+
+    /**
+     * Get NAT rules and NAT64 subnet settings
+     */
+    async apiNatConfigGet(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TypesResponseNatSettings> {
+        const response = await this.apiNatConfigGetRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Stage NAT rules and NAT64 subnet settings atomically
+     */
+    async apiNatConfigPutRaw(requestParameters: ApiNatConfigPutOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TypesResponseTypesStatusResponse>> {
+        if (requestParameters['ApiNatConfigPutRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ApiNatConfigPutRequest',
+                'Required parameter "ApiNatConfigPutRequest" was null or undefined when calling apiNatConfigPut().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["Authorization"] = await this.configuration.apiKey("Authorization"); // BearerAuth authentication
+        }
+
+        const response = await this.request({
+            path: `/api/nat/config`,
+            method: 'PUT',
+            headers: headerParameters,
+            query: queryParameters,
+            body: ApiNatConfigPutRequestToJSON(requestParameters['ApiNatConfigPutRequest']),
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => TypesResponseTypesStatusResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Stage NAT rules and NAT64 subnet settings atomically
+     */
+    async apiNatConfigPut(requestParameters: ApiNatConfigPutOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TypesResponseTypesStatusResponse> {
+        const response = await this.apiNatConfigPutRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
 
     /**
      * List NAT shortcut rules (masquerade/snat/dnat)

@@ -1,5 +1,6 @@
 /* tslint:disable */
 /* eslint-disable */
+export * from './ApiNatConfigPutRequest';
 export * from './BindAnswer';
 export * from './BindOverview';
 export * from './BindQueryResult';
@@ -58,6 +59,7 @@ export * from './ConfigLLDPConfig';
 export * from './ConfigLogging';
 export * from './ConfigManagedRule';
 export * from './ConfigMonitoringConfig';
+export * from './ConfigNAT64Subnet';
 export * from './ConfigNftChain';
 export * from './ConfigNftablesConfig';
 export * from './ConfigOSPF';
@@ -132,6 +134,7 @@ export * from './KeaSubnetView';
 export * from './LiveDisk';
 export * from './ManagersPushResult';
 export * from './NatKind';
+export * from './NatSettings';
 export * from './NatSpec';
 export * from './RenderFriendBGPImportResult';
 export * from './RenderImportedPrefixList';
@@ -272,6 +275,7 @@ export * from './TypesResponseFriendcacheCachedState';
 export * from './TypesResponseIpcalcRangeCIDRs';
 export * from './TypesResponseIpcalcReverseDNS';
 export * from './TypesResponseIpcalcSubnetInfo';
+export * from './TypesResponseNatSettings';
 export * from './TypesResponseRenderFriendBGPImportResult';
 export * from './TypesResponseString';
 export * from './TypesResponseSystemInterfaceStatus';

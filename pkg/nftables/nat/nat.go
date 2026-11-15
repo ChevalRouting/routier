@@ -199,3 +199,27 @@ func nftNameRune(r rune) rune {
 func chainEmpty(ch *config.NftChain) bool {
 	return ch.Policy == "" && ch.Rules == "" && len(ch.Files) == 0 && len(ch.Managed) == 0
 }
+
+type Settings struct {
+	NAT64Available bool                           `json:"nat64_available,omitempty" validate:"optional"`
+	Rules          []Spec                         `json:"rules"`
+	NAT64          map[string]*config.NAT64Subnet `json:"nat64,omitempty" validate:"optional"`
+}
+
+func ReadSettings(cfg *config.Config) Settings {
+	settings := Settings{Rules: Parse(cfg.Nftables)}
+	if settings.Rules == nil {
+		settings.Rules = []Spec{}
+	}
+
+	if cfg.Nftables != nil {
+		settings.NAT64 = cfg.Nftables.NAT64
+	}
+
+	return settings
+}
+
+func ApplySettings(cfg *config.Config, settings Settings) {
+	Apply(cfg, settings.Rules)
+	cfg.Nftables.NAT64 = settings.NAT64
+}

@@ -329,6 +329,7 @@ func Validate(cfg *Config, resolveIfaces bool) []error {
 	validateVPN(cfg, add)
 	validateNftables(cfg, add)
 	validateNftNames(cfg, add)
+	validateNAT64(cfg, add)
 	validateFriends(cfg, add)
 	validateUsers(cfg, add)
 	validateServices(cfg, add)

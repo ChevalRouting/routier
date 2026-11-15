@@ -1941,6 +1941,45 @@ const docTemplate = `{
                 },
                 "type": "object"
             },
+            "config.NAT64Subnet": {
+                "properties": {
+                    "dns64": {
+                        "type": "boolean"
+                    },
+                    "egress": {
+                        "type": "string"
+                    },
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "gateway": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "integer"
+                    },
+                    "interface": {
+                        "type": "string"
+                    },
+                    "pool4": {
+                        "type": "string"
+                    },
+                    "prefix": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "egress",
+                    "id",
+                    "interface",
+                    "pool4",
+                    "source"
+                ],
+                "type": "object"
+            },
             "config.NftChain": {
                 "properties": {
                     "files": {
@@ -1986,6 +2025,12 @@ const docTemplate = `{
                         },
                         "type": "array",
                         "uniqueItems": false
+                    },
+                    "nat64": {
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/config.NAT64Subnet"
+                        },
+                        "type": "object"
                     }
                 },
                 "type": "object"
@@ -3952,6 +3997,30 @@ const docTemplate = `{
                     "KindSNAT",
                     "KindDNAT"
                 ]
+            },
+            "nat.Settings": {
+                "properties": {
+                    "nat64": {
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/config.NAT64Subnet"
+                        },
+                        "type": "object"
+                    },
+                    "nat64_available": {
+                        "type": "boolean"
+                    },
+                    "rules": {
+                        "items": {
+                            "$ref": "#/components/schemas/nat.Spec"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "required": [
+                    "rules"
+                ],
+                "type": "object"
             },
             "nat.Spec": {
                 "properties": {
@@ -7264,6 +7333,23 @@ const docTemplate = `{
                     },
                     "result": {
                         "$ref": "#/components/schemas/ipcalc.SubnetInfo"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "types.Response-nat_Settings": {
+                "properties": {
+                    "code": {
+                        "type": "integer"
+                    },
+                    "error": {
+                        "type": "string"
+                    },
+                    "result": {
+                        "$ref": "#/components/schemas/nat.Settings"
                     },
                     "status": {
                         "type": "string"
@@ -12520,6 +12606,74 @@ const docTemplate = `{
                     }
                 ],
                 "summary": "Replace all NAT shortcut rules",
+                "tags": [
+                    "nat"
+                ]
+            }
+        },
+        "/api/nat/config": {
+            "get": {
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/types.Response-nat_Settings"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Get NAT rules and NAT64 subnet settings",
+                "tags": [
+                    "nat"
+                ]
+            },
+            "put": {
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "object"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/nat.Settings",
+                                        "summary": "body",
+                                        "description": "NAT configuration"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "description": "NAT configuration",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/types.Response-types_StatusResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Stage NAT rules and NAT64 subnet settings atomically",
                 "tags": [
                     "nat"
                 ]

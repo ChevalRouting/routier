@@ -116,6 +116,14 @@ func ReloadFromOutputs(names []string, cfg *config.Config, dryRun bool, warn ...
 		return err
 	}
 
+	nat64, err := prepareNAT64(cfg, dryRun)
+	if err != nil {
+		return err
+	}
+
+	completed := false
+	defer nat64.rollbackUnlessCompleted(&completed)
+
 	if err := Reload(r.firewallActions(), dryRun, r.warnings); err != nil {
 		return err
 	}
@@ -137,7 +145,16 @@ func ReloadFromOutputs(names []string, cfg *config.Config, dryRun bool, warn ...
 		return err
 	}
 
-	return applyDNSVRFs(cfg)
+	if err := applyDNSVRFs(cfg); err != nil {
+		return err
+	}
+
+	if err := nat64.finish(); err != nil {
+		return err
+	}
+
+	completed = true
+	return nil
 }
 
 type reload struct {

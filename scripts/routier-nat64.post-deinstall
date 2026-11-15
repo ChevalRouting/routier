@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+for directory in /lib/modules/*; do
+ [ -d "$directory" ] || continue
+ depmod -a "${directory##*/}"
+done

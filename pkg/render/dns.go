@@ -98,6 +98,25 @@ func dnsListenAddresses(cfg *config.Config) []string {
 		}
 	}
 
+	for _, entry := range cfg.NAT64Entries() {
+		if !entry.DNS64 {
+			continue
+		}
+
+		iface := cfg.Interfaces[entry.Interface]
+		if iface == nil {
+			continue
+		}
+
+		for _, address := range iface.Addresses {
+			ip, _, err := net.ParseCIDR(address)
+			if err == nil && ip.To4() == nil && !seen[ip.String()] {
+				seen[ip.String()] = true
+				out = append(out, ip.String())
+			}
+		}
+	}
+
 	sortIPStrings(out)
 	return out
 }
@@ -128,8 +147,15 @@ func bindAllowFrom(cfg *config.Config) []string {
 	}
 
 	out := make([]string, 0, len(s.AllowFrom))
+	sources := append([]string(nil), s.AllowFrom...)
+	for _, entry := range cfg.NAT64Entries() {
+		if entry.DNS64 {
+			sources = append(sources, entry.Source)
+		}
+	}
+
 	seen := make(map[string]bool)
-	for _, from := range s.AllowFrom {
+	for _, from := range sources {
 		from = strings.TrimSpace(from)
 		if from == "" || seen[from] {
 			continue

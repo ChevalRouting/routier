@@ -146,6 +146,12 @@ func All(cfg *config.Config, opts ...Option) ([]Output, error) {
 	}
 
 	out = append(out, switchOut...)
+	nat64, err := renderNAT64(cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	out = append(out, nat64)
 	return out, nil
 }
 
@@ -183,7 +189,7 @@ func shouldRender(cfg *config.Config, name string) bool {
 	case strings.HasPrefix(name, "radvd/"):
 		return cfg.Routing != nil && cfg.Routing.RADVD != nil && len(cfg.Routing.RADVD.Interfaces) > 0
 	case strings.HasPrefix(name, "sysctl/"):
-		return len(cfg.Sysctl) > 0
+		return len(cfg.Sysctl) > 0 || len(cfg.NAT64Entries()) > 0
 	case strings.HasPrefix(name, "keepalived/"):
 		return cfg.HA != nil && len(cfg.HA.VRRP) > 0
 	case strings.HasPrefix(name, "conntrackd/"):
@@ -217,6 +223,7 @@ func NameForDest(dest string) string {
 		lldpdConfDest:                         lldpdConfName,
 		lldpdOptsDest:                         lldpdOptsName,
 		NamedConfDest:                         NamedConfName,
+		"/etc/routier/nat64.json":             NAT64Name,
 	}
 	if n, ok := m[dest]; ok {
 		return n

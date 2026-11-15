@@ -289,6 +289,8 @@ type Conntrackd struct {
 }
 
 type NftablesConfig struct {
+	NAT64 map[string]*NAT64Subnet `yaml:"nat64,omitempty" json:"nat64,omitempty" validate:"optional"`
+
 	DisableAutoRules bool `yaml:"disable_auto_rules,omitempty" json:"disable_auto_rules,omitempty" validate:"optional"`
 
 	Defines string `yaml:"defines,omitempty" json:"defines,omitempty" validate:"optional"`

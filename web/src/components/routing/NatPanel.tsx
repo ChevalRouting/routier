@@ -1,4 +1,6 @@
-import type { NatKind, NatSpec } from '@/api'
+import type { NatKind, NatSpec, NatSettings } from '@/api'
+import { NAT64Panel } from './NatPanelParts/NAT64Panel'
+import { nat64DraftError, nat64Payload, nat64Rows, type NAT64Row } from './NatPanelParts/nat64'
 import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
@@ -42,9 +44,10 @@ export function NatSummary({ spec }: NatSummaryShape) {
 }
 
 export default function NatPanel({ onStateChange }: NatPanelShape) {
-  const { data, isLoading, reload } = useFetch<NatSpec[]>(() => api.apiNatGet())
+  const { data, isLoading, reload } = useFetch<NatSettings>(() => api.apiNatConfigGet())
   const { data: vars } = useFetch(() => api.apiConfigNftablesVarsGet())
   const [specs, setSpecs] = useState<NatSpec[]>([])
+  const [nat64, setNat64] = useState<NAT64Row[]>([])
   const [initialized, setInitialized] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -54,7 +57,8 @@ export default function NatPanel({ onStateChange }: NatPanelShape) {
 
   useEffect(() => {
     if (!isLoading && !initialized) {
-      setSpecs(data ?? [])
+      setSpecs(data?.rules ?? [])
+      setNat64(nat64Rows(data?.nat64 ?? {}))
       setInitialized(true)
     }
   }, [isLoading, initialized, data])
@@ -69,6 +73,7 @@ export default function NatPanel({ onStateChange }: NatPanelShape) {
   )
 
   const update = (next: NatSpec[]) => { revision.current += 1; setSpecs(next); setDirty(true) }
+  const updateNAT64 = (next: NAT64Row[]) => { revision.current += 1; setNat64(next); setDirty(true) }
   const setSpec = (i: number, patch: Partial<NatSpec>) =>
     update(specs.map((s, j) => (j === i ? { ...s, ...patch } : s)))
   const add = (kind: NatKind) =>
@@ -76,18 +81,20 @@ export default function NatPanel({ onStateChange }: NatPanelShape) {
   const remove = (i: number) => update(specs.filter((_, j) => j !== i))
 
   const save = useCallback(async () => {
+    const error = nat64DraftError(nat64)
+    if (error) { toast.error(error); return }
     const savedRevision = revision.current
     setSaving(true)
     try {
-      await api.apiNatPut({ NatSpec: specs })
+      await api.apiNatConfigPut({ ApiNatConfigPutRequest: { rules: specs, nat64: nat64Payload(nat64) } })
       if (revision.current === savedRevision) setDirty(false)
-      toast.success('NAT rules staged; apply to activate')
+      toast.success('NAT configuration staged; apply to activate')
     } catch (err: unknown) {
-      toast.error((err as Error).message || 'Failed to save NAT rules')
+      toast.error((err as Error).message || 'Failed to save NAT configuration')
     } finally {
       setSaving(false)
     }
-  }, [specs])
+  }, [specs, nat64])
 
   const cancel = useCallback(() => { revision.current += 1; setInitialized(false); setDirty(false); reload(true) }, [reload])
 
@@ -130,6 +137,7 @@ export default function NatPanel({ onStateChange }: NatPanelShape) {
           ))}
         </div>
       )}
+      <NAT64Panel available={data?.nat64_available ?? false} subnets={nat64} onChange={updateNAT64} />
     </div>
   )
 }

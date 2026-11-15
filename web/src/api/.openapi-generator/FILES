@@ -28,6 +28,7 @@ apis/WireguardApi.ts
 apis/WsApi.ts
 apis/index.ts
 index.ts
+models/ApiNatConfigPutRequest.ts
 models/BindAnswer.ts
 models/BindOverview.ts
 models/BindQueryResult.ts
@@ -86,6 +87,7 @@ models/ConfigLLDPConfig.ts
 models/ConfigLogging.ts
 models/ConfigManagedRule.ts
 models/ConfigMonitoringConfig.ts
+models/ConfigNAT64Subnet.ts
 models/ConfigNftChain.ts
 models/ConfigNftablesConfig.ts
 models/ConfigOSPF.ts
@@ -160,6 +162,7 @@ models/KeaSubnetView.ts
 models/LiveDisk.ts
 models/ManagersPushResult.ts
 models/NatKind.ts
+models/NatSettings.ts
 models/NatSpec.ts
 models/RenderFriendBGPImportResult.ts
 models/RenderImportedPrefixList.ts
@@ -300,6 +303,7 @@ models/TypesResponseFriendcacheCachedState.ts
 models/TypesResponseIpcalcRangeCIDRs.ts
 models/TypesResponseIpcalcReverseDNS.ts
 models/TypesResponseIpcalcSubnetInfo.ts
+models/TypesResponseNatSettings.ts
 models/TypesResponseRenderFriendBGPImportResult.ts
 models/TypesResponseString.ts
 models/TypesResponseSystemInterfaceStatus.ts

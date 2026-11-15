@@ -710,6 +710,19 @@ type ConfigMonitoringConfig struct {
 	Probes     *[]ConfigPingProbe         `json:"probes,omitempty"`
 }
 
+// ConfigNAT64Subnet defines model for config.NAT64Subnet.
+type ConfigNAT64Subnet struct {
+	Dns64     *bool   `json:"dns64,omitempty"`
+	Egress    string  `json:"egress"`
+	Enabled   *bool   `json:"enabled,omitempty"`
+	Gateway   *string `json:"gateway,omitempty"`
+	Id        int     `json:"id"`
+	Interface string  `json:"interface"`
+	Pool4     string  `json:"pool4"`
+	Prefix    *string `json:"prefix,omitempty"`
+	Source    string  `json:"source"`
+}
+
 // ConfigNftChain defines model for config.NftChain.
 type ConfigNftChain struct {
 	Files   *[]string            `json:"files,omitempty"`
@@ -720,10 +733,11 @@ type ConfigNftChain struct {
 
 // ConfigNftablesConfig defines model for config.NftablesConfig.
 type ConfigNftablesConfig struct {
-	Chains           *map[string]ConfigNftChain `json:"chains,omitempty"`
-	Defines          *string                    `json:"defines,omitempty"`
-	DisableAutoRules *bool                      `json:"disable_auto_rules,omitempty"`
-	Include          *[]string                  `json:"include,omitempty"`
+	Chains           *map[string]ConfigNftChain    `json:"chains,omitempty"`
+	Defines          *string                       `json:"defines,omitempty"`
+	DisableAutoRules *bool                         `json:"disable_auto_rules,omitempty"`
+	Include          *[]string                     `json:"include,omitempty"`
+	Nat64            *map[string]ConfigNAT64Subnet `json:"nat64,omitempty"`
 }
 
 // ConfigOSPF defines model for config.OSPF.
@@ -1382,6 +1396,13 @@ type ManagersPushResult struct {
 
 // NatKind defines model for nat.Kind.
 type NatKind string
+
+// NatSettings defines model for nat.Settings.
+type NatSettings struct {
+	Nat64          *map[string]ConfigNAT64Subnet `json:"nat64,omitempty"`
+	Nat64Available *bool                         `json:"nat64_available,omitempty"`
+	Rules          []NatSpec                     `json:"rules"`
+}
 
 // NatSpec defines model for nat.Spec.
 type NatSpec struct {
@@ -2553,6 +2574,14 @@ type TypesResponseIpcalcSubnetInfo struct {
 	Status *string           `json:"status,omitempty"`
 }
 
+// TypesResponseNatSettings defines model for types.Response-nat_Settings.
+type TypesResponseNatSettings struct {
+	Code   *int         `json:"code,omitempty"`
+	Error  *string      `json:"error,omitempty"`
+	Result *NatSettings `json:"result,omitempty"`
+	Status *string      `json:"status,omitempty"`
+}
+
 // TypesResponseRenderFriendBGPImportResult defines model for types.Response-render_FriendBGPImportResult.
 type TypesResponseRenderFriendBGPImportResult struct {
 	Code   *int                         `json:"code,omitempty"`
@@ -3354,6 +3383,14 @@ type GetApiLogsStreamParams struct {
 // PutApiNatJSONBody defines parameters for PutApiNat.
 type PutApiNatJSONBody = []NatSpec
 
+// PutApiNatConfigJSONBody defines parameters for PutApiNatConfig.
+type PutApiNatConfigJSONBody struct {
+	union json.RawMessage
+}
+
+// PutApiNatConfigJSONBody0 defines parameters for PutApiNatConfig.
+type PutApiNatConfigJSONBody0 = map[string]interface{}
+
 // GetApiRoutingBgpNeighborParams defines parameters for GetApiRoutingBgpNeighbor.
 type GetApiRoutingBgpNeighborParams struct {
 	// Address neighbor IP address
@@ -3635,6 +3672,9 @@ type PostApiMacrosIdApplyJSONRequestBody = TypesMacroApplyRequest
 
 // PutApiNatJSONRequestBody defines body for PutApiNat for application/json ContentType.
 type PutApiNatJSONRequestBody = PutApiNatJSONBody
+
+// PutApiNatConfigJSONRequestBody defines body for PutApiNatConfig for application/json ContentType.
+type PutApiNatConfigJSONRequestBody PutApiNatConfigJSONBody
 
 // PutApiSetupNetworkJSONRequestBody defines body for PutApiSetupNetwork for application/json ContentType.
 type PutApiSetupNetworkJSONRequestBody = SetupNetwork
@@ -4184,6 +4224,14 @@ type ClientInterface interface {
 	PutApiNatWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	PutApiNat(ctx context.Context, body PutApiNatJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetApiNatConfig request
+	GetApiNatConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PutApiNatConfigWithBody request with any body
+	PutApiNatConfigWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PutApiNatConfig(ctx context.Context, body PutApiNatConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetApiRoutingBgpNeighbor request
 	GetApiRoutingBgpNeighbor(ctx context.Context, params *GetApiRoutingBgpNeighborParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -6226,6 +6274,42 @@ func (c *Client) PutApiNatWithBody(ctx context.Context, contentType string, body
 
 func (c *Client) PutApiNat(ctx context.Context, body PutApiNatJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPutApiNatRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetApiNatConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiNatConfigRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PutApiNatConfigWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutApiNatConfigRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PutApiNatConfig(ctx context.Context, body PutApiNatConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPutApiNatConfigRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -11926,6 +12010,73 @@ func NewPutApiNatRequestWithBody(server string, contentType string, body io.Read
 	return req, nil
 }
 
+// NewGetApiNatConfigRequest generates requests for GetApiNatConfig
+func NewGetApiNatConfigRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/nat/config")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPutApiNatConfigRequest calls the generic PutApiNatConfig builder with application/json body
+func NewPutApiNatConfigRequest(server string, body PutApiNatConfigJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPutApiNatConfigRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPutApiNatConfigRequestWithBody generates requests for PutApiNatConfig with any type of body
+func NewPutApiNatConfigRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/nat/config")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetApiRoutingBgpNeighborRequest generates requests for GetApiRoutingBgpNeighbor
 func NewGetApiRoutingBgpNeighborRequest(server string, params *GetApiRoutingBgpNeighborParams) (*http.Request, error) {
 	var err error
@@ -17232,6 +17383,14 @@ type ClientWithResponsesInterface interface {
 
 	PutApiNatWithResponse(ctx context.Context, body PutApiNatJSONRequestBody, reqEditors ...RequestEditorFn) (*PutApiNatResponse, error)
 
+	// GetApiNatConfigWithResponse request
+	GetApiNatConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiNatConfigResponse, error)
+
+	// PutApiNatConfigWithBodyWithResponse request with any body
+	PutApiNatConfigWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutApiNatConfigResponse, error)
+
+	PutApiNatConfigWithResponse(ctx context.Context, body PutApiNatConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*PutApiNatConfigResponse, error)
+
 	// GetApiRoutingBgpNeighborWithResponse request
 	GetApiRoutingBgpNeighborWithResponse(ctx context.Context, params *GetApiRoutingBgpNeighborParams, reqEditors ...RequestEditorFn) (*GetApiRoutingBgpNeighborResponse, error)
 
@@ -19930,6 +20089,50 @@ func (r PutApiNatResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r PutApiNatResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetApiNatConfigResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TypesResponseNatSettings
+}
+
+// Status returns HTTPResponse.Status
+func (r GetApiNatConfigResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetApiNatConfigResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PutApiNatConfigResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TypesResponseTypesStatusResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r PutApiNatConfigResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PutApiNatConfigResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -23839,6 +24042,32 @@ func (c *ClientWithResponses) PutApiNatWithResponse(ctx context.Context, body Pu
 		return nil, err
 	}
 	return ParsePutApiNatResponse(rsp)
+}
+
+// GetApiNatConfigWithResponse request returning *GetApiNatConfigResponse
+func (c *ClientWithResponses) GetApiNatConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiNatConfigResponse, error) {
+	rsp, err := c.GetApiNatConfig(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetApiNatConfigResponse(rsp)
+}
+
+// PutApiNatConfigWithBodyWithResponse request with arbitrary body returning *PutApiNatConfigResponse
+func (c *ClientWithResponses) PutApiNatConfigWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PutApiNatConfigResponse, error) {
+	rsp, err := c.PutApiNatConfigWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutApiNatConfigResponse(rsp)
+}
+
+func (c *ClientWithResponses) PutApiNatConfigWithResponse(ctx context.Context, body PutApiNatConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*PutApiNatConfigResponse, error) {
+	rsp, err := c.PutApiNatConfig(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePutApiNatConfigResponse(rsp)
 }
 
 // GetApiRoutingBgpNeighborWithResponse request returning *GetApiRoutingBgpNeighborResponse
@@ -27845,6 +28074,58 @@ func ParsePutApiNatResponse(rsp *http.Response) (*PutApiNatResponse, error) {
 	}
 
 	response := &PutApiNatResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TypesResponseTypesStatusResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetApiNatConfigResponse parses an HTTP response from a GetApiNatConfigWithResponse call
+func ParseGetApiNatConfigResponse(rsp *http.Response) (*GetApiNatConfigResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetApiNatConfigResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TypesResponseNatSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePutApiNatConfigResponse parses an HTTP response from a PutApiNatConfigWithResponse call
+func ParsePutApiNatConfigResponse(rsp *http.Response) (*PutApiNatConfigResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PutApiNatConfigResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

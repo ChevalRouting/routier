@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
+import type { ConfigNAT64Subnet } from './ConfigNAT64Subnet';
+import {
+    ConfigNAT64SubnetFromJSON,
+    ConfigNAT64SubnetFromJSONTyped,
+    ConfigNAT64SubnetToJSON,
+    ConfigNAT64SubnetToJSONTyped,
+} from './ConfigNAT64Subnet';
 import type { ConfigNftChain } from './ConfigNftChain';
 import {
     ConfigNftChainFromJSON,
@@ -51,6 +58,12 @@ export interface ConfigNftablesConfig {
      * @memberof ConfigNftablesConfig
      */
     include?: Array<string>;
+    /**
+     *
+     * @type {{ [key: string]: ConfigNAT64Subnet; }}
+     * @memberof ConfigNftablesConfig
+     */
+    nat64?: { [key: string]: ConfigNAT64Subnet; };
 }
 
 /**
@@ -74,6 +87,7 @@ export function ConfigNftablesConfigFromJSONTyped(json: any, ignoreDiscriminator
         'defines': json['defines'] == null ? undefined : json['defines'],
         'disable_auto_rules': json['disable_auto_rules'] == null ? undefined : json['disable_auto_rules'],
         'include': json['include'] == null ? undefined : json['include'],
+        'nat64': json['nat64'] == null ? undefined : (mapValues(json['nat64'], ConfigNAT64SubnetFromJSON)),
     };
 }
 
@@ -92,6 +106,6 @@ export function ConfigNftablesConfigToJSONTyped(value?: ConfigNftablesConfig | n
         'defines': value['defines'],
         'disable_auto_rules': value['disable_auto_rules'],
         'include': value['include'],
+        'nat64': value['nat64'] == null ? undefined : (mapValues(value['nat64'], ConfigNAT64SubnetToJSON)),
     };
 }
-

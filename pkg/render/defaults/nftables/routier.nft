@@ -5,6 +5,7 @@ flush ruleset
 {{ nftDefines }}
 {{ nftUserDefines }}
 {{ nftRoutierTable }}
+{{ nat64Table }}
 {{- with nftFlowsTable }}
 {{ . }}
 {{- end }}
