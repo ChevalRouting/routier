@@ -79,7 +79,7 @@ echo 'features="ata base ext4 keymap nvme scsi usb virtio"' > "$mnt/etc/mkinitfs
 
 apk --root "$mnt" --initdb --quiet --repository "$REPO" add \
 	alpine-base "linux-$KFLAVOR" grub-efi openssh chrony tzdata e2fsprogs e2fsprogs-extra \
-	cloud-init cloud-utils-growpart routier routier-openrc doas
+	cloud-init cloud-utils-growpart routier routier-openrc doas tcpdump
 
 root_uuid=$(blkid -s UUID -o value "$root")
 esp_uuid=$(blkid -s UUID -o value "$esp")
