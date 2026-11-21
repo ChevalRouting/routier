@@ -297,7 +297,11 @@ routing:
 
 `import_vrf` leaks routes between BGP instances (`default` is the global one);
 `import_vrf_route_map` filters what is imported, for example only a default
-route into a VRF:
+route into a VRF. A VRF with an L3VNI also advertises what it leaked, so other
+routers learn a second copy of each leaked route; `set: { weight: "100" }` in
+the import route-map keeps every router on its own local copy. Only host routes
+learned from EVPN type-2 leak onward: prefixes imported as type-5 do not, so leak
+a whole subnet with a route target import instead:
 
 ```yaml
 routing:

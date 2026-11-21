@@ -148,6 +148,18 @@ maps the VLAN to the VNI on the bridge's VXLAN device, and declares the VNI in
 FRR (`vrf blue` / `vni 5000`). Advertise the VRF's prefixes with a BGP instance
 in the VRF (see [routing.md](routing.md#evpn)).
 
+Routes leaked between VRFs return through another VRF's SVI, which reverse path
+filtering drops, even in loose mode. Routier sets `rp_filter` to 0 on each L3VNI
+SVI unless `sysctl` sets that key. The kernel applies the higher of
+`net.ipv4.conf.all.rp_filter` and the device value, so leaking also needs
+`all` at 0, with the filter set per device where it is wanted:
+
+```yaml
+sysctl:
+  net.ipv4.conf.all.rp_filter: "0"
+  net.ipv4.conf.eth0.rp_filter: "2"
+```
+
 ## VXLAN
 
 A VXLAN is declared as a virtual interface and can be used anywhere an interface
