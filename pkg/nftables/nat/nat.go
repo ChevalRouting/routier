@@ -1,6 +1,10 @@
 package nat
 
-import "github.com/ChevalRouting/routier/pkg/config"
+import (
+	"strings"
+
+	"github.com/ChevalRouting/routier/pkg/config"
+)
 
 const Tag = "nat"
 
@@ -130,7 +134,7 @@ func Apply(cfg *config.Config, specs []Spec) {
 		cfg.Nftables.Chains = map[string]*config.NftChain{}
 	}
 
-	generated := Rules(specs)
+	generated := Rules(resolveInterfaces(cfg, specs))
 
 	for _, chain := range []string{chainPostrouting, chainPrerouting} {
 		ch := cfg.Nftables.Chains[chain]
@@ -164,6 +168,32 @@ func Apply(cfg *config.Config, specs []Spec) {
 
 		ch.Managed = kept
 	}
+}
+
+func resolveInterfaces(cfg *config.Config, specs []Spec) []Spec {
+	resolved := make([]Spec, len(specs))
+	for i, s := range specs {
+		s.Out, s.In = interfaceRef(cfg, s.Out), interfaceRef(cfg, s.In)
+		resolved[i] = s
+	}
+
+	return resolved
+}
+
+func interfaceRef(cfg *config.Config, name string) string {
+	if _, logical := cfg.Interfaces[name]; !logical {
+		return name
+	}
+
+	return "$" + strings.Map(nftNameRune, name) + "_interfaces"
+}
+
+func nftNameRune(r rune) rune {
+	if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_' {
+		return r
+	}
+
+	return '_'
 }
 
 func chainEmpty(ch *config.NftChain) bool {

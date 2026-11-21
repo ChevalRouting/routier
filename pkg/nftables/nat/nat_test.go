@@ -58,3 +58,20 @@ func TestApplyEmptyPrunesChainItCreated(t *testing.T) {
 		t.Fatalf("expected empty postrouting chain to be pruned, chains: %+v", cfg.Nftables.Chains)
 	}
 }
+
+func TestApplyResolvesLogicalInterfaces(t *testing.T) {
+	cfg := &config.Config{Interfaces: map[string]*config.Interface{"wan": {Select: "eth0"}, "lan-a": {Select: "eth1"}}}
+	Apply(cfg, []Spec{
+		{Kind: KindMasquerade, Out: "wan", Source: "fd10::/48", Family: "ip6"},
+		{Kind: KindDNAT, In: "lan-a", Proto: "tcp", DPort: "80", To: "10.0.0.5"},
+		{Kind: KindSNAT, Out: "eth9", To: "203.0.113.5"},
+		{Kind: KindMasquerade, Out: "$custom"},
+	})
+
+	post, pre := cfg.Nftables.Chains["postrouting"].Managed, cfg.Nftables.Chains["prerouting"].Managed
+	got := []string{post[0].Match.OIF, pre[0].Match.IIF, post[1].Match.OIF, post[2].Match.OIF}
+	want := []string{"$wan_interfaces", "$lan_a_interfaces", "eth9", "$custom"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("interfaces: want %v, got %v", want, got)
+	}
+}

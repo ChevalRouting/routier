@@ -83,6 +83,9 @@ See [dhcp.md](dhcp.md).
 | `routier nat dnat [config] --in --dport --to [--proto --comment]` | add an inbound port forward |
 | `routier nat rm [config] --index <n>` | remove a rule by its `nat list` index |
 
+`--in` and `--out` take a logical interface name, a device or an nftables
+variable. A logical name is written as its `$<name>_interfaces` variable.
+
 ## IP tools
 
 - `routier ipcalc subnet <address|cidr>` - ipcalc-style subnet breakdown.

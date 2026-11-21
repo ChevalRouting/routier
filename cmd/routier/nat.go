@@ -73,7 +73,7 @@ func newNatMasqueradeCommand() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&out, "out", "", "outbound interface variable or name (e.g. $wan_interfaces)")
+	cmd.Flags().StringVar(&out, "out", "", "outbound interface: logical name, device or variable")
 	cmd.Flags().StringVar(&source, "source", "", "restrict to this source address/variable")
 	cmd.Flags().StringVar(&family, "family", "", "source address family: ip or ip6")
 	cmd.Flags().StringVar(&comment, "comment", "", "optional comment")
@@ -94,7 +94,7 @@ func newNatSNATCommand() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&out, "out", "", "outbound interface variable or name")
+	cmd.Flags().StringVar(&out, "out", "", "outbound interface: logical name, device or variable")
 	cmd.Flags().StringVar(&to, "to", "", "source address to rewrite to")
 	cmd.Flags().StringVar(&source, "source", "", "restrict to this source address/variable")
 	cmd.Flags().StringVar(&family, "family", "", "source address family: ip or ip6")
@@ -117,7 +117,7 @@ func newNatDNATCommand() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&in, "in", "", "inbound interface variable or name")
+	cmd.Flags().StringVar(&in, "in", "", "inbound interface: logical name, device or variable")
 	cmd.Flags().StringVar(&proto, "proto", "tcp", "protocol: tcp or udp")
 	cmd.Flags().StringVar(&dport, "dport", "", "external destination port(s)")
 	cmd.Flags().StringVar(&to, "to", "", "internal target address[:port]")
