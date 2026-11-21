@@ -299,6 +299,8 @@ func (r *reload) reloadFRR() ([]Action, error) {
 		return nil, r.startFRR("would: start frr (daemons changed)", false)
 	case !running:
 		return nil, r.startFRR("would: start frr", true)
+	case bgpASNChanged():
+		return nil, r.validateAndRestartFRR("bgp asn changed")
 	}
 
 	script := frrReloadScript()
