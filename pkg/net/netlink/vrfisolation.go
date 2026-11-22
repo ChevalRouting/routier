@@ -15,6 +15,7 @@ const (
 	vrfUnreachableMetric = 4278198272
 	localTable           = unix.RT_TABLE_LOCAL
 	localRuleAfterL3mdev = 32765
+	localRuleBeforePBR   = 200
 )
 
 var unreachableDefaults = []string{"0.0.0.0/0", "::/0"}
@@ -27,6 +28,7 @@ func isolateVRFs(cfg *config.Config, dryRun bool) {
 
 	reopenRemovedTables(tables, dryRun)
 	if len(cfg.VRFs) == 0 {
+		reconcilePBRLocalRules(map[string]bool{}, dryRun)
 		return
 	}
 
@@ -39,6 +41,79 @@ func isolateVRFs(cfg *config.Config, dryRun bool) {
 			log.Warn().Err(err).Int("family", family).Msg("move the local rule after the vrf rule")
 		}
 	}
+
+	reconcilePBRLocalRules(pbrDevices(cfg), dryRun)
+}
+
+func pbrDevices(cfg *config.Config) map[string]bool {
+	devices := map[string]bool{}
+	if cfg.Routing == nil || cfg.Routing.PBR == nil {
+		return devices
+	}
+
+	for name := range cfg.Routing.PBR.Policies {
+		if iface := cfg.Interfaces[name]; iface != nil && iface.VRF == "" && iface.Device != "" {
+			devices[iface.Device] = true
+		}
+	}
+
+	return devices
+}
+
+func reconcilePBRLocalRules(devices map[string]bool, dryRun bool) {
+	for _, family := range []int{vnl.FAMILY_V4, vnl.FAMILY_V6} {
+		if err := reconcilePBRLocalFamily(family, devices, dryRun); err != nil {
+			log.Warn().Err(err).Int("family", family).Msg("deliver local traffic before policy routing")
+		}
+	}
+}
+
+func reconcilePBRLocalFamily(family int, devices map[string]bool, dryRun bool) error {
+	rules, err := vnl.RuleList(family)
+	if err != nil {
+		return err
+	}
+
+	present := map[string]bool{}
+	for index := range rules {
+		rule := &rules[index]
+		if rule.Table != localTable || rule.Priority != localRuleBeforePBR {
+			continue
+		}
+
+		if devices[rule.IifName] && !present[rule.IifName] {
+			present[rule.IifName] = true
+			continue
+		}
+
+		if dryRun {
+			log.Info().Int("family", family).Str("iif", rule.IifName).Msg("would remove the local rule before policy routing")
+			continue
+		}
+
+		if err := vnl.RuleDel(rule); err != nil {
+			return err
+		}
+	}
+
+	for device := range devices {
+		if present[device] {
+			continue
+		}
+
+		if dryRun {
+			log.Info().Int("family", family).Str("iif", device).Msg("would deliver local traffic before policy routing")
+			continue
+		}
+
+		rule := vnl.NewRule()
+		rule.Family, rule.Table, rule.Priority, rule.IifName = family, localTable, localRuleBeforePBR, device
+		if err := vnl.RuleAdd(rule); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func closeVRFTable(name string, table int, dryRun bool) {

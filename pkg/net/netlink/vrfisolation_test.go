@@ -3,6 +3,7 @@
 package netlink
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/ChevalRouting/routier/pkg/config"
@@ -76,5 +77,50 @@ func TestVRFTablesAreClosed(t *testing.T) {
 	routes, err := vnl.RouteListFiltered(vnl.FAMILY_V4, &vnl.Route{Table: 100}, vnl.RT_FILTER_TABLE)
 	if err != nil || len(routes) != 0 {
 		t.Fatalf("a removed vrf leaves its table: %+v %v", routes, err)
+	}
+}
+
+func TestPolicyRoutedInterfacesDeliverLocalTrafficFirst(t *testing.T) {
+	enterTestNetns(t)
+	cfg := &config.Config{
+		VRFs:       map[string]*config.VRFConfig{"blue": {Table: 100}},
+		Interfaces: map[string]*config.Interface{"public": {Device: "pbr0"}, "lab": {Device: "lab0", VRF: "blue"}},
+		Routing:    &config.Routing{PBR: &config.PBR{Policies: map[string]string{"public": "EGRESS", "lab": "EGRESS"}}},
+	}
+
+	for i := 0; i < 2; i++ {
+		isolateVRFs(cfg, false)
+	}
+
+	assertPBRLocalRules(t, []string{"pbr0"})
+	delete(cfg.Routing.PBR.Policies, "public")
+	isolateVRFs(cfg, false)
+	assertPBRLocalRules(t, nil)
+
+	cfg.Routing.PBR.Policies["public"] = "EGRESS"
+	isolateVRFs(cfg, false)
+	cfg.VRFs = nil
+	isolateVRFs(cfg, false)
+	assertPBRLocalRules(t, nil)
+}
+
+func assertPBRLocalRules(t *testing.T, want []string) {
+	t.Helper()
+	for _, family := range []int{vnl.FAMILY_V4, vnl.FAMILY_V6} {
+		rules, err := vnl.RuleList(family)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var got []string
+		for _, rule := range rules {
+			if rule.Table == localTable && rule.Priority == localRuleBeforePBR {
+				got = append(got, rule.IifName)
+			}
+		}
+
+		if !slices.Equal(got, want) {
+			t.Fatalf("family %d: local rules before policy routing %v, want %v", family, got, want)
+		}
 	}
 }
