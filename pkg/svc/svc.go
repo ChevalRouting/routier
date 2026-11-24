@@ -368,10 +368,7 @@ func (r *reload) serviceActions() []Action {
 	}
 
 	if rc.SSH {
-		actions = append(actions,
-			Action{Desc: "validate sshd config", Args: []string{"sshd", "-t"}},
-			Action{Desc: "reload sshd", Args: []string{"rc-service", "sshd", "reload"}},
-		)
+		actions = append(actions, reloadOrStart("sshd", &Action{Desc: "validate sshd config", Args: []string{"sshd", "-t"}})...)
 	}
 
 	if rc.KeaDHCP4 || rc.KeaDHCP6 || rc.KeaDDNS {
