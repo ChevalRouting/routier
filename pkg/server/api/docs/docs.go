@@ -1402,6 +1402,10 @@ const docTemplate = `{
                     "for_upstream": {
                         "type": "boolean"
                     },
+                    "label": {
+                        "type": "string",
+                        "x-description": "Display name for the zone in the UI such as the network a reverse zone covers."
+                    },
                     "name": {
                         "type": "string"
                     },

@@ -66,6 +66,11 @@ export function ptrExists(zone: DnsZone, owner: string, value: string): boolean 
   return (zone.records ?? []).some((r) => r.type === 'PTR' && r.name.trim() === owner && fqdn(r.value) === want)
 }
 
+export function isReverseZone(name: string): boolean {
+  const n = name.trim().replace(/\.$/, '').toLowerCase()
+  return n.endsWith('in-addr.arpa') || n.endsWith('ip6.arpa')
+}
+
 export function impliedZoneRecords(zone: DnsZone): DnsRecord[] {
   if (!zone.name) return []
   const soa = zone.soa ?? {}
@@ -110,6 +115,7 @@ export interface DnsZone {
   secondaries?: string[]
   transfer_key?: DnsTransferKey
   name: string
+  label?: string
   ttl?: number
   nameservers?: string[]
   soa?: DnsSOA

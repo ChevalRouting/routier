@@ -64,6 +64,12 @@ export interface ConfigDNSZone {
      * @type {string}
      * @memberof ConfigDNSZone
      */
+    label?: string;
+    /**
+     *
+     * @type {string}
+     * @memberof ConfigDNSZone
+     */
     name: string;
     /**
      *
@@ -154,6 +160,7 @@ export function ConfigDNSZoneFromJSONTyped(json: any, ignoreDiscriminator: boole
         'dnssec': json['dnssec'] == null ? undefined : json['dnssec'],
         'extra': json['extra'] == null ? undefined : json['extra'],
         'for_upstream': json['for_upstream'] == null ? undefined : json['for_upstream'],
+        'label': json['label'] == null ? undefined : json['label'],
         'name': json['name'],
         'nameservers': json['nameservers'] == null ? undefined : json['nameservers'],
         'notify_source': json['notify_source'] == null ? undefined : json['notify_source'],
@@ -183,6 +190,7 @@ export function ConfigDNSZoneToJSONTyped(value?: ConfigDNSZone | null, ignoreDis
         'dnssec': value['dnssec'],
         'extra': value['extra'],
         'for_upstream': value['for_upstream'],
+        'label': value['label'],
         'name': value['name'],
         'nameservers': value['nameservers'],
         'notify_source': value['notify_source'],

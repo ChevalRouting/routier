@@ -31,6 +31,7 @@ export function ZoneEditor({ zone, onChange, onRemove, zones, onZonesChange }: Z
         header={<Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive" onClick={onRemove}>Remove Zone</Button>}
       >
         <EntryRow title="Zone" value={zone.name} onChange={(e) => onChange({ ...zone, name: e.target.value })} className="font-mono" />
+        <EntryRow title="Label" value={zone.label ?? ''} onChange={(e) => onChange({ ...zone, label: e.target.value || undefined })} placeholder="Shown instead of the zone name" />
         <EntryRow title="Default TTL (s)" value={zone.ttl ?? ''} onChange={(e) => onChange({ ...zone, ttl: e.target.value ? Number(e.target.value) : undefined })} placeholder="3600" className="font-mono" />
         <EntryRow title="SOA E-Mail" value={soa.email ?? ''} onChange={(e) => onChange({ ...zone, soa: { ...soa, email: e.target.value || undefined } })} placeholder="hostmaster@example.net" className="font-mono" />
         <ComboRow title="Nameservers">

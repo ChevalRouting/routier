@@ -521,6 +521,7 @@ type ConfigDNSZone struct {
 	Dnssec           *bool                 `json:"dnssec,omitempty"`
 	Extra            *[]string             `json:"extra,omitempty"`
 	ForUpstream      *bool                 `json:"for_upstream,omitempty"`
+	Label            *string               `json:"label,omitempty"`
 	Name             string                `json:"name"`
 	Nameservers      *[]string             `json:"nameservers,omitempty"`
 	NotifySource     *string               `json:"notify_source,omitempty"`

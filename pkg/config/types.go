@@ -902,6 +902,7 @@ type DNSZone struct {
 	Secondaries      []string        `yaml:"secondaries,omitempty" json:"secondaries,omitempty" validate:"optional"`
 	TransferKey      *DNSTransferKey `yaml:"transfer_key,omitempty" json:"transfer_key,omitempty" validate:"optional"`
 	Name             string          `yaml:"name"                   json:"name"`
+	Label            string          `yaml:"label,omitempty"        json:"label,omitempty" validate:"optional" extensions:"x-description=Display name for the zone in the UI such as the network a reverse zone covers."`
 	TTL              int             `yaml:"ttl,omitempty"          json:"ttl,omitempty" validate:"optional"`
 	Nameservers      []string        `yaml:"nameservers,omitempty"  json:"nameservers,omitempty" validate:"optional"`
 	SOA              *DNSSOA         `yaml:"soa,omitempty"          json:"soa,omitempty" validate:"optional"`

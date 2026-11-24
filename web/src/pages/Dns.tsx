@@ -7,10 +7,10 @@ import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
+import { ZoneList } from '@/components/dns-config/ZoneList'
 import {
   CacheSettings,
   ResolverSettings,
-  ZoneEditor,
   type DnsServerData, type IfaceData,
 } from '@/pages/DnsConfig'
 import { PageHeader, SectionNav, Spinner, useTabState } from 'cheval-ui'
@@ -24,7 +24,6 @@ type DnsPageShape = { vrrp?: VrrpShape[] }
 
 type VrrpShape = { interface: string; vips?: string[] }
 
-const ADD_ZONE = '__add_zone__'
 
 export default function DnsPage() {
   const { data, isLoading, reload } = useFetch<DnsServerData | null>(() => api.apiConfigSectionGet({ section: 'dns_server' }) as Promise<DnsServerData | null>)
@@ -57,38 +56,17 @@ export default function DnsPage() {
 
   const zones = cfg.zones ?? []
 
-  const addZone = () => {
-    update({ ...cfg, zones: [...zones, { name: '' }] })
-    setSection(`zone.${zones.length}`)
-  }
-
-  const removeZone = (i: number) => {
-    const next = zones.filter((_, j) => j !== i)
-    set('zones', next.length ? next : undefined)
-    setSection('overview')
-  }
-
   const items = [
     { key: 'overview', label: 'Overview' },
     { key: 'queries', label: 'Live Queries' },
     { key: 'ddns', label: 'Dynamic DNS' },
     { key: 'resolver', label: 'Resolver' },
     { key: 'cache', label: 'Cache' },
-    ...zones.map((z, i) => ({ key: `zone.${i}`, label: z.name || 'new zone' })),
-    { key: ADD_ZONE, label: '+ Add Zone' },
+    { key: 'zones', label: 'Zones', badge: zones.length || undefined },
   ]
 
-  const zoneIndex = section.startsWith('zone.') ? Number(section.slice(5)) : -1
-  const zoneActive = zoneIndex >= 0 && zoneIndex < zones.length
-  const active = section === 'queries' || section === 'ddns' || section === 'resolver' || section === 'cache' || zoneActive ? section : 'overview'
-
-  const onChange = (key: string) => {
-    if (key === ADD_ZONE) {
-      addZone()
-      return
-    }
-    setSection(key)
-  }
+  const sections = ['queries', 'ddns', 'resolver', 'cache', 'zones']
+  const active = sections.includes(section) ? section : 'overview'
 
   const handleCancel = () => { setInitialized(false); reset(); reload(true) }
 
@@ -98,23 +76,13 @@ export default function DnsPage() {
         title="DNS"
         action={<DraftControls isDirty={isDirty} saving={saving} onClick={() => save(cfg)} onCancel={handleCancel} />}
       />
-      <SectionNav items={items} active={active} onChange={onChange} initiallyEntered={deepLinked}>
+      <SectionNav items={items} active={active} onChange={setSection} initiallyEntered={deepLinked}>
         {active === 'overview' && <DnsPanel />}
         {active === 'queries' && <DnsQueriesPanel />}
         {active === 'ddns' && <DdnsPanel />}
         {active === 'resolver' && <div className="max-w-3xl"><ResolverSettings cfg={cfg} set={set} ifaces={ifaces ?? {}} ifaceNames={ifaceNames} vrrpIfaces={vrrpIfaces} /></div>}
         {active === 'cache' && <div className="max-w-3xl"><CacheSettings cfg={cfg} set={set} /></div>}
-        {zoneActive && (
-          <div className="max-w-3xl">
-            <ZoneEditor
-            zone={zones[zoneIndex]}
-            onChange={(z) => set('zones', zones.map((x, j) => (j === zoneIndex ? z : x)))}
-            onRemove={() => removeZone(zoneIndex)}
-            zones={zones}
-            onZonesChange={(z) => set('zones', z.length ? z : undefined)}
-          />
-          </div>
-        )}
+        {active === 'zones' && <ZoneList zones={zones} onChange={(z) => set('zones', z.length ? z : undefined)} />}
       </SectionNav>
     </div>
   )

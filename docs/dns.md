@@ -318,6 +318,19 @@ Reverse zones are ordinary zones whose name is the `in-addr.arpa` /
 `ip6.arpa` form. `routier ipcalc reverse <cidr>` computes the zone name for a
 prefix (see [tools.md](tools.md)).
 
+An optional `label` names a zone for people. The DNS page's Zones section
+lists zones in pages with a search box and an All, Forward or Reverse filter,
+showing the label above the zone name; clicking a zone opens its editor, where
+the label can be changed. It does not affect BIND.
+
+```yaml
+dns:
+  server:
+    zones:
+      - name: 10.64.100.in-addr.arpa
+        label: site-a public 203.0.113.0/24
+```
+
 ### Zones fed by DHCP
 
 When `dhcp.ddns` is enabled, Kea drives a forward zone and the matching reverse
