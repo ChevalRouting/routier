@@ -152,20 +152,42 @@ func buildDesiredRoutes(cfg *config.Config) ([]vnl.Route, error) {
 	return routes, nil
 }
 
-func listRoutierRoutes() ([]vnl.Route, error) {
-	filter := &vnl.Route{Protocol: rtprotRoutier}
+func listRoutierRoutes(tables map[int]bool) ([]vnl.Route, error) {
+	filter := &vnl.Route{Protocol: rtprotRoutier, Table: unix.RT_TABLE_UNSPEC}
 	var all []vnl.Route
 
 	for _, family := range []int{vnl.FAMILY_V4, vnl.FAMILY_V6} {
-		routes, err := vnl.RouteListFiltered(family, filter, vnl.RT_FILTER_PROTOCOL)
+		routes, err := vnl.RouteListFiltered(family, filter, vnl.RT_FILTER_PROTOCOL|vnl.RT_FILTER_TABLE)
 		if err != nil {
 			return nil, fmt.Errorf("list routes family %d: %w", family, err)
 		}
 
-		all = append(all, routes...)
+		all = append(all, keepManagedRoutes(routes, tables)...)
 	}
 
 	return all, nil
+}
+
+func managedRouteTables(cfg *config.Config) map[int]bool {
+	tables := map[int]bool{unix.RT_TABLE_MAIN: true}
+	for _, vrf := range cfg.VRFs {
+		if vrf != nil && vrf.Table > 0 {
+			tables[vrf.Table] = true
+		}
+	}
+
+	return tables
+}
+
+func keepManagedRoutes(routes []vnl.Route, tables map[int]bool) []vnl.Route {
+	var kept []vnl.Route
+	for _, r := range routes {
+		if tables[r.Table] {
+			kept = append(kept, r)
+		}
+	}
+
+	return kept
 }
 
 func routeKey(r vnl.Route) string {
@@ -245,7 +267,7 @@ func reconcileRoutes(cfg *config.Config, dryRun bool) error {
 		return err
 	}
 
-	current, err := listRoutierRoutes()
+	current, err := listRoutierRoutes(managedRouteTables(cfg))
 	if err != nil {
 		return err
 	}
@@ -276,7 +298,15 @@ func reconcileRoutes(cfg *config.Config, dryRun bool) error {
 		}
 	}
 
-	for k, r := range desiredMap {
+	seen := make(map[string]bool, len(desired))
+	for _, r := range desired {
+		k := routeKey(r)
+		if seen[k] {
+			continue
+		}
+
+		seen[k] = true
+		r = desiredMap[k]
 		cur, exists := currentMap[k]
 		if !exists {
 			if dryRun {
