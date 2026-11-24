@@ -125,6 +125,9 @@ ha:
     allow_inbound: true
 ```
 
+Routier loads `nf_conntrack` and `nf_conntrack_netlink` at boot when it is set, so
+conntrackd starts and `nf_conntrack_tcp_be_liberal` applies.
+
 Fields:
 
 - `interface` - interface carrying the replication traffic (required).

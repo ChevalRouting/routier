@@ -197,7 +197,7 @@ func shouldRender(cfg *config.Config, name string) bool {
 	case strings.HasPrefix(name, "ssh/"):
 		return cfg.SSH != nil
 	case strings.HasPrefix(name, "modules-load.d/"):
-		return len(cfg.BootModules) > 0
+		return len(cfg.KernelModules()) > 0
 	case strings.HasPrefix(name, "gai/"):
 		return cfg.GAI != nil
 	case strings.HasPrefix(name, "bind/"):

@@ -214,8 +214,9 @@ func (r *reload) moduleActions() []Action {
 		return nil
 	}
 
-	actions := make([]Action, 0, len(r.cfg.BootModules))
-	for _, mod := range r.cfg.BootModules {
+	modules := r.cfg.KernelModules()
+	actions := make([]Action, 0, len(modules))
+	for _, mod := range modules {
 		actions = append(actions, Action{Desc: "load kernel module " + mod, Args: []string{"modprobe", mod}, BestEffort: true})
 	}
 
