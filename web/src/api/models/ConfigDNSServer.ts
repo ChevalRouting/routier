@@ -110,6 +110,30 @@ export interface ConfigDNSServer {
     log_queries?: boolean;
     /**
      *
+     * @type {Array<string>}
+     * @memberof ConfigDNSServer
+     */
+    mirror_primaries?: Array<string>;
+    /**
+     *
+     * @type {Array<string>}
+     * @memberof ConfigDNSServer
+     */
+    mirror_secondaries?: Array<string>;
+    /**
+     *
+     * @type {string}
+     * @memberof ConfigDNSServer
+     */
+    mirror_source?: string;
+    /**
+     *
+     * @type {boolean}
+     * @memberof ConfigDNSServer
+     */
+    mirror_zones?: boolean;
+    /**
+     *
      * @type {string}
      * @memberof ConfigDNSServer
      */
@@ -179,6 +203,10 @@ export function ConfigDNSServerFromJSONTyped(json: any, ignoreDiscriminator: boo
         'forward': json['forward'] == null ? undefined : ((json['forward'] as Array<any>).map(ConfigDNSForwardFromJSON)),
         'listen': json['listen'] == null ? undefined : json['listen'],
         'log_queries': json['log_queries'] == null ? undefined : json['log_queries'],
+        'mirror_primaries': json['mirror_primaries'] == null ? undefined : json['mirror_primaries'],
+        'mirror_secondaries': json['mirror_secondaries'] == null ? undefined : json['mirror_secondaries'],
+        'mirror_source': json['mirror_source'] == null ? undefined : json['mirror_source'],
+        'mirror_zones': json['mirror_zones'] == null ? undefined : json['mirror_zones'],
         'mode': json['mode'] == null ? undefined : json['mode'],
         'port': json['port'] == null ? undefined : json['port'],
         'threads': json['threads'] == null ? undefined : json['threads'],
@@ -210,6 +238,10 @@ export function ConfigDNSServerToJSONTyped(value?: ConfigDNSServer | null, ignor
         'forward': value['forward'] == null ? undefined : ((value['forward'] as Array<any>).map(ConfigDNSForwardToJSON)),
         'listen': value['listen'],
         'log_queries': value['log_queries'],
+        'mirror_primaries': value['mirror_primaries'],
+        'mirror_secondaries': value['mirror_secondaries'],
+        'mirror_source': value['mirror_source'],
+        'mirror_zones': value['mirror_zones'],
         'mode': value['mode'],
         'port': value['port'],
         'threads': value['threads'],
@@ -219,4 +251,3 @@ export function ConfigDNSServerToJSONTyped(value?: ConfigDNSServer | null, ignor
         'zones': value['zones'] == null ? undefined : ((value['zones'] as Array<any>).map(ConfigDNSZoneToJSON)),
     };
 }
-

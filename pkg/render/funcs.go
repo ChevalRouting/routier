@@ -1979,7 +1979,7 @@ func conntrackdNeedsLiberal(cfg *config.Config) bool {
 
 func bindListen4(cfg *config.Config) string {
 	if dnsListenAny(cfg, true) {
-		return "any;"
+		return bindExcludeVRFListen(cfg, true) + "any;"
 	}
 
 	v4, _ := splitListenFamilies(dnsListenAddresses(cfg))
@@ -1992,12 +1992,41 @@ func bindListen4(cfg *config.Config) string {
 
 func bindListen6(cfg *config.Config) string {
 	if dnsListenAny(cfg, false) {
-		return "any;"
+		return bindExcludeVRFListen(cfg, false) + "any;"
 	}
 
 	_, v6 := splitListenFamilies(dnsListenAddresses(cfg))
 
 	return bindAddressList(v6)
+}
+
+func bindExcludeVRFListen(cfg *config.Config, v4 bool) string {
+	server := dnsServer(cfg)
+	if server == nil {
+		return ""
+	}
+
+	var b strings.Builder
+	for _, name := range sortedKeys(server.VRFs) {
+		vrf := server.VRFs[name]
+		if vrf == nil || !vrf.Enabled {
+			continue
+		}
+
+		fam4, fam6 := splitListenFamilies(vrf.Listen)
+		addrs := fam6
+		if v4 {
+			addrs = fam4
+		}
+
+		for _, addr := range addrs {
+			if ip := net.ParseIP(addr); ip != nil && !ip.IsUnspecified() {
+				_, _ = b.WriteString("!" + addr + "; ")
+			}
+		}
+	}
+
+	return b.String()
 }
 
 func bindPort(cfg *config.Config) int {

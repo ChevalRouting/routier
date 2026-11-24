@@ -445,6 +445,27 @@ resolver keeps its own service and control channel. VRF instances have no
 rndc listener, so inspect them through their configuration and logs. Primary
 zone serials advance automatically in their zone files too.
 
+Set `mirror_zones: true` on a VRF entry to serve the zones of the main resolver
+there as well, without copying them into the entry. Primary zones are served
+from the same records and notify `mirror_secondaries`; secondary zones are
+transferred from `mirror_primaries`, because the main resolver's primaries are
+not reachable from inside the VRF. `mirror_source` sets the notify and transfer
+source address, which must belong to the VRF. A zone listed in the entry itself
+replaces the mirrored zone of the same name.
+
+```yaml
+dns:
+  server:
+    vrfs:
+      services:
+        enabled: true
+        listen: [198.51.100.53, 198.51.100.1]
+        allow_from: [198.51.100.0/24]
+        mirror_zones: true
+        mirror_primaries: [198.51.100.2]
+        mirror_source: 198.51.100.1
+```
+
 Use `allow_inbound` with interfaces of the VRF to open DNS in the generated
 firewall, or write explicit rules. Clients are allowed by `allow_from`. An
 instance does not import routes or allow traffic between VRFs: its upstreams

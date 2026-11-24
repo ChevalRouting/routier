@@ -1264,6 +1264,26 @@ const docTemplate = `{
                     "log_queries": {
                         "type": "boolean"
                     },
+                    "mirror_primaries": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "mirror_secondaries": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "mirror_source": {
+                        "type": "string"
+                    },
+                    "mirror_zones": {
+                        "type": "boolean"
+                    },
                     "mode": {
                         "type": "string"
                     },

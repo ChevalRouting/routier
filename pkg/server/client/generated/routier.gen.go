@@ -476,23 +476,27 @@ type ConfigDNSSOA struct {
 
 // ConfigDNSServer defines model for config.DNSServer.
 type ConfigDNSServer struct {
-	AllowFrom        *[]string                   `json:"allow_from,omitempty"`
-	AllowInbound     *[]string                   `json:"allow_inbound,omitempty"`
-	Cache            *ConfigDNSCache             `json:"cache,omitempty"`
-	DisableAutoRules *bool                       `json:"disable_auto_rules,omitempty"`
-	Dnssec           *bool                       `json:"dnssec,omitempty"`
-	Enabled          *bool                       `json:"enabled,omitempty"`
-	Extra            *[]string                   `json:"extra,omitempty"`
-	Forward          *[]ConfigDNSForward         `json:"forward,omitempty"`
-	Listen           *[]string                   `json:"listen,omitempty"`
-	LogQueries       *bool                       `json:"log_queries,omitempty"`
-	Mode             *string                     `json:"mode,omitempty"`
-	Port             *int                        `json:"port,omitempty"`
-	Threads          *int                        `json:"threads,omitempty"`
-	Upstreams        *[]string                   `json:"upstreams,omitempty"`
-	Views            *[]ConfigDNSView            `json:"views,omitempty"`
-	Vrfs             *map[string]ConfigDNSServer `json:"vrfs,omitempty"`
-	Zones            *[]ConfigDNSZone            `json:"zones,omitempty"`
+	AllowFrom         *[]string                   `json:"allow_from,omitempty"`
+	AllowInbound      *[]string                   `json:"allow_inbound,omitempty"`
+	Cache             *ConfigDNSCache             `json:"cache,omitempty"`
+	DisableAutoRules  *bool                       `json:"disable_auto_rules,omitempty"`
+	Dnssec            *bool                       `json:"dnssec,omitempty"`
+	Enabled           *bool                       `json:"enabled,omitempty"`
+	Extra             *[]string                   `json:"extra,omitempty"`
+	Forward           *[]ConfigDNSForward         `json:"forward,omitempty"`
+	Listen            *[]string                   `json:"listen,omitempty"`
+	LogQueries        *bool                       `json:"log_queries,omitempty"`
+	MirrorPrimaries   *[]string                   `json:"mirror_primaries,omitempty"`
+	MirrorSecondaries *[]string                   `json:"mirror_secondaries,omitempty"`
+	MirrorSource      *string                     `json:"mirror_source,omitempty"`
+	MirrorZones       *bool                       `json:"mirror_zones,omitempty"`
+	Mode              *string                     `json:"mode,omitempty"`
+	Port              *int                        `json:"port,omitempty"`
+	Threads           *int                        `json:"threads,omitempty"`
+	Upstreams         *[]string                   `json:"upstreams,omitempty"`
+	Views             *[]ConfigDNSView            `json:"views,omitempty"`
+	Vrfs              *map[string]ConfigDNSServer `json:"vrfs,omitempty"`
+	Zones             *[]ConfigDNSZone            `json:"zones,omitempty"`
 }
 
 // ConfigDNSTransferKey defines model for config.DNSTransferKey.

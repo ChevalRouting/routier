@@ -29,8 +29,10 @@ func validateDNSVRFs(cfg *Config, server *DNSServer, add addfunc) {
 			}
 		}
 
+		validateDNSMirror(cfg.DNS.Server, name, instance, add)
+
 		local := *cfg
-		local.DNS = &DNS{Server: instance}
+		local.DNS = &DNS{Server: DNSVRFServer(cfg, name)}
 		validateDNSServer(&local, dnsVRFErrors(name, add))
 		for _, listen := range instance.Listen {
 			addresses, err := ResolveListen(cfg, listen)
@@ -45,6 +47,83 @@ func validateDNSVRFs(cfg *Config, server *DNSServer, add addfunc) {
 			}
 		}
 	}
+}
+
+func validateDNSMirror(main *DNSServer, name string, instance *DNSServer, add addfunc) {
+	if !instance.MirrorZones {
+		if len(instance.MirrorPrimaries) > 0 || len(instance.MirrorSecondaries) > 0 || instance.MirrorSource != "" {
+			add("dns.server.vrfs.%s: mirror_primaries, mirror_secondaries and mirror_source need mirror_zones", name)
+		}
+
+		return
+	}
+
+	if instance.MirrorSource != "" {
+		if _, err := netip.ParseAddr(instance.MirrorSource); err != nil {
+			add("dns.server.vrfs.%s: mirror_source %s is not an IP address", name, instance.MirrorSource)
+		}
+	}
+
+	for _, zone := range main.Zones {
+		if len(zone.Primaries) > 0 && len(instance.MirrorPrimaries) == 0 {
+			add("dns.server.vrfs.%s: mirror_primaries is required to mirror the secondary zone %s", name, zone.Name)
+			return
+		}
+	}
+}
+
+func DNSVRFServer(cfg *Config, name string) *DNSServer {
+	if cfg.DNS == nil || cfg.DNS.Server == nil {
+		return nil
+	}
+
+	instance := cfg.DNS.Server.VRFs[name]
+	if instance == nil || !instance.MirrorZones {
+		return instance
+	}
+
+	mirrored := *instance
+	mirrored.Zones = append(mirrorZones(cfg.DNS.Server.Zones, instance), instance.Zones...)
+	return &mirrored
+}
+
+func mirrorZones(zones []DNSZone, instance *DNSServer) []DNSZone {
+	own := map[string]bool{}
+	for _, zone := range instance.Zones {
+		own[zone.Name] = true
+	}
+
+	source, err := netip.ParseAddr(instance.MirrorSource)
+	v6 := err == nil && source.Is6()
+
+	var out []DNSZone
+	for _, zone := range zones {
+		if own[zone.Name] {
+			continue
+		}
+
+		zone.NotifySource, zone.NotifySourceV6 = "", ""
+		zone.TransferSource, zone.TransferSourceV6 = "", ""
+		if len(zone.Primaries) > 0 {
+			zone.Primaries = instance.MirrorPrimaries
+			zone.TransferSource, zone.TransferSourceV6 = splitSource(instance.MirrorSource, v6)
+		} else {
+			zone.Secondaries = instance.MirrorSecondaries
+			zone.NotifySource, zone.NotifySourceV6 = splitSource(instance.MirrorSource, v6)
+		}
+
+		out = append(out, zone)
+	}
+
+	return out
+}
+
+func splitSource(source string, v6 bool) (string, string) {
+	if v6 {
+		return "", source
+	}
+
+	return source, ""
 }
 
 func dnsVRFErrors(name string, add addfunc) addfunc {

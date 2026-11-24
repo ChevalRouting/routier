@@ -17,7 +17,7 @@ func DNSVRFDirectory(name string) string { return filepath.Join(DNSVRFRoot, name
 
 func DNSVRFConfig(cfg *config.Config, name string) *config.Config {
 	local := *cfg
-	local.DNS = &config.DNS{Server: cfg.DNS.Server.VRFs[name]}
+	local.DNS = &config.DNS{Server: config.DNSVRFServer(cfg, name)}
 	local.DHCP = nil
 	return &local
 }

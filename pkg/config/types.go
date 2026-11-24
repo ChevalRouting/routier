@@ -829,23 +829,27 @@ type DNS struct {
 }
 
 type DNSServer struct {
-	VRFs             map[string]*DNSServer `yaml:"vrfs,omitempty" json:"vrfs,omitempty" validate:"optional"`
-	DisableAutoRules bool                  `yaml:"disable_auto_rules,omitempty" json:"disable_auto_rules,omitempty" validate:"optional"`
-	Enabled          bool                  `yaml:"enabled,omitempty"       json:"enabled,omitempty" validate:"optional"`
-	Mode             string                `yaml:"mode,omitempty"          json:"mode,omitempty" validate:"optional"`
-	Listen           []string              `yaml:"listen,omitempty"        json:"listen,omitempty" validate:"optional"`
-	Port             int                   `yaml:"port,omitempty"          json:"port,omitempty" validate:"optional"`
-	AllowFrom        []string              `yaml:"allow_from,omitempty"    json:"allow_from,omitempty" validate:"optional"`
-	AllowInbound     []string              `yaml:"allow_inbound,omitempty" json:"allow_inbound,omitempty" validate:"optional"`
-	Upstreams        []string              `yaml:"upstreams,omitempty"     json:"upstreams,omitempty" validate:"optional"`
-	Forward          []DNSForward          `yaml:"forward,omitempty"       json:"forward,omitempty" validate:"optional"`
-	Cache            *DNSCache             `yaml:"cache,omitempty"         json:"cache,omitempty" validate:"optional"`
-	DNSSEC           bool                  `yaml:"dnssec,omitempty"        json:"dnssec,omitempty" validate:"optional"`
-	Threads          int                   `yaml:"threads,omitempty"       json:"threads,omitempty" validate:"optional"`
-	LogQueries       bool                  `yaml:"log_queries,omitempty"   json:"log_queries,omitempty" validate:"optional"`
-	Zones            []DNSZone             `yaml:"zones,omitempty"         json:"zones,omitempty" validate:"optional"`
-	Views            []DNSView             `yaml:"views,omitempty"         json:"views,omitempty" validate:"optional"`
-	Extra            []string              `yaml:"extra,omitempty"         json:"extra,omitempty" validate:"optional"`
+	VRFs              map[string]*DNSServer `yaml:"vrfs,omitempty" json:"vrfs,omitempty" validate:"optional"`
+	MirrorZones       bool                  `yaml:"mirror_zones,omitempty"       json:"mirror_zones,omitempty" validate:"optional"`
+	MirrorPrimaries   []string              `yaml:"mirror_primaries,omitempty"   json:"mirror_primaries,omitempty" validate:"optional"`
+	MirrorSecondaries []string              `yaml:"mirror_secondaries,omitempty" json:"mirror_secondaries,omitempty" validate:"optional"`
+	MirrorSource      string                `yaml:"mirror_source,omitempty"      json:"mirror_source,omitempty" validate:"optional"`
+	DisableAutoRules  bool                  `yaml:"disable_auto_rules,omitempty" json:"disable_auto_rules,omitempty" validate:"optional"`
+	Enabled           bool                  `yaml:"enabled,omitempty"       json:"enabled,omitempty" validate:"optional"`
+	Mode              string                `yaml:"mode,omitempty"          json:"mode,omitempty" validate:"optional"`
+	Listen            []string              `yaml:"listen,omitempty"        json:"listen,omitempty" validate:"optional"`
+	Port              int                   `yaml:"port,omitempty"          json:"port,omitempty" validate:"optional"`
+	AllowFrom         []string              `yaml:"allow_from,omitempty"    json:"allow_from,omitempty" validate:"optional"`
+	AllowInbound      []string              `yaml:"allow_inbound,omitempty" json:"allow_inbound,omitempty" validate:"optional"`
+	Upstreams         []string              `yaml:"upstreams,omitempty"     json:"upstreams,omitempty" validate:"optional"`
+	Forward           []DNSForward          `yaml:"forward,omitempty"       json:"forward,omitempty" validate:"optional"`
+	Cache             *DNSCache             `yaml:"cache,omitempty"         json:"cache,omitempty" validate:"optional"`
+	DNSSEC            bool                  `yaml:"dnssec,omitempty"        json:"dnssec,omitempty" validate:"optional"`
+	Threads           int                   `yaml:"threads,omitempty"       json:"threads,omitempty" validate:"optional"`
+	LogQueries        bool                  `yaml:"log_queries,omitempty"   json:"log_queries,omitempty" validate:"optional"`
+	Zones             []DNSZone             `yaml:"zones,omitempty"         json:"zones,omitempty" validate:"optional"`
+	Views             []DNSView             `yaml:"views,omitempty"         json:"views,omitempty" validate:"optional"`
+	Extra             []string              `yaml:"extra,omitempty"         json:"extra,omitempty" validate:"optional"`
 }
 
 type DNSView struct {
