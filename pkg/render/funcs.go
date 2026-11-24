@@ -97,7 +97,10 @@ func templateFuncs(data TemplateData) template.FuncMap {
 		"afName": func(s string) string {
 			return strings.ReplaceAll(s, "-", " ")
 		},
-		"bgpAFs":             bgpAFs,
+		"bgpAFs": bgpAFs,
+		"vrfRouteTargetImport": func(vrf string, asn int, rts []string) []string {
+			return vrfRouteTargetImport(cfg, vrf, asn, rts)
+		},
 		"bgpNeighborInAF":    bgpNeighborInAF,
 		"bgpPolicyMap":       bgpPolicyMap,
 		"bgpPolicyRouteMaps": func() string { return bgpPolicyRouteMaps(cfg) },
@@ -1169,6 +1172,31 @@ func bgpAFs(bgp *config.BGP) []string {
 
 	sort.Strings(afs)
 	return afs
+}
+
+func vrfRouteTargetImport(cfg *config.Config, vrf string, asn int, rts []string) []string {
+	v := cfg.VRFs[vrf]
+	if v == nil || v.L3VNI == nil || asn > 0xFFFF {
+		return rts
+	}
+
+	own := fmt.Sprintf("%d:%d", asn, v.L3VNI.VNI)
+	out := make([]string, 0, len(rts))
+	auto := false
+	for _, rt := range rts {
+		if rt == own || rt == "auto" {
+			auto = true
+			continue
+		}
+
+		out = append(out, rt)
+	}
+
+	if auto {
+		out = append([]string{"auto"}, out...)
+	}
+
+	return out
 }
 
 func bgpNeighborInAF(n config.BGPNeighbor, af string) *config.BGPNeighborAF {
