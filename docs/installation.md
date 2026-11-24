@@ -222,6 +222,12 @@ them, including Routier itself. From a shell:
 apk update && apk upgrade routier
 ```
 
+Routier owns `/boot/grub/grub.cfg` on disk installs. The package sets
+`disable_trigger=1` in `/etc/update-grub.conf` so Alpine's grub trigger does not
+replace it, and an apk commit hook rewrites it for the installed kernel after
+every kernel change, restoring it if anything regenerated it during the
+transaction.
+
 Config, database and backups are never touched by an upgrade. Peer-facing
 protocol changes are not negotiated, so friend nodes are expected to run the
 same version and upgrade together.

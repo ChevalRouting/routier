@@ -127,6 +127,19 @@ func chooseKernel(kernels []Kernel, prefer string) (Kernel, string) {
 }
 
 func Reconcile(root, arch string) (Kernel, bool, string, error) {
+	return ReconcileWith(root, arch, "")
+}
+
+func OwnedRootArgs(root string) (string, bool) {
+	existing, err := os.ReadFile(filepath.Join(root, "boot", "grub", "grub.cfg"))
+	if err != nil || !strings.Contains(string(existing), routierMenuEntry) {
+		return "", false
+	}
+
+	return existingRootArgs(string(existing)), true
+}
+
+func ReconcileWith(root, arch, savedRootArgs string) (Kernel, bool, string, error) {
 	kernels, err := DetectKernels(root)
 	if err != nil {
 		return Kernel{}, false, "", err
@@ -148,11 +161,16 @@ func Reconcile(root, arch string) (Kernel, bool, string, error) {
 		return chosen, false, warn, fmt.Errorf("read grub.cfg: %w", err)
 	}
 
-	if !strings.Contains(string(existing), routierMenuEntry) {
+	rootArgs := savedRootArgs
+	if strings.Contains(string(existing), routierMenuEntry) {
+		rootArgs = existingRootArgs(string(existing))
+	}
+
+	if rootArgs == "" {
 		return chosen, false, warn, nil
 	}
 
-	cfg := GrubConfig(arch, chosen.Flavor, existingRootArgs(string(existing)))
+	cfg := GrubConfig(arch, chosen.Flavor, rootArgs)
 	if err := os.WriteFile(path, []byte(cfg), 0644); err != nil {
 		return chosen, false, warn, fmt.Errorf("write grub.cfg: %w", err)
 	}

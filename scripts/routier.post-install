@@ -36,6 +36,10 @@ if [ -x /usr/bin/routier ]; then
 	/usr/bin/routier issue > /etc/issue 2>/dev/null || true
 fi
 
+if grep -q 'menuentry "Routier"' /boot/grub/grub.cfg 2>/dev/null && ! grep -q '^disable_trigger=1' /etc/update-grub.conf 2>/dev/null; then
+	echo 'disable_trigger=1' >> /etc/update-grub.conf
+fi
+
 [ -n "$live" ] || exit 0
 
 urls=$(ip -4 -o addr show scope global 2>/dev/null | awk '{ split($4, a, "/"); printf "  https://%s:8080\n", a[1] }')

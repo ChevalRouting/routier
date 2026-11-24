@@ -210,3 +210,31 @@ func TestLiveCmdline(t *testing.T) {
 		t.Fatal("disk cmdline misdetected as live")
 	}
 }
+
+func TestReconcileRestoresAfterForeignRegeneration(t *testing.T) {
+	root := makeRoot(t, map[string]string{"6.18.64-0-lts": "lts"}, true)
+	path := writeGrubConfig(t, root, GrubConfig("x86_64", "lts", DefaultRootArgs))
+	saved, owned := OwnedRootArgs(root)
+	if !owned || saved != DefaultRootArgs {
+		t.Fatalf("saved = %q, owned = %v", saved, owned)
+	}
+
+	writeGrubConfig(t, root, "menuentry \"Alpine\" {\n    linux /boot/vmlinuz-lts root=UUID=feed modules=ext4\n}\n")
+	if _, owned := OwnedRootArgs(root); owned {
+		t.Fatal("generated config reported as routier's")
+	}
+
+	_, written, _, err := ReconcileWith(root, "x86_64", saved)
+	if err != nil || !written {
+		t.Fatalf("written = %v, err = %v", written, err)
+	}
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(data), `menuentry "Routier"`) || !strings.Contains(string(data), "/boot/vmlinuz-lts root=/dev/routier/root rootfstype=xfs rootwait console=ttyS0") {
+		t.Fatalf("grub.cfg = %s", data)
+	}
+}

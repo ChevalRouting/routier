@@ -10,7 +10,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const kernelStateFile = "/run/routier/kernel.pre"
+const (
+	kernelStateFile = "/run/routier/kernel.pre"
+	grubStateFile   = "/run/routier/grub.pre"
+)
 
 func newBootHookCommand() *cobra.Command {
 	return &cobra.Command{
@@ -43,15 +46,26 @@ func bootHookPre() error {
 		warn("cannot record the running kernel before the upgrade: %v", err)
 	}
 
+	_ = os.Remove(grubStateFile)
+	if rootArgs, owned := boot.OwnedRootArgs("/"); owned {
+		if err := os.WriteFile(grubStateFile, []byte(rootArgs), 0644); err != nil {
+			warn("cannot record the bootloader settings before the upgrade: %v", err)
+		}
+	}
+
 	return nil
 }
 
 func bootHookPost() error {
 	before, err := os.ReadFile(kernelStateFile)
 	_ = os.Remove(kernelStateFile)
+	saved, _ := os.ReadFile(grubStateFile)
+	_ = os.Remove(grubStateFile)
 
-	after := kernelFingerprint()
-	if err != nil || strings.TrimSpace(string(before)) == after {
+	_, owned := boot.OwnedRootArgs("/")
+	kernelChanged := err == nil && strings.TrimSpace(string(before)) != kernelFingerprint()
+	replaced := len(saved) > 0 && !owned
+	if !kernelChanged && !replaced {
 		return nil
 	}
 
@@ -60,7 +74,7 @@ func bootHookPost() error {
 		return nil
 	}
 
-	chosen, written, note, rerr := boot.Reconcile("/", boot.HostArch())
+	chosen, written, note, rerr := boot.ReconcileWith("/", boot.HostArch(), strings.TrimSpace(string(saved)))
 	if rerr != nil {
 		warn("could not update the bootloader: %v. Verify /boot before rebooting.", rerr)
 		return nil

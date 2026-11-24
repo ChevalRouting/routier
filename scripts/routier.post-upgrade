@@ -11,6 +11,10 @@ if [ -x /usr/bin/routier ]; then
 	/usr/bin/routier issue > /etc/issue 2>/dev/null || true
 fi
 
+if grep -q 'menuentry "Routier"' /boot/grub/grub.cfg 2>/dev/null && ! grep -q '^disable_trigger=1' /etc/update-grub.conf 2>/dev/null; then
+	echo 'disable_trigger=1' >> /etc/update-grub.conf
+fi
+
 rc-update add routier-net boot 2>/dev/null || true
 rc-update add routier default 2>/dev/null || true
 rc-update add routier-ui default 2>/dev/null || true
