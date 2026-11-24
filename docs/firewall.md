@@ -41,6 +41,16 @@ A note on rule semantics: `accept` is terminal only within its chain, and only
 `drop` is globally terminal. This is why Routier owns the base chains and
 emits its rules before yours.
 
+## At boot
+
+Before the configuration is read and any interface comes up, the boot service
+loads a minimal `table inet routier` built from the shipped defaults: both
+`input` and `forward` drop, except established traffic, ICMP, management
+(`ssh` and 8080, from anywhere) and VRRP, which keeps a starting HA node from
+claiming the virtual addresses. The configured ruleset replaces it atomically.
+When the boot apply fails, the minimal firewall stays in place. It is never
+loaded over an existing `table inet routier`.
+
 ## Variables
 
 Routier emits `define`s you can reference with `$` in your rules:

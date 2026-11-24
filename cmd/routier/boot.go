@@ -27,6 +27,10 @@ func runBoot(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
+	if err := managers.BootFirewall(); err != nil {
+		log.Error().Err(err).Msg("boot firewall failed, continuing with the boot apply")
+	}
+
 	cfg, err := config.LoadAndValidate(configArg(args), true)
 	if err != nil {
 		return err

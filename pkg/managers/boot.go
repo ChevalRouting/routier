@@ -6,7 +6,17 @@ import (
 	"github.com/ChevalRouting/routier/pkg/config"
 	"github.com/ChevalRouting/routier/pkg/friends"
 	"github.com/ChevalRouting/routier/pkg/render"
+	"github.com/ChevalRouting/routier/pkg/svc"
 )
+
+func BootFirewall() error {
+	content, err := render.BootFirewall()
+	if err != nil {
+		return err
+	}
+
+	return svc.LoadBootFirewall(content)
+}
 
 func Boot(ctx context.Context, cfg *config.Config, vars map[string]friends.Vars) error {
 	_, _ = ClearPending()
