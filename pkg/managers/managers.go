@@ -108,10 +108,14 @@ func Apply(ctx context.Context, cfg *config.Config, vars map[string]friends.Vars
 	}
 
 	res := Result{SnapID: snapID, Armed: armed}
-	if !res.Armed && persist != nil && !opts.DryRun {
-		if err := writeConfigFile(opts.configPath(), persist); err != nil {
-			return res, fmt.Errorf("applied but failed to persist config: %w", err)
+	if !res.Armed && !opts.DryRun {
+		if persist != nil {
+			if err := writeConfigFile(opts.configPath(), persist); err != nil {
+				return res, fmt.Errorf("applied but failed to persist config: %w", err)
+			}
 		}
+
+		saveConfirmed(opts.configPath())
 	}
 
 	res.Warning = strings.Join(warnings, "; ")

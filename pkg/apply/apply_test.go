@@ -38,6 +38,7 @@ func TestTakeSnapshotIncludesAlso(t *testing.T) {
 
 	snap := takeSnapshot(
 		[]render.Output{{Dest: outDest, Content: "out"}},
+		nil,
 		[]string{alsoDest, missingDest},
 	)
 
@@ -51,5 +52,18 @@ func TestTakeSnapshotIncludesAlso(t *testing.T) {
 
 	if _, ok := snap.Files[missingDest]; !ok || snap.Files[missingDest] != "" {
 		t.Errorf("absent extra file should snapshot as empty (delete-on-rollback), got %q ok=%v", snap.Files[missingDest], ok)
+	}
+}
+
+func TestTakeSnapshotPrefersPreviousContent(t *testing.T) {
+	dir := t.TempDir()
+	configDest := filepath.Join(dir, "config.yml")
+	if err := os.WriteFile(configDest, []byte("hostname: candidate\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	snap := takeSnapshot(nil, map[string]string{configDest: "hostname: confirmed\n"}, []string{configDest})
+	if snap.Files[configDest] != "hostname: confirmed\n" {
+		t.Errorf("snapshot kept the edited file instead of the previous content: %q", snap.Files[configDest])
 	}
 }

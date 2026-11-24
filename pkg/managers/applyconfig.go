@@ -164,12 +164,16 @@ func applyConfig(ctx context.Context, cfg *config.Config, outputs []render.Outpu
 	previousSwitches := render.ReadSwitchArtifacts()
 	if len(outputs) > 0 {
 		snapshotAlso := []string{LastAppliedPath}
+		previous := map[string]string{}
 		configPath := opts.configPath()
 		if info, serr := os.Stat(configPath); serr == nil && info.Mode().IsRegular() {
 			snapshotAlso = append(snapshotAlso, configPath)
+			if content, ok := confirmedContent(configPath); ok && arm.persist == nil {
+				previous[configPath] = content
+			}
 		}
 
-		snapID, changed, err = apply.Write(outputs, opts.DryRun, snapshotAlso...)
+		snapID, changed, err = apply.Write(outputs, opts.DryRun, previous, snapshotAlso...)
 		if err != nil {
 			return "", nil, false, err
 		}

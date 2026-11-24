@@ -65,14 +65,12 @@ func setPending(snapID string, timeout int, source, configPath string, persist [
 	_ = os.MkdirAll(filepath.Dir(pendingFile), 0700)
 
 	state := pendingState{
-		SnapID:  snapID,
-		Created: time.Now(),
-		Timeout: timeout,
-		Source:  source,
-	}
-	if persist != nil {
-		state.ConfigPath = configPath
-		state.Config = persist
+		SnapID:     snapID,
+		Created:    time.Now(),
+		Timeout:    timeout,
+		Source:     source,
+		ConfigPath: configPath,
+		Config:     persist,
 	}
 
 	data, err := json.Marshal(state)
@@ -160,6 +158,10 @@ func ConfirmPending() (string, error) {
 	if err := persistPending(state); err != nil {
 		release()
 		return id, err
+	}
+
+	if state.ConfigPath != "" {
+		saveConfirmed(state.ConfigPath)
 	}
 
 	_ = os.Remove(pendingFile)

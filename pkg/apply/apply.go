@@ -25,7 +25,7 @@ type snapshot struct {
 	Files map[string]string `json:"files"`
 }
 
-func Write(outputs []render.Output, dryRun bool, snapshotAlso ...string) (snapID string, changed []string, err error) {
+func Write(outputs []render.Output, dryRun bool, previous map[string]string, snapshotAlso ...string) (snapID string, changed []string, err error) {
 	if dryRun {
 		for _, o := range outputs {
 			log.Info().Str("dest", o.Dest).Msg("would write")
@@ -34,7 +34,7 @@ func Write(outputs []render.Output, dryRun bool, snapshotAlso ...string) (snapID
 		return "", nil, nil
 	}
 
-	snap := takeSnapshot(outputs, snapshotAlso)
+	snap := takeSnapshot(outputs, previous, snapshotAlso)
 	if err := saveSnapshot(snap); err != nil {
 		return "", nil, fmt.Errorf("snapshot: %w", err)
 	}
@@ -136,7 +136,7 @@ func readOrEmpty(path string) string {
 	return ""
 }
 
-func takeSnapshot(outputs []render.Output, also []string) snapshot {
+func takeSnapshot(outputs []render.Output, previous map[string]string, also []string) snapshot {
 	s := snapshot{
 		ID:    newSnapID(),
 		Time:  time.Now(),
@@ -148,6 +148,11 @@ func takeSnapshot(outputs []render.Output, also []string) snapshot {
 	}
 
 	for _, dest := range also {
+		if content, ok := previous[dest]; ok {
+			s.Files[dest] = content
+			continue
+		}
+
 		s.Files[dest] = readOrEmpty(dest)
 	}
 
