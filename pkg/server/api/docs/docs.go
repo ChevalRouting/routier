@@ -1949,6 +1949,11 @@ const docTemplate = `{
                     "egress": {
                         "type": "string"
                     },
+                    "egress_address": {
+                        " instead of the egress interface address.": true,
+                        "type": "string",
+                        "x-description": "IPv4 address of this router or VRRP address that translated traffic leaves from"
+                    },
                     "enabled": {
                         "type": "boolean"
                     },
@@ -1966,6 +1971,14 @@ const docTemplate = `{
                     },
                     "prefix": {
                         "type": "string"
+                    },
+                    "remote_sources": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false,
+                        "x-description": "Client prefixes of the same VRF at other sites. Translated replies are then routed back in the VRF table."
                     },
                     "source": {
                         "type": "string"
@@ -3148,11 +3161,37 @@ const docTemplate = `{
                         },
                         "type": "array",
                         "uniqueItems": false
+                    },
+                    "vrf_networks": {
+                        "$ref": "#/components/schemas/config.VRRPVRFNetworks"
                     }
                 },
                 "required": [
                     "id",
                     "interface"
+                ],
+                "type": "object"
+            },
+            "config.VRRPVRFNetworks": {
+                "properties": {
+                    "networks": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "vrfs": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "required": [
+                    "networks",
+                    "vrfs"
                 ],
                 "type": "object"
             },

@@ -14,7 +14,8 @@ export function NAT64Editor({ entry, entries, onChange }: NAT64EditorProps) {
       <PreferencesGroup title="Subnet">
         <EntryRow title="Name" value={entry.name} onChange={(event) => onChange({ name: event.target.value })} error={nat64NameError(entry, entries)} />
         <SwitchRow title="Enable NAT64" checked={entry.enabled} onCheckedChange={(enabled) => onChange({ enabled })} />
-        <EntryRow title="Client Interface" value={entry.interface} onChange={(event) => onChange({ interface: event.target.value })} placeholder="public" />
+        <EntryRow title="Client Interface" value={entry.interface ?? ''} onChange={(event) => onChange({ interface: event.target.value })} placeholder="public" />
+        <EntryRow title="Client VRF" help="Translates for clients in this VRF instead of one interface." value={entry.vrf ?? ''} onChange={(event) => onChange({ vrf: event.target.value })} placeholder="infra" />
         <EntryRow title="IPv6 Source Subnet" value={entry.source} onChange={(event) => onChange({ source: event.target.value })} placeholder="2001:db8:1::/64" />
         <NumberRow title="Instance ID" value={entry.id} onChange={(id) => onChange({ id: id ?? 0 })} />
       </PreferencesGroup>

@@ -33,6 +33,12 @@ export interface ConfigNAT64Subnet {
     egress: string;
     /**
      *
+     * @type {string}
+     * @memberof ConfigNAT64Subnet
+     */
+    egress_address?: string;
+    /**
+     *
      * @type {boolean}
      * @memberof ConfigNAT64Subnet
      */
@@ -54,7 +60,7 @@ export interface ConfigNAT64Subnet {
      * @type {string}
      * @memberof ConfigNAT64Subnet
      */
-    interface: string;
+    interface?: string;
     /**
      *
      * @type {string}
@@ -69,10 +75,22 @@ export interface ConfigNAT64Subnet {
     prefix?: string;
     /**
      *
+     * @type {Array<string>}
+     * @memberof ConfigNAT64Subnet
+     */
+    remote_sources?: Array<string>;
+    /**
+     *
      * @type {string}
      * @memberof ConfigNAT64Subnet
      */
     source: string;
+    /**
+     *
+     * @type {string}
+     * @memberof ConfigNAT64Subnet
+     */
+    vrf?: string;
 }
 
 /**
@@ -81,7 +99,6 @@ export interface ConfigNAT64Subnet {
 export function instanceOfConfigNAT64Subnet(value: object): value is ConfigNAT64Subnet {
     if (!('egress' in value) || value['egress'] === undefined) return false;
     if (!('id' in value) || value['id'] === undefined) return false;
-    if (!('interface' in value) || value['interface'] === undefined) return false;
     if (!('pool4' in value) || value['pool4'] === undefined) return false;
     if (!('source' in value) || value['source'] === undefined) return false;
     return true;
@@ -99,13 +116,16 @@ export function ConfigNAT64SubnetFromJSONTyped(json: any, ignoreDiscriminator: b
 
         'dns64': json['dns64'] == null ? undefined : json['dns64'],
         'egress': json['egress'],
+        'egress_address': json['egress_address'] == null ? undefined : json['egress_address'],
         'enabled': json['enabled'] == null ? undefined : json['enabled'],
         'gateway': json['gateway'] == null ? undefined : json['gateway'],
         'id': json['id'],
-        'interface': json['interface'],
+        'interface': json['interface'] == null ? undefined : json['interface'],
         'pool4': json['pool4'],
         'prefix': json['prefix'] == null ? undefined : json['prefix'],
+        'remote_sources': json['remote_sources'] == null ? undefined : json['remote_sources'],
         'source': json['source'],
+        'vrf': json['vrf'] == null ? undefined : json['vrf'],
     };
 }
 
@@ -122,12 +142,16 @@ export function ConfigNAT64SubnetToJSONTyped(value?: ConfigNAT64Subnet | null, i
 
         'dns64': value['dns64'],
         'egress': value['egress'],
+        'egress_address': value['egress_address'],
         'enabled': value['enabled'],
         'gateway': value['gateway'],
         'id': value['id'],
         'interface': value['interface'],
         'pool4': value['pool4'],
         'prefix': value['prefix'],
+        'remote_sources': value['remote_sources'],
         'source': value['source'],
+        'vrf': value['vrf'],
     };
 }
+

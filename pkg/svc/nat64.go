@@ -16,9 +16,10 @@ import (
 var nat64StatePath = "/run/routier/nat64.json"
 
 type nat64Runtime struct {
-	Entry   config.NAT64Entry `json:"entry"`
-	Ingress string            `json:"ingress"`
-	Egress  string            `json:"egress"`
+	Entry       config.NAT64Entry `json:"entry"`
+	Ingress     string            `json:"ingress"`
+	Egress      string            `json:"egress"`
+	ReturnTable int               `json:"return_table,omitempty"`
 }
 
 type nat64Change struct {
@@ -31,7 +32,12 @@ type nat64Change struct {
 func nat64Desired(cfg *config.Config) []nat64Runtime {
 	var entries []nat64Runtime
 	for _, entry := range cfg.NAT64Entries() {
-		entries = append(entries, nat64Runtime{Entry: entry, Ingress: config.NAT64Device(cfg, entry.Interface), Egress: config.NAT64Device(cfg, entry.Egress)})
+		runtime := nat64Runtime{Entry: entry, Ingress: config.NAT64Device(cfg, entry.Ingress()), Egress: config.NAT64Device(cfg, entry.Egress)}
+		if vrf := cfg.VRFs[entry.VRF]; vrf != nil && len(entry.RemoteSources) > 0 {
+			runtime.ReturnTable = vrf.Table
+		}
+
+		entries = append(entries, runtime)
 	}
 
 	return entries
@@ -64,6 +70,7 @@ func nat64Contains(entries []nat64Runtime, entry nat64Runtime) bool {
 		right.Entry.Prefix = right.Entry.PrefixOrDefault()
 		left.Entry.Interface, right.Entry.Interface = left.Ingress, right.Ingress
 		left.Entry.Egress, right.Entry.Egress = left.Egress, right.Egress
+		left.Entry.EgressAddress, right.Entry.EgressAddress = "", ""
 		if reflect.DeepEqual(left, right) {
 			return true
 		}
@@ -112,6 +119,12 @@ func prepareNAT64(cfg *config.Config, dryRun bool) (*nat64Change, error) {
 		if nat64Contains(previous, entry) {
 			if err := runCmdOutput([]string{"ip", "netns", "exec", entry.Entry.Namespace(), "jool", "-i", "routier", "global", "display"}, 0); err != nil {
 				return nil, errors.Join(fmt.Errorf("existing NAT64 instance %s is unavailable: %w", entry.Entry.Name, err), change.rollback())
+			}
+
+			for _, command := range nat64Restore(entry) {
+				if err := runCmdOutput(command, 0); err != nil {
+					return nil, errors.Join(fmt.Errorf("restore NAT64 instance %s routes: %w", entry.Entry.Name, err), change.rollback())
+				}
 			}
 
 			continue
@@ -238,7 +251,7 @@ func nat64CreateCommands(runtime nat64Runtime) [][]string {
 		{"ip", "-n", ns, "addr", "add", entry.Pool4 + "/32", "dev", "lo"},
 		{"ip", "-n", ns, "route", "add", "default", "via", entry.Transit(true), "dev", "uplink"},
 		{"ip", "-n", ns, "-6", "route", "add", "default", "via", "fe80::1", "dev", "uplink"},
-		{"ip", "netns", "exec", ns, "sysctl", "-w", "net.ipv4.ip_forward=1", "net.ipv6.conf.all.forwarding=1"},
+		{"ip", "netns", "exec", ns, "sysctl", "-w", "net.ipv4.ip_forward=1", "net.ipv6.conf.all.forwarding=1", "net.ipv4.conf.all.arp_announce=2", "net.ipv4.conf.uplink.arp_announce=2"},
 		{"ip", "netns", "exec", ns, "jool", "instance", "add", "routier", "--netfilter", "--pool6", entry.PrefixOrDefault()},
 	}
 	for _, protocol := range []string{"--tcp", "--udp", "--icmp"} {
@@ -246,33 +259,86 @@ func nat64CreateCommands(runtime nat64Runtime) [][]string {
 	}
 
 	commands = append(commands,
-		[]string{"ip", "route", "add", entry.Pool4 + "/32", "via", entry.Transit(false), "dev", device, "proto", "186"},
-		[]string{"ip", "-6", "route", "add", "table", entry.Table(), entry.PrefixOrDefault(), "via", "fe80::2", "dev", device},
-		[]string{"ip", "-6", "rule", "add", "priority", entry.Priority(), "from", entry.Source, "to", entry.PrefixOrDefault(), "iif", runtime.Ingress, "lookup", entry.Table()},
+		[]string{"ip", "route", "add", entry.Pool4 + "/32", "via", entry.Transit(false), "dev", device, "proto", "103"},
 	)
-	route := []string{"ip", "route", "add", "table", entry.Table(), "default"}
-	if entry.Gateway != "" {
-		route = append(route, "via", entry.Gateway, "onlink")
-	}
-
-	route = append(route, "dev", runtime.Egress)
-	commands = append(commands, route,
+	commands = append(commands, nat64IngressAdd(runtime)...)
+	commands = append(commands, nat64EgressRoute(runtime, "add"),
 		[]string{"ip", "rule", "add", "priority", entry.Priority(), "from", entry.Pool4 + "/32", "iif", device, "lookup", entry.Table()},
 	)
 	return commands
 }
 
+func nat64EgressRoute(runtime nat64Runtime, verb string) []string {
+	route := []string{"ip", "route", verb, "table", runtime.Entry.Table(), "default"}
+	if runtime.Entry.Gateway != "" {
+		route = append(route, "via", runtime.Entry.Gateway, "onlink")
+	}
+
+	return append(route, "dev", runtime.Egress)
+}
+
+func nat64Restore(runtime nat64Runtime) [][]string {
+	commands := [][]string{
+		{"ip", "netns", "exec", runtime.Entry.Namespace(), "sysctl", "-w", "net.ipv4.conf.all.arp_announce=2", "net.ipv4.conf.uplink.arp_announce=2"},
+		nat64EgressRoute(runtime, "replace"),
+	}
+	if runtime.Entry.VRF != "" {
+		route := nat64IngressAdd(runtime)[0]
+		route[3] = "replace"
+		commands = append(commands, route)
+	}
+
+	return commands
+}
+
+func nat64IngressAdd(runtime nat64Runtime) [][]string {
+	entry := runtime.Entry
+	if entry.VRF != "" {
+		commands := [][]string{{"ip", "-6", "route", "add", "vrf", runtime.Ingress, entry.PrefixOrDefault(), "via", "fe80::2", "dev", entry.Device(), "proto", "103"}}
+		return append(commands, nat64ReturnRules(runtime, "add")...)
+	}
+
+	return [][]string{
+		{"ip", "-6", "route", "add", "table", entry.Table(), entry.PrefixOrDefault(), "via", "fe80::2", "dev", entry.Device()},
+		{"ip", "-6", "rule", "add", "priority", entry.Priority(), "from", entry.Source, "to", entry.PrefixOrDefault(), "iif", runtime.Ingress, "lookup", entry.Table()},
+	}
+}
+
+func nat64ReturnRules(runtime nat64Runtime, verb string) [][]string {
+	entry := runtime.Entry
+	var rules [][]string
+	if runtime.ReturnTable == 0 {
+		return rules
+	}
+
+	for _, source := range entry.RemoteSources {
+		rules = append(rules, []string{"ip", "-6", "rule", verb, "priority", entry.Priority(), "iif", entry.Device(), "to", source, "lookup", fmt.Sprint(runtime.ReturnTable)})
+	}
+
+	return rules
+}
+
+func nat64IngressDel(runtime nat64Runtime) []string {
+	entry := runtime.Entry
+	if entry.VRF != "" {
+		return []string{"ip", "-6", "route", "del", "vrf", runtime.Ingress, entry.PrefixOrDefault(), "via", "fe80::2", "dev", entry.Device(), "proto", "103"}
+	}
+
+	return []string{"ip", "-6", "rule", "del", "priority", entry.Priority(), "from", entry.Source, "to", entry.PrefixOrDefault(), "iif", runtime.Ingress, "lookup", entry.Table()}
+}
+
 func removeNAT64(runtime nat64Runtime) error {
 	entry := runtime.Entry
-	commands := [][]string{
-		{"ip", "-6", "rule", "del", "priority", entry.Priority(), "from", entry.Source, "to", entry.PrefixOrDefault(), "iif", runtime.Ingress, "lookup", entry.Table()},
+	commands := [][]string{nat64IngressDel(runtime)}
+	commands = append(commands, nat64ReturnRules(runtime, "del")...)
+	commands = append(commands, [][]string{
 		{"ip", "rule", "del", "priority", entry.Priority(), "from", entry.Pool4 + "/32", "iif", entry.Device(), "lookup", entry.Table()},
 		{"ip", "-6", "route", "flush", "table", entry.Table()},
 		{"ip", "route", "flush", "table", entry.Table()},
-		{"ip", "route", "del", entry.Pool4 + "/32", "via", entry.Transit(false), "dev", entry.Device(), "proto", "186"},
+		{"ip", "route", "del", entry.Pool4 + "/32", "via", entry.Transit(false), "dev", entry.Device(), "proto", "103"},
 		{"ip", "link", "del", entry.Device()},
 		{"ip", "netns", "del", entry.Namespace()},
-	}
+	}...)
 	var failures []error
 	for _, command := range commands {
 		output, err := runCombined(command, 0)

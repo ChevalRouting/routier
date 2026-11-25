@@ -4,20 +4,24 @@ import (
 	"fmt"
 	"net/netip"
 	"slices"
+	"strings"
 )
 
 const NAT64Prefix = "64:ff9b::/96"
 
 type NAT64Subnet struct {
-	Enabled   bool   `yaml:"enabled,omitempty" json:"enabled,omitempty" validate:"optional"`
-	ID        int    `yaml:"id" json:"id"`
-	Interface string `yaml:"interface" json:"interface"`
-	Source    string `yaml:"source" json:"source"`
-	Egress    string `yaml:"egress" json:"egress"`
-	Gateway   string `yaml:"gateway,omitempty" json:"gateway,omitempty" validate:"optional"`
-	Pool4     string `yaml:"pool4" json:"pool4"`
-	Prefix    string `yaml:"prefix,omitempty" json:"prefix,omitempty" validate:"optional"`
-	DNS64     bool   `yaml:"dns64,omitempty" json:"dns64,omitempty" validate:"optional"`
+	Enabled       bool     `yaml:"enabled,omitempty" json:"enabled,omitempty" validate:"optional"`
+	ID            int      `yaml:"id" json:"id"`
+	Interface     string   `yaml:"interface,omitempty" json:"interface,omitempty" validate:"optional"`
+	VRF           string   `yaml:"vrf,omitempty" json:"vrf,omitempty" validate:"optional" extensions:"x-description=Translate for clients in this VRF instead of one interface; the prefix is routed in the VRF table and announced by its BGP networks."`
+	Source        string   `yaml:"source" json:"source"`
+	RemoteSources []string `yaml:"remote_sources,omitempty" json:"remote_sources,omitempty" validate:"optional" extensions:"x-description=Client prefixes of the same VRF at other sites. Translated replies are then routed back in the VRF table."`
+	Egress        string   `yaml:"egress" json:"egress"`
+	EgressAddress string   `yaml:"egress_address,omitempty" json:"egress_address,omitempty" validate:"optional" extensions:"x-description=IPv4 address of this router or VRRP address that translated traffic leaves from, instead of the egress interface address."`
+	Gateway       string   `yaml:"gateway,omitempty" json:"gateway,omitempty" validate:"optional"`
+	Pool4         string   `yaml:"pool4" json:"pool4"`
+	Prefix        string   `yaml:"prefix,omitempty" json:"prefix,omitempty" validate:"optional"`
+	DNS64         bool     `yaml:"dns64,omitempty" json:"dns64,omitempty" validate:"optional"`
 }
 
 type NAT64Entry struct {
@@ -83,6 +87,18 @@ func (e NAT64Entry) Transit(host bool) string {
 	return netip.AddrFrom4(address).String()
 }
 
+func (s NAT64Subnet) Sources() []string {
+	return append([]string{s.Source}, s.RemoteSources...)
+}
+
+func (s NAT64Subnet) Ingress() string {
+	if s.VRF != "" {
+		return s.VRF
+	}
+
+	return s.Interface
+}
+
 func NAT64Device(cfg *Config, name string) string {
 	if iface := cfg.Interfaces[name]; iface != nil && iface.Device != "" {
 		return iface.Device
@@ -119,21 +135,24 @@ func validateNAT64(cfg *Config, add addfunc) {
 			add("%s.prefix: must be a canonical unicast IPv6 /32, /40, /48, /56, /64 or /96", path)
 		}
 
-		source, err := netip.ParsePrefix(entry.Source)
-		if err != nil || !source.Addr().Is6() || source.Addr().Is4In6() || source != source.Masked() || source.Bits() < 16 || source.Overlaps(translation) {
-			add("%s.source: must be a canonical IPv6 client prefix outside %s", path, entry.PrefixOrDefault())
+		for _, client := range entry.Sources() {
+			source, err := netip.ParsePrefix(client)
+			if err != nil || !source.Addr().Is6() || source.Addr().Is4In6() || source != source.Masked() || source.Bits() < 16 || source.Overlaps(translation) {
+				add("%s.source: %q must be a canonical IPv6 client prefix outside %s", path, client, entry.PrefixOrDefault())
+				continue
+			}
+
+			for _, other := range entries[:i] {
+				validateNAT64Overlap(entry, other, source, translation, translationErr == nil, path, add)
+			}
 		}
 
-		for _, other := range entries[:i] {
-			prefix, parseErr := netip.ParsePrefix(other.Source)
-			otherTranslation, otherErr := netip.ParsePrefix(other.PrefixOrDefault())
-			if err == nil && parseErr == nil && source.Overlaps(prefix) && translation.Overlaps(otherTranslation) && entry.Interface == other.Interface {
-				add("%s.source: overlaps %s with an overlapping translation prefix on the same interface", path, other.Name)
-			}
+		if len(entry.RemoteSources) > 0 && entry.VRF == "" {
+			add("%s.remote_sources: requires the vrf setting", path)
+		}
 
-			if translationErr == nil && parseErr == nil && translation.Overlaps(prefix) || err == nil && otherErr == nil && source.Overlaps(otherTranslation) {
-				add("%s.prefix: translation and client prefixes must not overlap across instances", path)
-			}
+		if entry.EgressAddress != "" && !cfg.ownsIPv4(entry.EgressAddress) {
+			add("%s.egress_address: must be an IPv4 address of an interface or a VRRP instance", path)
 		}
 
 		pool, poolErr := netip.ParseAddr(entry.Pool4)
@@ -155,8 +174,20 @@ func validateNAT64(cfg *Config, add addfunc) {
 			}
 		}
 
-		if iface := cfg.Interfaces[entry.Interface]; iface != nil && iface.VRF != "" {
-			add("%s.interface: VRF clients are not supported", path)
+		if entry.VRF != "" {
+			if cfg.VRFs[entry.VRF] == nil {
+				add("%s.vrf: must name a configured VRF", path)
+			}
+
+			if entry.Interface != "" {
+				add("%s.interface: set either interface or vrf", path)
+			}
+
+			if entry.DNS64 {
+				add("%s.dns64: is not supported for VRF clients", path)
+			}
+		} else if iface := cfg.Interfaces[entry.Interface]; iface != nil && iface.VRF != "" {
+			add("%s.interface: VRF clients need the vrf setting instead", path)
 		}
 
 		if iface := cfg.Interfaces[entry.Egress]; iface != nil && iface.VRF != "" {
@@ -178,7 +209,7 @@ func validateNAT64(cfg *Config, add addfunc) {
 			}
 		}
 
-		if cfg.Interfaces[entry.Interface] == nil {
+		if entry.VRF == "" && cfg.Interfaces[entry.Interface] == nil {
 			add("%s.interface: must name a configured interface", path)
 		}
 
@@ -200,7 +231,7 @@ func validateNAT64(cfg *Config, add addfunc) {
 			}
 		}
 
-		if cfg.Routing == nil || cfg.Routing.RADVD == nil || cfg.Routing.RADVD.Interfaces[entry.Interface] == nil || !cfg.Routing.RADVD.Interfaces[entry.Interface].AdvSendAdvert {
+		if entry.VRF == "" && (cfg.Routing == nil || cfg.Routing.RADVD == nil || cfg.Routing.RADVD.Interfaces[entry.Interface] == nil || !cfg.Routing.RADVD.Interfaces[entry.Interface].AdvSendAdvert) {
 			add("%s.interface: requires router advertisements to publish PREF64", path)
 		}
 
@@ -238,4 +269,44 @@ func validateNAT64(cfg *Config, add addfunc) {
 			add("nftables.nat64: conflicts with sysctl %s", key)
 		}
 	}
+}
+
+func validateNAT64Overlap(entry, other NAT64Entry, source, translation netip.Prefix, translates bool, path string, add addfunc) {
+	otherTranslation, otherErr := netip.ParsePrefix(other.PrefixOrDefault())
+	for _, client := range other.Sources() {
+		prefix, err := netip.ParsePrefix(client)
+		if err == nil && source.Overlaps(prefix) && translation.Overlaps(otherTranslation) && entry.Ingress() == other.Ingress() {
+			add("%s.source: overlaps %s with an overlapping translation prefix on the same interface", path, other.Name)
+		}
+
+		if translates && err == nil && translation.Overlaps(prefix) || otherErr == nil && source.Overlaps(otherTranslation) {
+			add("%s.prefix: translation and client prefixes must not overlap across instances", path)
+		}
+	}
+}
+
+func (cfg *Config) ownsIPv4(address string) bool {
+	wanted, err := netip.ParseAddr(address)
+	if err != nil || !wanted.Is4() {
+		return false
+	}
+
+	var owned []string
+	for _, iface := range cfg.Interfaces {
+		if iface != nil {
+			owned = append(owned, iface.Addresses...)
+		}
+	}
+
+	if cfg.HA != nil {
+		for _, instance := range cfg.HA.VRRP {
+			owned = append(owned, instance.VIPs...)
+		}
+	}
+
+	return slices.ContainsFunc(owned, func(candidate string) bool {
+		host, _, _ := strings.Cut(strings.Fields(candidate + " ")[0], "/")
+		addr, err := netip.ParseAddr(host)
+		return err == nil && addr == wanted
+	})
 }

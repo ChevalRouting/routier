@@ -27,6 +27,13 @@ import {
     ConfigRADVDRouteToJSON,
     ConfigRADVDRouteToJSONTyped,
 } from './ConfigRADVDRoute';
+import type { ConfigRADVDNAT64 } from './ConfigRADVDNAT64';
+import {
+    ConfigRADVDNAT64FromJSON,
+    ConfigRADVDNAT64FromJSONTyped,
+    ConfigRADVDNAT64ToJSON,
+    ConfigRADVDNAT64ToJSONTyped,
+} from './ConfigRADVDNAT64';
 import type { ConfigRADVDPrefix } from './ConfigRADVDPrefix';
 import {
     ConfigRADVDPrefixFromJSON,
@@ -97,6 +104,12 @@ export interface ConfigRADVDInterface {
     min_rtr_adv_interval?: number;
     /**
      *
+     * @type {Array<ConfigRADVDNAT64>}
+     * @memberof ConfigRADVDInterface
+     */
+    nat64_prefixes?: Array<ConfigRADVDNAT64>;
+    /**
+     *
      * @type {Array<ConfigRADVDPrefix>}
      * @memberof ConfigRADVDInterface
      */
@@ -141,6 +154,7 @@ export function ConfigRADVDInterfaceFromJSONTyped(json: any, ignoreDiscriminator
         'adv_send_advert': json['adv_send_advert'] == null ? undefined : json['adv_send_advert'],
         'max_rtr_adv_interval': json['max_rtr_adv_interval'] == null ? undefined : json['max_rtr_adv_interval'],
         'min_rtr_adv_interval': json['min_rtr_adv_interval'] == null ? undefined : json['min_rtr_adv_interval'],
+        'nat64_prefixes': json['nat64_prefixes'] == null ? undefined : ((json['nat64_prefixes'] as Array<any>).map(ConfigRADVDNAT64FromJSON)),
         'prefixes': json['prefixes'] == null ? undefined : ((json['prefixes'] as Array<any>).map(ConfigRADVDPrefixFromJSON)),
         'rdnss': json['rdnss'] == null ? undefined : ConfigRADVDRDNSSFromJSON(json['rdnss']),
         'routes': json['routes'] == null ? undefined : ((json['routes'] as Array<any>).map(ConfigRADVDRouteFromJSON)),
@@ -167,6 +181,7 @@ export function ConfigRADVDInterfaceToJSONTyped(value?: ConfigRADVDInterface | n
         'adv_send_advert': value['adv_send_advert'],
         'max_rtr_adv_interval': value['max_rtr_adv_interval'],
         'min_rtr_adv_interval': value['min_rtr_adv_interval'],
+        'nat64_prefixes': value['nat64_prefixes'] == null ? undefined : ((value['nat64_prefixes'] as Array<any>).map(ConfigRADVDNAT64ToJSON)),
         'prefixes': value['prefixes'] == null ? undefined : ((value['prefixes'] as Array<any>).map(ConfigRADVDPrefixToJSON)),
         'rdnss': ConfigRADVDRDNSSToJSON(value['rdnss']),
         'routes': value['routes'] == null ? undefined : ((value['routes'] as Array<any>).map(ConfigRADVDRouteToJSON)),

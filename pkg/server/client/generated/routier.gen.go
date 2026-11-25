@@ -712,16 +712,18 @@ type ConfigMonitoringConfig struct {
 
 // ConfigNAT64Subnet defines model for config.NAT64Subnet.
 type ConfigNAT64Subnet struct {
-	Dns64     *bool   `json:"dns64,omitempty"`
-	Egress    string  `json:"egress"`
-	Enabled   *bool   `json:"enabled,omitempty"`
-	Gateway   *string `json:"gateway,omitempty"`
-	Id        int     `json:"id"`
-	Interface *string `json:"interface,omitempty"`
-	Pool4     string  `json:"pool4"`
-	Prefix    *string `json:"prefix,omitempty"`
-	Source    string  `json:"source"`
-	Vrf       *string `json:"vrf,omitempty"`
+	Dns64         *bool     `json:"dns64,omitempty"`
+	Egress        string    `json:"egress"`
+	EgressAddress *string   `json:"egress_address,omitempty"`
+	Enabled       *bool     `json:"enabled,omitempty"`
+	Gateway       *string   `json:"gateway,omitempty"`
+	Id            int       `json:"id"`
+	Interface     *string   `json:"interface,omitempty"`
+	Pool4         string    `json:"pool4"`
+	Prefix        *string   `json:"prefix,omitempty"`
+	RemoteSources *[]string `json:"remote_sources,omitempty"`
+	Source        string    `json:"source"`
+	Vrf           *string   `json:"vrf,omitempty"`
 }
 
 // ConfigNftChain defines model for config.NftChain.
@@ -1111,6 +1113,13 @@ type ConfigVRRPInstance struct {
 	Transport       *string                `json:"transport,omitempty"`
 	Vips            *[]string              `json:"vips,omitempty"`
 	VirtualRoutes   *[]string              `json:"virtual_routes,omitempty"`
+	VrfNetworks     *ConfigVRRPVRFNetworks `json:"vrf_networks,omitempty"`
+}
+
+// ConfigVRRPVRFNetworks defines model for config.VRRPVRFNetworks.
+type ConfigVRRPVRFNetworks struct {
+	Networks []string `json:"networks"`
+	Vrfs     []string `json:"vrfs"`
 }
 
 // ConfigVXLAN defines model for config.VXLAN.

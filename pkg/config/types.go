@@ -368,6 +368,7 @@ type VRRPInstance struct {
 	AllowInbound    bool             `yaml:"allow_inbound,omitempty"    json:"allow_inbound,omitempty" validate:"optional"`
 	BGPPrepend      *VRRPBGPPrepend  `yaml:"bgp_prepend,omitempty"      json:"bgp_prepend,omitempty" validate:"optional"`
 	EVPNDefault     *VRRPEVPNDefault `yaml:"evpn_default,omitempty"     json:"evpn_default,omitempty" validate:"optional"`
+	VRFNetworks     *VRRPVRFNetworks `yaml:"vrf_networks,omitempty"     json:"vrf_networks,omitempty" validate:"optional"`
 }
 
 func (v *VRRPInstance) KeepalivedName() string {
@@ -387,6 +388,11 @@ type VRRPBGPPrepend struct {
 type VRRPEVPNDefault struct {
 	VRFs     []string `yaml:"vrfs"               json:"vrfs"`
 	Families []string `yaml:"families,omitempty" json:"families,omitempty" validate:"optional"`
+}
+
+type VRRPVRFNetworks struct {
+	VRFs     []string `yaml:"vrfs"     json:"vrfs"`
+	Networks []string `yaml:"networks" json:"networks"`
 }
 
 func (d *VRRPEVPNDefault) FamiliesOrDefault() []string {

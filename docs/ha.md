@@ -115,6 +115,27 @@ ha:
   router that does not know its state keeps originating.
 - Every named VRF needs `routing.vrfs.<name>.bgp`.
 
+### VRF networks while master
+
+A service that answers from a VIP, such as [NAT64](nat64.md) leaving from it, is
+only reachable through the router that holds the address. `vrf_networks` announces
+BGP networks of a VRF from the master only:
+
+```yaml
+ha:
+  vrrp:
+    - id: 3
+      interface: wan
+      vips: ["192.0.2.4"]
+      vrf_networks:
+        vrfs: [dmz]
+        networks: ["64:ff9b::/96"]
+```
+
+- Each network must also be listed in the BGP `networks` of the VRF. While the
+  instance is not MASTER, Routier removes it from the running FRR config, so a
+  router that does not know its state keeps announcing.
+
 ### Transition hooks
 
 Transition hooks reconcile toward the live VRRP state instead of replaying
@@ -125,7 +146,7 @@ hooks must be idempotent. The hooks live in `pkg/svc/vrrphooks.go`; a feature
 that reacts to VRRP state adds one entry to the hook list. The BGP prepend is
 the first hook: it reads the `ROUTIER-VRRP-<id>` entries from the bgpd running
 config and adds or removes `set as-path prepend` where they disagree. The EVPN
-default is the second.
+default is the second, the VRF networks are the third.
 
 The reconcile is a one-shot job. `routier vrrp-sync` runs it from the package
 crontab every 30 seconds, which converges after an FRR restart outside an

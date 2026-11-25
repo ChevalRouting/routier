@@ -279,3 +279,53 @@ func TestNAT64RenameDNSAndExplicitDefaultPreserveSessions(t *testing.T) {
 		}
 	}
 }
+
+func TestNAT64VRFRoutesThePrefixInTheVRF(t *testing.T) {
+	entry := config.NAT64Entry{Name: "infra", NAT64Subnet: config.NAT64Subnet{Enabled: true, ID: 11, VRF: "infra", Source: "2001:db8:3::/64", Egress: "wan", Gateway: "192.0.2.1", Pool4: "192.0.2.65"}}
+	runtime := nat64Runtime{Entry: entry, Ingress: "infra", Egress: "wan"}
+	var created []string
+	for _, command := range nat64CreateCommands(runtime) {
+		created = append(created, strings.Join(command, " "))
+	}
+
+	joined := strings.Join(created, "\n")
+	if !strings.Contains(joined, "ip -6 route add vrf infra 64:ff9b::/96 via fe80::2 dev rn6411 proto 103") {
+		t.Fatalf("missing VRF route in:\n%s", joined)
+	}
+
+	if strings.Contains(joined, "ip -6 rule add") {
+		t.Fatalf("VRF mode added an IPv6 policy rule:\n%s", joined)
+	}
+
+	if removal := strings.Join(nat64IngressDel(runtime), " "); removal != "ip -6 route del vrf infra 64:ff9b::/96 via fe80::2 dev rn6411 proto 103" {
+		t.Fatalf("removal = %s", removal)
+	}
+}
+
+func TestNAT64RestoresRoutesOfUnchangedInstances(t *testing.T) {
+	entry := config.NAT64Entry{Name: "infra", NAT64Subnet: config.NAT64Subnet{Enabled: true, ID: 11, VRF: "infra", Source: "2001:db8:3::/64", Egress: "wan", Gateway: "192.0.2.1", Pool4: "192.0.2.65"}}
+	var restored []string
+	for _, command := range nat64Restore(nat64Runtime{Entry: entry, Ingress: "infra", Egress: "eth1"}) {
+		restored = append(restored, strings.Join(command, " "))
+	}
+
+	want := []string{
+		"ip netns exec routier-nat64-11 sysctl -w net.ipv4.conf.all.arp_announce=2 net.ipv4.conf.uplink.arp_announce=2",
+		"ip route replace table 64011 default via 192.0.2.1 onlink dev eth1",
+		"ip -6 route replace vrf infra 64:ff9b::/96 via fe80::2 dev rn6411 proto 103",
+	}
+	if strings.Join(restored, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("restore = %v", restored)
+	}
+}
+
+func TestNAT64NamespaceARPsFromTheTransitAddress(t *testing.T) {
+	entry := config.NAT64Entry{Name: "infra", NAT64Subnet: config.NAT64Subnet{Enabled: true, ID: 11, VRF: "infra", Source: "2001:db8:3::/64", Egress: "wan", Gateway: "192.0.2.1", Pool4: "192.0.2.65"}}
+	for _, command := range nat64CreateCommands(nat64Runtime{Entry: entry, Ingress: "infra", Egress: "wan"}) {
+		if strings.Contains(strings.Join(command, " "), "net.ipv4.conf.uplink.arp_announce=2") {
+			return
+		}
+	}
+
+	t.Fatal("the namespace would ARP from pool4, which the pool4 policy rule sends away from the local table")
+}

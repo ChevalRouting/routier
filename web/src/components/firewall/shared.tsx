@@ -52,7 +52,8 @@ export interface NAT64Subnet {
   prefix?: string
   enabled: boolean
   id: number
-  interface: string
+  interface?: string
+  vrf?: string
   source: string
   egress: string
   gateway?: string

@@ -96,12 +96,86 @@ With `dns64: true`, Routier adds the source range to BIND's DNS64 clients and DN
 ACL, listens on the client interface's static IPv6 addresses, opens the required
 DNS firewall rules and advertises its IPv6 resolver through RDNSS on that link.
 DNS64 requires the local recursive resolver on port 53. Views, VRF resolver
-instances and VRF client or egress interfaces are not supported in this first
-version. DNSSEC validation is retained and `break-dnssec` stays disabled.
+instances and VRF egress interfaces are not supported with DNS64. DNSSEC
+validation is retained and `break-dnssec` stays disabled.
+
+Routes and the pool4 host route carry route protocol 103. The namespace sends
+ARP from its transit address, because the pool4 policy rule runs before the
+local table and would otherwise answer ARP lookups for the router's transit
+address with the egress table.
 
 The effective subnet list is rendered to `/etc/routier/nat64.json` for review.
 Runtime ownership is stored under `/run/routier/nat64.json`, rebuilt on boot.
 The normal draft, validation, apply and confirmation workflow remains in use.
+
+## Clients in a VRF
+
+Set `vrf` instead of `interface` to translate for clients that reach the router
+through a VRF, such as an EVPN fabric whose hypervisors route the segments:
+
+```yaml
+vrfs:
+  infra:
+    table: 2110
+nftables:
+  nat64:
+    infra:
+      enabled: true
+      id: 11
+      vrf: infra
+      source: 2001:db8:3::/64
+      egress: wan
+      gateway: 192.0.2.1
+      pool4: 203.0.113.11
+routing:
+  vrfs:
+    infra:
+      bgp:
+        address_families:
+          ipv6-unicast:
+            networks: [64:ff9b::/96]
+```
+
+The translation prefix is routed in the VRF table to the instance instead of an
+IPv6 policy rule. The translator stays in the default VRF, so the router's main
+table needs a route that sends the client prefix back into the VRF (for example
+`2001:db8:3::/64 dev infra`). Add the prefix to the VRF's BGP `networks` to
+announce it, and filter it on sessions that leave the site when every site runs
+its own translator. Routier does not advertise PREF64 for VRF clients; the
+segment's gateway or the guests supply the prefix. DNS64 is not available in
+this mode.
+
+### One exit for several sites
+
+To translate for the same VRF at other sites, list their client prefixes in
+`remote_sources` and let the sites reach the prefix through the fabric:
+
+```yaml
+nftables:
+  nat64:
+    dmz:
+      enabled: true
+      id: 12
+      vrf: dmz
+      source: 2001:db8:3::/64
+      remote_sources: [2001:db8:4::/64, 2001:db8:5::/64]
+      egress: wan
+      gateway: 192.0.2.1
+      egress_address: 192.0.2.4
+      pool4: 203.0.113.12
+```
+
+An IPv6 policy rule per remote source routes the translated replies in the VRF
+table, so the main table needs no route to the remote prefixes. `egress_address` replaces the masquerade with a fixed address, which
+must be an interface address or a VRRP address of this router. With a VRRP
+address, announce the prefix only from the router that holds it with
+[`vrf_networks`](ha.md#vrf-networks-while-master). Changing
+`egress_address` keeps sessions, and established connections keep the address they
+started with. Changing `remote_sources` replaces the translator.
+
+Let the prefix leave the site for that VRF only, for example with a route map
+entry that permits `evpn vni <l3vni>` ahead of the one that drops the prefix,
+and remove the translator and its BGP network at the other sites.
 
 ## Apply and removal
 

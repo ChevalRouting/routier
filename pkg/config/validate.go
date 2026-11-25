@@ -834,6 +834,7 @@ func validateHA(cfg *Config, add addfunc) {
 
 		validateVRRPPrepend(cfg, v.BGPPrepend, i, add)
 		validateVRRPEVPNDefault(cfg, v.EVPNDefault, i, add)
+		validateVRRPVRFNetworks(cfg, v.VRFNetworks, i, add)
 	}
 }
 
@@ -889,6 +890,38 @@ func validateVRRPEVPNDefault(cfg *Config, d *VRRPEVPNDefault, i int, add addfunc
 			add("ha.vrrp[%d].evpn_default.families[%d]: %q must be ipv4 or ipv6", i, j, family)
 		}
 	}
+}
+
+func validateVRRPVRFNetworks(cfg *Config, n *VRRPVRFNetworks, i int, add addfunc) {
+	if n == nil {
+		return
+	}
+
+	if len(n.VRFs) == 0 || len(n.Networks) == 0 {
+		add("ha.vrrp[%d].vrf_networks: vrfs and networks are required", i)
+	}
+
+	for j, vrf := range n.VRFs {
+		if cfg.Routing == nil || cfg.Routing.VRFs[vrf] == nil || cfg.Routing.VRFs[vrf].BGP == nil {
+			add("ha.vrrp[%d].vrf_networks.vrfs[%d]: %q has no routing.vrfs bgp", i, j, vrf)
+			continue
+		}
+
+		for _, network := range n.Networks {
+			family := cfg.Routing.VRFs[vrf].BGP.AddressFamilies[networkFamily(network)]
+			if family == nil || !slices.Contains(family.Networks, network) {
+				add("ha.vrrp[%d].vrf_networks.networks: %q is not a bgp network of vrf %q", i, network, vrf)
+			}
+		}
+	}
+}
+
+func networkFamily(network string) string {
+	if strings.Contains(network, ":") {
+		return "ipv6-unicast"
+	}
+
+	return "ipv4-unicast"
 }
 
 func validateStaticRoutes(routes []StaticRoute, path string, add addfunc) {

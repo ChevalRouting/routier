@@ -101,6 +101,7 @@ export * from './ConfigVRFRouting';
 export * from './ConfigVRRPBGPPrepend';
 export * from './ConfigVRRPEVPNDefault';
 export * from './ConfigVRRPInstance';
+export * from './ConfigVRRPVRFNetworks';
 export * from './ConfigVXLAN';
 export * from './ConfigWGPeer';
 export * from './ConfigWeb';

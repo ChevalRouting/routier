@@ -32,6 +32,7 @@ type VRRPHook struct {
 var vrrpHooks = []VRRPHook{
 	{Name: "bgp prepend", Run: bgpPrependHook},
 	{Name: "evpn default", Run: evpnDefaultHook},
+	{Name: "vrf networks", Run: vrfNetworksHook},
 }
 
 var localAddrs = net.InterfaceAddrs

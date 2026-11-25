@@ -94,3 +94,53 @@ func TestNAT64MultipleTranslationPrefixes(t *testing.T) {
 		}
 	}
 }
+
+func TestNAT64VRFRulesMatchAddressesOnly(t *testing.T) {
+	cfg := &config.Config{
+		Interfaces: map[string]*config.Interface{"wan": {Device: "eth1"}},
+		VRFs:       map[string]*config.VRFConfig{"infra": {Table: 2110}},
+		Nftables: &config.NftablesConfig{NAT64: map[string]*config.NAT64Subnet{
+			"infra": {Enabled: true, ID: 11, VRF: "infra", Source: "2001:db8:3::/64", Egress: "wan", Gateway: "192.0.2.1", Pool4: "192.0.2.65"},
+		}},
+	}
+	rules := strings.Join(nat64ForwardRules(cfg), "\n") + "\n" + nat64Table(cfg)
+	if strings.Contains(rules, `"infra"`) {
+		t.Fatalf("VRF name used as an interface match:\n%s", rules)
+	}
+
+	for _, expected := range []string{
+		`oifname "rn6411" ip6 saddr 2001:db8:3::/64 ip6 daddr 64:ff9b::/96 accept`,
+		`iifname "rn6411" ip6 saddr 64:ff9b::/96 ip6 daddr 2001:db8:3::/64 accept`,
+		`ip saddr 192.0.2.65 oifname "eth1" masquerade`,
+	} {
+		if !strings.Contains(rules, expected) {
+			t.Errorf("missing %q in:\n%s", expected, rules)
+		}
+	}
+}
+
+func TestNAT64RemoteSourcesAndEgressAddress(t *testing.T) {
+	cfg := &config.Config{
+		Interfaces: map[string]*config.Interface{"wan": {Device: "eth1"}},
+		VRFs:       map[string]*config.VRFConfig{"dmz": {Table: 2210}},
+		Nftables: &config.NftablesConfig{NAT64: map[string]*config.NAT64Subnet{
+			"dmz": {Enabled: true, ID: 12, VRF: "dmz", Source: "2001:db8:3::/64", RemoteSources: []string{"2001:db8:4::/64"}, Egress: "wan", EgressAddress: "192.0.2.4", Gateway: "192.0.2.1", Pool4: "192.0.2.65"},
+		}},
+	}
+	table := nat64Table(cfg)
+	forward := strings.Join(nat64ForwardRules(cfg), "\n")
+	for _, source := range []string{"2001:db8:3::/64", "2001:db8:4::/64"} {
+		for _, expected := range []string{
+			`iifname "rn6412" ip6 saddr 64:ff9b::/96 ip6 daddr ` + source + " accept",
+			`oifname "rn6412" ip6 saddr ` + source + " ip6 daddr 64:ff9b::/96 accept",
+		} {
+			if !strings.Contains(table, expected) || !strings.Contains(forward, expected) {
+				t.Errorf("missing %q in:\n%s\n%s", expected, table, forward)
+			}
+		}
+	}
+
+	if !strings.Contains(table, `ip saddr 192.0.2.65 oifname "eth1" snat ip to 192.0.2.4`) || strings.Contains(table, "masquerade") {
+		t.Fatalf("translated traffic must leave from the egress address:\n%s", table)
+	}
+}

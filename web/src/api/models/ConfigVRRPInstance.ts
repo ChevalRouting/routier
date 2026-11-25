@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
+import type { ConfigVRRPVRFNetworks } from './ConfigVRRPVRFNetworks';
+import {
+    ConfigVRRPVRFNetworksFromJSON,
+    ConfigVRRPVRFNetworksFromJSONTyped,
+    ConfigVRRPVRFNetworksToJSON,
+    ConfigVRRPVRFNetworksToJSONTyped,
+} from './ConfigVRRPVRFNetworks';
 import type { ConfigVRRPBGPPrepend } from './ConfigVRRPBGPPrepend';
 import {
     ConfigVRRPBGPPrependFromJSON,
@@ -112,6 +119,12 @@ export interface ConfigVRRPInstance {
      * @memberof ConfigVRRPInstance
      */
     virtual_routes?: Array<string>;
+    /**
+     *
+     * @type {ConfigVRRPVRFNetworks}
+     * @memberof ConfigVRRPInstance
+     */
+    vrf_networks?: ConfigVRRPVRFNetworks;
 }
 
 /**
@@ -146,6 +159,7 @@ export function ConfigVRRPInstanceFromJSONTyped(json: any, ignoreDiscriminator: 
         'transport': json['transport'] == null ? undefined : json['transport'],
         'vips': json['vips'] == null ? undefined : json['vips'],
         'virtual_routes': json['virtual_routes'] == null ? undefined : json['virtual_routes'],
+        'vrf_networks': json['vrf_networks'] == null ? undefined : ConfigVRRPVRFNetworksFromJSON(json['vrf_networks']),
     };
 }
 
@@ -173,6 +187,7 @@ export function ConfigVRRPInstanceToJSONTyped(value?: ConfigVRRPInstance | null,
         'transport': value['transport'],
         'vips': value['vips'],
         'virtual_routes': value['virtual_routes'],
+        'vrf_networks': ConfigVRRPVRFNetworksToJSON(value['vrf_networks']),
     };
 }
 

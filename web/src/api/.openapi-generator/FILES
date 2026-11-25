@@ -104,6 +104,7 @@ models/ConfigPingProbe.ts
 models/ConfigPrefixEntry.ts
 models/ConfigRADVDConfig.ts
 models/ConfigRADVDInterface.ts
+models/ConfigRADVDNAT64.ts
 models/ConfigRADVDPrefix.ts
 models/ConfigRADVDRDNSS.ts
 models/ConfigRADVDRoute.ts
@@ -126,7 +127,9 @@ models/ConfigVRFConfig.ts
 models/ConfigVRFL3VNI.ts
 models/ConfigVRFRouting.ts
 models/ConfigVRRPBGPPrepend.ts
+models/ConfigVRRPEVPNDefault.ts
 models/ConfigVRRPInstance.ts
+models/ConfigVRRPVRFNetworks.ts
 models/ConfigVXLAN.ts
 models/ConfigWGPeer.ts
 models/ConfigWeb.ts
