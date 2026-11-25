@@ -50,6 +50,8 @@ Fields:
   firewall.
 - `bgp_prepend` - prepend the local AS on outbound BGP routes while the
   instance is not MASTER (see below).
+- `evpn_default` - originate the EVPN default route only while the instance is
+  MASTER (see below).
 
 The `vips(<name>)` selector (see [DNS](dns.md)) resolves to the VIPs whose
 `interface` matches `<name>`.
@@ -90,6 +92,29 @@ ha:
   neighbor whose `remote_asn` differs from the local ASN is covered.
 - Requires `routing.bgp`.
 
+### EVPN default while master
+
+When return traffic follows a VIP, as with an IPv6 prefix the provider routes to
+a virtual next hop, the fabric has to leave through the router that holds it:
+the other one has no state for the flow and drops it. `evpn_default` keeps
+`default-originate` on the master only:
+
+```yaml
+ha:
+  vrrp:
+    - id: 4
+      interface: wan
+      vips: ["fe80:42::1/64"]
+      evpn_default:
+        vrfs: [infra, dmz]
+        families: [ipv6]          # default: ipv4 and ipv6
+```
+
+- The VRF keeps `default-originate` in its `l2vpn evpn` configuration. While the
+  instance is not MASTER, Routier removes it from the running FRR config, so a
+  router that does not know its state keeps originating.
+- Every named VRF needs `routing.vrfs.<name>.bgp`.
+
 ### Transition hooks
 
 Transition hooks reconcile toward the live VRRP state instead of replaying
@@ -99,7 +124,8 @@ that state with what is actually running and changes only what differs, so
 hooks must be idempotent. The hooks live in `pkg/svc/vrrphooks.go`; a feature
 that reacts to VRRP state adds one entry to the hook list. The BGP prepend is
 the first hook: it reads the `ROUTIER-VRRP-<id>` entries from the bgpd running
-config and adds or removes `set as-path prepend` where they disagree.
+config and adds or removes `set as-path prepend` where they disagree. The EVPN
+default is the second.
 
 The reconcile is a one-shot job. `routier vrrp-sync` runs it from the package
 crontab every 30 seconds, which converges after an FRR restart outside an

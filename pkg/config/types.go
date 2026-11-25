@@ -354,19 +354,20 @@ type Interface struct {
 }
 
 type VRRPInstance struct {
-	Name            string          `yaml:"name,omitempty"             json:"name,omitempty" validate:"optional"`
-	Friend          string          `yaml:"friend,omitempty"           json:"friend,omitempty" validate:"optional"`
-	ID              int             `yaml:"id"                         json:"id"`
-	Interface       string          `yaml:"interface"                  json:"interface"`
-	Transport       string          `yaml:"transport,omitempty"        json:"transport,omitempty" validate:"optional"`
-	VIPs            []string        `yaml:"vips"                       json:"vips,omitempty" validate:"optional"`
-	Priority        int             `yaml:"priority,omitempty"         json:"priority,omitempty" validate:"optional"`
-	Password        string          `yaml:"password,omitempty"         json:"password,omitempty" validate:"optional"`
-	TrackInterfaces []string        `yaml:"track_interfaces,omitempty" json:"track_interfaces,omitempty" validate:"optional"`
-	TrackDevices    []string        `yaml:"-"                          json:"-"`
-	VirtualRoutes   []string        `yaml:"virtual_routes,omitempty"   json:"virtual_routes,omitempty" validate:"optional"`
-	AllowInbound    bool            `yaml:"allow_inbound,omitempty"    json:"allow_inbound,omitempty" validate:"optional"`
-	BGPPrepend      *VRRPBGPPrepend `yaml:"bgp_prepend,omitempty"      json:"bgp_prepend,omitempty" validate:"optional"`
+	Name            string           `yaml:"name,omitempty"             json:"name,omitempty" validate:"optional"`
+	Friend          string           `yaml:"friend,omitempty"           json:"friend,omitempty" validate:"optional"`
+	ID              int              `yaml:"id"                         json:"id"`
+	Interface       string           `yaml:"interface"                  json:"interface"`
+	Transport       string           `yaml:"transport,omitempty"        json:"transport,omitempty" validate:"optional"`
+	VIPs            []string         `yaml:"vips"                       json:"vips,omitempty" validate:"optional"`
+	Priority        int              `yaml:"priority,omitempty"         json:"priority,omitempty" validate:"optional"`
+	Password        string           `yaml:"password,omitempty"         json:"password,omitempty" validate:"optional"`
+	TrackInterfaces []string         `yaml:"track_interfaces,omitempty" json:"track_interfaces,omitempty" validate:"optional"`
+	TrackDevices    []string         `yaml:"-"                          json:"-"`
+	VirtualRoutes   []string         `yaml:"virtual_routes,omitempty"   json:"virtual_routes,omitempty" validate:"optional"`
+	AllowInbound    bool             `yaml:"allow_inbound,omitempty"    json:"allow_inbound,omitempty" validate:"optional"`
+	BGPPrepend      *VRRPBGPPrepend  `yaml:"bgp_prepend,omitempty"      json:"bgp_prepend,omitempty" validate:"optional"`
+	EVPNDefault     *VRRPEVPNDefault `yaml:"evpn_default,omitempty"     json:"evpn_default,omitempty" validate:"optional"`
 }
 
 func (v *VRRPInstance) KeepalivedName() string {
@@ -381,6 +382,19 @@ type VRRPBGPPrepend struct {
 	Count     int      `yaml:"count,omitempty"     json:"count,omitempty" validate:"optional"`
 	Neighbors []string `yaml:"neighbors,omitempty" json:"neighbors,omitempty" validate:"optional"`
 	Prefixes  []string `yaml:"prefixes,omitempty"  json:"prefixes,omitempty" validate:"optional"`
+}
+
+type VRRPEVPNDefault struct {
+	VRFs     []string `yaml:"vrfs"               json:"vrfs"`
+	Families []string `yaml:"families,omitempty" json:"families,omitempty" validate:"optional"`
+}
+
+func (d *VRRPEVPNDefault) FamiliesOrDefault() []string {
+	if len(d.Families) == 0 {
+		return []string{"ipv4", "ipv6"}
+	}
+
+	return d.Families
 }
 
 const DefaultVRRPPrependCount = 3

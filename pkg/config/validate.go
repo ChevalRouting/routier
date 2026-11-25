@@ -833,6 +833,7 @@ func validateHA(cfg *Config, add addfunc) {
 		}
 
 		validateVRRPPrepend(cfg, v.BGPPrepend, i, add)
+		validateVRRPEVPNDefault(cfg, v.EVPNDefault, i, add)
 	}
 }
 
@@ -864,6 +865,28 @@ func validateVRRPPrepend(cfg *Config, p *VRRPBGPPrepend, i int, add addfunc) {
 	for j, prefix := range p.Prefixes {
 		if !isValidCIDR(prefix) {
 			add("ha.vrrp[%d].bgp_prepend.prefixes[%d]: %q is not a valid CIDR", i, j, prefix)
+		}
+	}
+}
+
+func validateVRRPEVPNDefault(cfg *Config, d *VRRPEVPNDefault, i int, add addfunc) {
+	if d == nil {
+		return
+	}
+
+	if len(d.VRFs) == 0 {
+		add("ha.vrrp[%d].evpn_default: at least one vrf is required", i)
+	}
+
+	for j, vrf := range d.VRFs {
+		if cfg.Routing == nil || cfg.Routing.VRFs[vrf] == nil || cfg.Routing.VRFs[vrf].BGP == nil {
+			add("ha.vrrp[%d].evpn_default.vrfs[%d]: %q has no routing.vrfs bgp", i, j, vrf)
+		}
+	}
+
+	for j, family := range d.Families {
+		if family != "ipv4" && family != "ipv6" {
+			add("ha.vrrp[%d].evpn_default.families[%d]: %q must be ipv4 or ipv6", i, j, family)
 		}
 	}
 }

@@ -717,10 +717,11 @@ type ConfigNAT64Subnet struct {
 	Enabled   *bool   `json:"enabled,omitempty"`
 	Gateway   *string `json:"gateway,omitempty"`
 	Id        int     `json:"id"`
-	Interface string  `json:"interface"`
+	Interface *string `json:"interface,omitempty"`
 	Pool4     string  `json:"pool4"`
 	Prefix    *string `json:"prefix,omitempty"`
 	Source    string  `json:"source"`
+	Vrf       *string `json:"vrf,omitempty"`
 }
 
 // ConfigNftChain defines model for config.NftChain.
@@ -1089,20 +1090,27 @@ type ConfigVRRPBGPPrepend struct {
 	Prefixes  *[]string `json:"prefixes,omitempty"`
 }
 
+// ConfigVRRPEVPNDefault defines model for config.VRRPEVPNDefault.
+type ConfigVRRPEVPNDefault struct {
+	Families *[]string `json:"families,omitempty"`
+	Vrfs     []string  `json:"vrfs"`
+}
+
 // ConfigVRRPInstance defines model for config.VRRPInstance.
 type ConfigVRRPInstance struct {
-	AllowInbound    *bool                 `json:"allow_inbound,omitempty"`
-	BgpPrepend      *ConfigVRRPBGPPrepend `json:"bgp_prepend,omitempty"`
-	Friend          *string               `json:"friend,omitempty"`
-	Id              int                   `json:"id"`
-	Interface       string                `json:"interface"`
-	Name            *string               `json:"name,omitempty"`
-	Password        *string               `json:"password,omitempty"`
-	Priority        *int                  `json:"priority,omitempty"`
-	TrackInterfaces *[]string             `json:"track_interfaces,omitempty"`
-	Transport       *string               `json:"transport,omitempty"`
-	Vips            *[]string             `json:"vips,omitempty"`
-	VirtualRoutes   *[]string             `json:"virtual_routes,omitempty"`
+	AllowInbound    *bool                  `json:"allow_inbound,omitempty"`
+	BgpPrepend      *ConfigVRRPBGPPrepend  `json:"bgp_prepend,omitempty"`
+	EvpnDefault     *ConfigVRRPEVPNDefault `json:"evpn_default,omitempty"`
+	Friend          *string                `json:"friend,omitempty"`
+	Id              int                    `json:"id"`
+	Interface       string                 `json:"interface"`
+	Name            *string                `json:"name,omitempty"`
+	Password        *string                `json:"password,omitempty"`
+	Priority        *int                   `json:"priority,omitempty"`
+	TrackInterfaces *[]string              `json:"track_interfaces,omitempty"`
+	Transport       *string                `json:"transport,omitempty"`
+	Vips            *[]string              `json:"vips,omitempty"`
+	VirtualRoutes   *[]string              `json:"virtual_routes,omitempty"`
 }
 
 // ConfigVXLAN defines model for config.VXLAN.

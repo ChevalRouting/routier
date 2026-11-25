@@ -1969,12 +1969,15 @@ const docTemplate = `{
                     },
                     "source": {
                         "type": "string"
+                    },
+                    "vrf": {
+                        "type": "string",
+                        "x-description": "Translate for clients in this VRF instead of one interface; the prefix is routed in the VRF table and announced by its BGP networks."
                     }
                 },
                 "required": [
                     "egress",
                     "id",
-                    "interface",
                     "pool4",
                     "source"
                 ],
@@ -3071,6 +3074,28 @@ const docTemplate = `{
                 },
                 "type": "object"
             },
+            "config.VRRPEVPNDefault": {
+                "properties": {
+                    "families": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "vrfs": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "required": [
+                    "vrfs"
+                ],
+                "type": "object"
+            },
             "config.VRRPInstance": {
                 "properties": {
                     "allow_inbound": {
@@ -3078,6 +3103,9 @@ const docTemplate = `{
                     },
                     "bgp_prepend": {
                         "$ref": "#/components/schemas/config.VRRPBGPPrepend"
+                    },
+                    "evpn_default": {
+                        "$ref": "#/components/schemas/config.VRRPEVPNDefault"
                     },
                     "friend": {
                         "type": "string"

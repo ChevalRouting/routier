@@ -20,6 +20,13 @@ import {
     ConfigVRRPBGPPrependToJSON,
     ConfigVRRPBGPPrependToJSONTyped,
 } from './ConfigVRRPBGPPrepend';
+import type { ConfigVRRPEVPNDefault } from './ConfigVRRPEVPNDefault';
+import {
+    ConfigVRRPEVPNDefaultFromJSON,
+    ConfigVRRPEVPNDefaultFromJSONTyped,
+    ConfigVRRPEVPNDefaultToJSON,
+    ConfigVRRPEVPNDefaultToJSONTyped,
+} from './ConfigVRRPEVPNDefault';
 
 /**
  *
@@ -39,6 +46,12 @@ export interface ConfigVRRPInstance {
      * @memberof ConfigVRRPInstance
      */
     bgp_prepend?: ConfigVRRPBGPPrepend;
+    /**
+     *
+     * @type {ConfigVRRPEVPNDefault}
+     * @memberof ConfigVRRPInstance
+     */
+    evpn_default?: ConfigVRRPEVPNDefault;
     /**
      *
      * @type {string}
@@ -122,6 +135,7 @@ export function ConfigVRRPInstanceFromJSONTyped(json: any, ignoreDiscriminator: 
 
         'allow_inbound': json['allow_inbound'] == null ? undefined : json['allow_inbound'],
         'bgp_prepend': json['bgp_prepend'] == null ? undefined : ConfigVRRPBGPPrependFromJSON(json['bgp_prepend']),
+        'evpn_default': json['evpn_default'] == null ? undefined : ConfigVRRPEVPNDefaultFromJSON(json['evpn_default']),
         'friend': json['friend'] == null ? undefined : json['friend'],
         'id': json['id'],
         'interface': json['interface'],
@@ -148,6 +162,7 @@ export function ConfigVRRPInstanceToJSONTyped(value?: ConfigVRRPInstance | null,
 
         'allow_inbound': value['allow_inbound'],
         'bgp_prepend': ConfigVRRPBGPPrependToJSON(value['bgp_prepend']),
+        'evpn_default': ConfigVRRPEVPNDefaultToJSON(value['evpn_default']),
         'friend': value['friend'],
         'id': value['id'],
         'interface': value['interface'],
