@@ -128,6 +128,12 @@ func ReloadFromOutputs(names []string, cfg *config.Config, dryRun bool, warn ...
 		return err
 	}
 
+	if r.rc.Nftables && !dryRun {
+		if err := clearBootFirewall(); err != nil {
+			return err
+		}
+	}
+
 	actions, err := r.reloadFRR()
 	if err != nil {
 		return err

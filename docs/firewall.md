@@ -51,6 +51,11 @@ claiming the virtual addresses. The configured ruleset replaces it atomically.
 When the boot apply fails, the minimal firewall stays in place. It is never
 loaded over an existing `table inet routier`.
 
+A router with VRRP configured that fails to boot before its configured ruleset
+is loaded also stops keepalived and FRR, so that the HA peer takes over instead
+of traffic being routed to a node that drops it. A successful
+`rc-service routier restart` starts them again.
+
 ## Variables
 
 Routier emits `define`s you can reference with `$` in your rules:
