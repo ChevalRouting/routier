@@ -91,6 +91,8 @@ needed:
   agree on who may query.
 - the Prometheus exporter via `monitoring.exporter.allow_inbound`, on its
   `port` (9469 by default), scoped like the routing protocols.
+- each `web.vrf_listeners` entry, on its VRF, address and port, from its
+  `allow` prefixes only ([web-tls.md](web-tls.md#listening-in-a-vrf)).
 
 Frames switched inside a bridge are not filtered: Routier keeps them out of
 netfilter when `br_netfilter` is loaded (see [interfaces.md](interfaces.md)).

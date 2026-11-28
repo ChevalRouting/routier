@@ -28,7 +28,15 @@ type Config struct {
 }
 
 type Web struct {
-	TLS *WebTLS `yaml:"tls,omitempty" json:"tls,omitempty" validate:"optional"`
+	TLS          *WebTLS          `yaml:"tls,omitempty"           json:"tls,omitempty" validate:"optional"`
+	VRFListeners []WebVRFListener `yaml:"vrf_listeners,omitempty" json:"vrf_listeners,omitempty" validate:"optional"`
+}
+
+type WebVRFListener struct {
+	VRF     string   `yaml:"vrf"     json:"vrf"`
+	Address string   `yaml:"address" json:"address"`
+	Port    int      `yaml:"port"    json:"port"`
+	Allow   []string `yaml:"allow"   json:"allow"`
 }
 
 type WebTLS struct {

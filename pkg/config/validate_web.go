@@ -3,6 +3,8 @@ package config
 import (
 	"crypto/x509"
 	"encoding/base64"
+	"fmt"
+	"net/netip"
 	"regexp"
 	"strings"
 )
@@ -29,7 +31,12 @@ func NormalizeDomain(domain string) string {
 }
 
 func validateWeb(cfg *Config, add addfunc) {
-	if cfg.Web == nil || cfg.Web.TLS == nil {
+	if cfg.Web == nil {
+		return
+	}
+
+	validateWebVRFListeners(cfg, add)
+	if cfg.Web.TLS == nil {
 		return
 	}
 
@@ -90,4 +97,77 @@ func validateWebACME(cfg *Config, a *WebACME, add addfunc) {
 	if _, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(a.EABKey, "=")); a.EABKey != "" && err != nil {
 		add("web.tls.acme.eab_key must be base64url encoded")
 	}
+}
+
+func validateWebVRFListeners(cfg *Config, add addfunc) {
+	seen := map[string]bool{}
+	for index, listener := range cfg.Web.VRFListeners {
+		field := fmt.Sprintf("web.vrf_listeners[%d]", index)
+		if cfg.VRFs[listener.VRF] == nil {
+			add("%s: vrf %q not declared in vrfs", field, listener.VRF)
+		}
+
+		if !isValidPort(listener.Port) {
+			add("%s: port must be between 1 and 65535", field)
+		}
+
+		address, ok := webListenerAddress(listener.Address)
+		if !ok {
+			add("%s: address %q must be a unicast IP address", field, listener.Address)
+		} else if cfg.VRFs[listener.VRF] != nil && !vrfHasAddress(cfg, listener.VRF, address) {
+			add("%s: address %s is not an address of an interface in vrf %s", field, address, listener.VRF)
+		}
+
+		validateWebVRFAllow(field, listener.Allow, address, ok, add)
+		key := fmt.Sprintf("%s|%s|%d", listener.VRF, address, listener.Port)
+		if ok && seen[key] {
+			add("%s: %s port %d in vrf %s is duplicated", field, address, listener.Port, listener.VRF)
+		}
+
+		seen[key] = true
+	}
+}
+
+func validateWebVRFAllow(field string, allow []string, address netip.Addr, known bool, add addfunc) {
+	if len(allow) == 0 {
+		add("%s: allow must list at least one source prefix", field)
+	}
+
+	for _, source := range allow {
+		prefix, err := netip.ParsePrefix(source)
+		if err != nil || prefix.Addr().Zone() != "" || prefix.Addr().Is4In6() {
+			add("%s: allow %q must be a CIDR prefix", field, source)
+			continue
+		}
+
+		if known && prefix.Addr().Is4() != address.Is4() {
+			add("%s: allow %s is not the same address family as %s", field, source, address)
+		}
+	}
+}
+
+func webListenerAddress(value string) (netip.Addr, bool) {
+	address, err := netip.ParseAddr(value)
+	if err != nil || address.Zone() != "" || address.Is4In6() {
+		return netip.Addr{}, false
+	}
+
+	return address, address.IsGlobalUnicast()
+}
+
+func vrfHasAddress(cfg *Config, vrf string, address netip.Addr) bool {
+	for _, iface := range cfg.Interfaces {
+		if iface == nil || iface.VRF != vrf {
+			continue
+		}
+
+		for _, value := range iface.Addresses {
+			prefix, err := netip.ParsePrefix(value)
+			if err == nil && prefix.Addr() == address {
+				return true
+			}
+		}
+	}
+
+	return false
 }

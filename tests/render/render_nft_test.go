@@ -524,3 +524,36 @@ func TestNftExporterAllowInbound(t *testing.T) {
 		t.Fatalf("disabled exporter must not open the firewall, got:\n%s", out)
 	}
 }
+
+func TestNftWebVRFListenerAllowsOnlyListedSources(t *testing.T) {
+	cfg := &config.Config{
+		Hostname: "rtr",
+		VRFs:     map[string]*config.VRFConfig{"infra": {Table: 100}},
+		Interfaces: map[string]*config.Interface{
+			"wan":      {Device: "eth0", Addresses: []string{"203.0.113.2/24"}},
+			"api-core": {Type: "dummy", Device: "api-core", VRF: "infra", Addresses: []string{"192.0.2.10/32", "2001:db8:23::2/128"}},
+		},
+		Web: &config.Web{VRFListeners: []config.WebVRFListener{
+			{VRF: "infra", Address: "192.0.2.10", Port: 8080, Allow: []string{"198.51.100.11/32", "198.51.100.12/32", "198.51.100.13/32"}},
+			{VRF: "infra", Address: "2001:db8:23::2", Port: 8443, Allow: []string{"2001:db8:20::1/48"}},
+		}},
+	}
+	out := renderNft(t, cfg)
+	for _, want := range []string{
+		`iifname "infra" ip saddr { 198.51.100.11/32, 198.51.100.12/32, 198.51.100.13/32 } ip daddr 192.0.2.10 tcp dport 8080 accept comment "routier: web in VRF infra"`,
+		`iifname "infra" ip6 saddr 2001:db8:20::/48 ip6 daddr 2001:db8:23::2 tcp dport 8443 accept comment "routier: web in VRF infra"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+
+	if got := strings.Count(out, "routier: web in VRF"); got != 2 {
+		t.Errorf("expected exactly two web VRF rules, got %d", got)
+	}
+
+	cfg.Nftables = &config.NftablesConfig{DisableAutoRules: true}
+	if out := renderNft(t, cfg); strings.Contains(out, "routier: web in VRF") {
+		t.Errorf("disable_auto_rules should drop the web VRF rules, got:\n%s", out)
+	}
+}

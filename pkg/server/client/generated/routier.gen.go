@@ -1150,7 +1150,8 @@ type ConfigWGPeer struct {
 
 // ConfigWeb defines model for config.Web.
 type ConfigWeb struct {
-	Tls *ConfigWebTLS `json:"tls,omitempty"`
+	Tls          *ConfigWebTLS           `json:"tls,omitempty"`
+	VrfListeners *[]ConfigWebVRFListener `json:"vrf_listeners,omitempty"`
 }
 
 // ConfigWebACME defines model for config.WebACME.
@@ -1169,6 +1170,14 @@ type ConfigWebTLS struct {
 	Acme     *ConfigWebACME `json:"acme,omitempty"`
 	CertFile *string        `json:"cert_file,omitempty"`
 	KeyFile  *string        `json:"key_file,omitempty"`
+}
+
+// ConfigWebVRFListener defines model for config.WebVRFListener.
+type ConfigWebVRFListener struct {
+	Address string   `json:"address"`
+	Allow   []string `json:"allow"`
+	Port    int      `json:"port"`
+	Vrf     string   `json:"vrf"`
 }
 
 // ConfigWireguard defines model for config.Wireguard.

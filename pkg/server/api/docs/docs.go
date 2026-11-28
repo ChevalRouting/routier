@@ -3271,6 +3271,13 @@ const docTemplate = `{
                 "properties": {
                     "tls": {
                         "$ref": "#/components/schemas/config.WebTLS"
+                    },
+                    "vrf_listeners": {
+                        "items": {
+                            "$ref": "#/components/schemas/config.WebVRFListener"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
                     }
                 },
                 "type": "object"
@@ -3320,6 +3327,33 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "type": "object"
+            },
+            "config.WebVRFListener": {
+                "properties": {
+                    "address": {
+                        "type": "string"
+                    },
+                    "allow": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "port": {
+                        "type": "integer"
+                    },
+                    "vrf": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "address",
+                    "allow",
+                    "port",
+                    "vrf"
+                ],
                 "type": "object"
             },
             "config.Wireguard": {

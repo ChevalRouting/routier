@@ -135,6 +135,7 @@ models/ConfigWGPeer.ts
 models/ConfigWeb.ts
 models/ConfigWebACME.ts
 models/ConfigWebTLS.ts
+models/ConfigWebVRFListener.ts
 models/ConfigWireguard.ts
 models/DhcpLeaseView.ts
 models/DhcpReservationRequest.ts

@@ -74,3 +74,60 @@ func TestValidateWebReportsMistakes(t *testing.T) {
 		}
 	}
 }
+
+func vrfListenerErrors(listeners ...WebVRFListener) []string {
+	var messages []string
+	add := func(msg string, args ...any) { messages = append(messages, fmt.Sprintf(msg, args...)) }
+	cfg := &Config{
+		VRFs: map[string]*VRFConfig{"infra": {Table: 100}, "other": {Table: 200}},
+		Interfaces: map[string]*Interface{
+			"wan":      {Type: "ethernet", Addresses: []string{"192.0.2.1/24"}},
+			"api-core": {Type: "dummy", VRF: "infra", Addresses: []string{"192.0.2.10/32", "2001:db8:23::2/128"}},
+		},
+		Web: &Web{VRFListeners: listeners},
+	}
+	validateWeb(cfg, add)
+	return messages
+}
+
+func TestValidateWebVRFListenersAcceptGoodDefinitions(t *testing.T) {
+	good := [][]WebVRFListener{
+		{{VRF: "infra", Address: "192.0.2.10", Port: 8080, Allow: []string{"198.51.100.11/32", "198.51.100.128/25"}}},
+		{{VRF: "infra", Address: "2001:db8:23::2", Port: 443, Allow: []string{"2001:db8:20::/48"}}},
+		{
+			{VRF: "infra", Address: "192.0.2.10", Port: 8080, Allow: []string{"198.51.100.11/32"}},
+			{VRF: "infra", Address: "192.0.2.10", Port: 8443, Allow: []string{"198.51.100.11/32"}},
+		},
+	}
+	for _, listeners := range good {
+		if errs := vrfListenerErrors(listeners...); len(errs) != 0 {
+			t.Fatalf("unexpected errors for %+v: %v", listeners, errs)
+		}
+	}
+}
+
+func TestValidateWebVRFListenersReportMistakes(t *testing.T) {
+	allow := []string{"198.51.100.11/32"}
+	cases := map[string][]WebVRFListener{
+		`web.vrf_listeners[0]: vrf "nope" not declared in vrfs`:                                    {{VRF: "nope", Address: "192.0.2.10", Port: 8080, Allow: allow}},
+		"web.vrf_listeners[0]: port must be between 1 and 65535":                                   {{VRF: "infra", Address: "192.0.2.10", Allow: allow}},
+		`web.vrf_listeners[0]: address "0.0.0.0" must be a unicast IP address`:                     {{VRF: "infra", Address: "0.0.0.0", Port: 8080, Allow: allow}},
+		`web.vrf_listeners[0]: address "fe80::1" must be a unicast IP address`:                     {{VRF: "infra", Address: "fe80::1", Port: 8080, Allow: []string{"fe80::/64"}}},
+		`web.vrf_listeners[0]: address "192.0.2.0/24" must be a unicast IP address`:              {{VRF: "infra", Address: "192.0.2.0/24", Port: 8080, Allow: allow}},
+		"web.vrf_listeners[0]: address 192.0.2.1 is not an address of an interface in vrf infra": {{VRF: "infra", Address: "192.0.2.1", Port: 8080, Allow: allow}},
+		"web.vrf_listeners[0]: address 192.0.2.10 is not an address of an interface in vrf other": {{VRF: "other", Address: "192.0.2.10", Port: 8080, Allow: allow}},
+		"web.vrf_listeners[0]: allow must list at least one source prefix":                         {{VRF: "infra", Address: "192.0.2.10", Port: 8080}},
+		`web.vrf_listeners[0]: allow "198.51.100.11" must be a CIDR prefix`:                         {{VRF: "infra", Address: "192.0.2.10", Port: 8080, Allow: []string{"198.51.100.11"}}},
+		"web.vrf_listeners[0]: allow 2001:db8::/32 is not the same address family as 192.0.2.10":  {{VRF: "infra", Address: "192.0.2.10", Port: 8080, Allow: []string{"2001:db8::/32"}}},
+		"web.vrf_listeners[1]: 192.0.2.10 port 8080 in vrf infra is duplicated": {
+			{VRF: "infra", Address: "192.0.2.10", Port: 8080, Allow: allow},
+			{VRF: "infra", Address: "192.0.2.10", Port: 8080, Allow: allow},
+		},
+	}
+	for want, listeners := range cases {
+		errs := strings.Join(vrfListenerErrors(listeners...), "\n")
+		if !strings.Contains(errs, want) {
+			t.Errorf("want %q, got %q", want, errs)
+		}
+	}
+}

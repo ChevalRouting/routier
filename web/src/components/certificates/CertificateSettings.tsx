@@ -1,4 +1,4 @@
-import type { ConfigWeb as WebConfig, TlscertStatus as CertificateStatus } from '@/api'
+import type { ConfigWeb as WebConfig, ConfigWebTLS as WebTLSConfig, TlscertStatus as CertificateStatus } from '@/api'
 import type { OnStateChange } from '@/components/system-config/shared'
 import { CertificateLog } from '@/components/certificates/CertificateLog'
 import { CertificateRow } from '@/components/certificates/CertificateRow'
@@ -108,29 +108,34 @@ export function CertificateSettings({ onStateChange }: CertificateSettingsShape)
 
   const keepingFiles = mode === 'files' && stored.certFile !== '' && stored.keyFile !== ''
 
-  const buildPayload = useCallback(async (): Promise<WebConfig | null> => {
+  const buildTLS = useCallback(async (): Promise<WebTLSConfig | undefined> => {
     if (mode === 'files') {
       const certFile = certPEM === storedCertPEM && stored.certFile ? stored.certFile : await storePEM('crt', certPEM)
       const keyFile = keyPEM.trim() ? await storePEM('key', keyPEM) : stored.keyFile
       setStored({ certFile, keyFile }); setKeyPEM('')
-      return { tls: { cert_file: certFile, key_file: keyFile } }
+      return { cert_file: certFile, key_file: keyFile }
     }
-    if (mode !== 'acme') return null
+    if (mode !== 'acme') return undefined
     const port = parseInt(httpPort)
     return {
-      tls: {
-        acme: {
-          domains,
-          email: email || undefined,
-          directory: directory || undefined,
-          http_port: port > 0 ? port : undefined,
-          ca_pem: caPem.trim() ? caPem : undefined,
-          eab_kid: eabKid || undefined,
-          eab_key: eabKey || undefined,
-        },
+      acme: {
+        domains,
+        email: email || undefined,
+        directory: directory || undefined,
+        http_port: port > 0 ? port : undefined,
+        ca_pem: caPem.trim() ? caPem : undefined,
+        eab_kid: eabKid || undefined,
+        eab_key: eabKey || undefined,
       },
     }
   }, [mode, certPEM, storedCertPEM, stored, keyPEM, domains, email, directory, httpPort, caPem, eabKid, eabKey])
+
+  const vrfListeners = data?.vrf_listeners
+  const buildPayload = useCallback(async (): Promise<WebConfig | null> => {
+    const tls = await buildTLS()
+    if (!tls && !vrfListeners?.length) return null
+    return { tls, vrf_listeners: vrfListeners?.length ? vrfListeners : undefined }
+  }, [buildTLS, vrfListeners])
 
   const handleSave = useCallback(async () => {
     try {

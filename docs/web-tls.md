@@ -1,4 +1,4 @@
-# Web UI certificate
+# Web UI certificate and listeners
 
 `routier-ui` serves HTTPS with one of three certificates, chosen under `web.tls`
 in the config and applied like any other section. Certificates and private keys
@@ -69,6 +69,62 @@ an account.
 
 Routers in an HA pair should each request their own hostname: a name that
 follows the VIP is validated on whichever router holds it.
+
+## Listening in a VRF
+
+`routier-ui` listens on `--addr` (`:8080` by default) in the default VRF only.
+With `net.ipv4.tcp_l3mdev_accept` left at 0, that listener is unreachable from
+hosts routed through a VRF. `web.vrf_listeners` adds listeners inside VRFs,
+each on one local address and reachable only from the listed sources:
+
+```yaml
+vrfs:
+  infra:
+    table: 1020
+interfaces:
+  api-core:
+    type: dummy
+    vrf: infra
+    addresses: [192.0.2.10/32]
+web:
+  vrf_listeners:
+    - vrf: infra
+      address: 192.0.2.10
+      port: 8080
+      allow: [198.51.100.11/32, 198.51.100.12/32, 198.51.100.13/32]
+```
+
+| Field | Meaning |
+|-------|---------|
+| `vrf` | a VRF declared under `vrfs` |
+| `address` | unicast IPv4 or IPv6 address declared in `addresses` of an interface in that VRF, usually a dummy ([interfaces.md](interfaces.md#addresses-in-a-vrf)) |
+| `port` | TCP port, 1 to 65535; it may equal the main listener's port |
+| `allow` | source prefixes (CIDR, same family as `address`) allowed to connect |
+
+Each listener is bound to the VRF device (`SO_BINDTODEVICE`, the device is
+named after the VRF) and serves the same API, UI and certificate as the main
+listener: HTTPS when the main listener uses TLS, plain HTTP otherwise. A
+`(vrf, address, port)` triple may appear only once.
+
+`routier-ui` follows the applied config like `web.tls`: listeners are opened,
+closed or updated within a few seconds of `routier apply`, an apply from the
+UI, or a rollback, without restarting the service or touching the main
+listener. A listener that cannot bind (the VRF or address is not up yet, or
+the port is taken) is logged as an error and retried every 5 seconds; the main
+listener keeps serving. Sharing a port with the main listener relies on
+`tcp_l3mdev_accept` being 0, which keeps sockets in different VRFs apart.
+
+Routier renders one input-chain rule per listener that accepts TCP to the
+address and port only from the `allow` prefixes on traffic entering the VRF:
+
+```
+iifname "infra" ip saddr { 198.51.100.11/32, 198.51.100.12/32, 198.51.100.13/32 } ip daddr 192.0.2.10 tcp dport 8080 accept comment "routier: web in VRF infra"
+```
+
+`nftables.disable_auto_rules` removes this rule like the other automatic
+allows. `routier-ui` also closes connections whose source is outside `allow`,
+so the list holds even when the input chain accepts more. Clients still
+authenticate with a bearer token or a session, as on the main listener.
 
 ## Status
 

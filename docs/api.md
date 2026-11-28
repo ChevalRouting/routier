@@ -4,6 +4,10 @@ Routier exposes two HTTP APIs, both served by the same daemon and protected
 by the same bearer-token authentication: a versioned REST API for automation,
 and the web API that backs the UI.
 
+`routier-ui` serves both on `--addr` (`:8080` by default) in the default VRF.
+Clients that reach the router through a VRF use a listener declared under
+`web.vrf_listeners` instead (see [web-tls.md](web-tls.md#listening-in-a-vrf)).
+
 ## REST API v1 (`/api/v1`)
 
 The versioned, resource-oriented API for automation. Interactive

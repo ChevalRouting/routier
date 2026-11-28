@@ -28,7 +28,7 @@ applies them; there is no other source of truth.
 | `gai` | `gai.conf` address-selection policy |
 | `monitoring` | stats collection, probes, LLDP, flows and the Prometheus exporter ([monitoring.md](monitoring.md)) |
 | `switches` | managed switches: port VLANs and bonds |
-| `web` | web UI certificate: self-signed, files, or ACME ([web-tls.md](web-tls.md)) |
+| `web` | web UI certificate: self-signed, files, or ACME, and listeners inside VRFs ([web-tls.md](web-tls.md)) |
 
 Each section is documented in its own page (see the [index](README.md)).
 

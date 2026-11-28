@@ -20,6 +20,13 @@ import {
     ConfigWebTLSToJSON,
     ConfigWebTLSToJSONTyped,
 } from './ConfigWebTLS';
+import type { ConfigWebVRFListener } from './ConfigWebVRFListener';
+import {
+    ConfigWebVRFListenerFromJSON,
+    ConfigWebVRFListenerFromJSONTyped,
+    ConfigWebVRFListenerToJSON,
+    ConfigWebVRFListenerToJSONTyped,
+} from './ConfigWebVRFListener';
 
 /**
  *
@@ -33,6 +40,12 @@ export interface ConfigWeb {
      * @memberof ConfigWeb
      */
     tls?: ConfigWebTLS;
+    /**
+     *
+     * @type {Array<ConfigWebVRFListener>}
+     * @memberof ConfigWeb
+     */
+    vrf_listeners?: Array<ConfigWebVRFListener>;
 }
 
 /**
@@ -53,6 +66,7 @@ export function ConfigWebFromJSONTyped(json: any, ignoreDiscriminator: boolean):
     return {
 
         'tls': json['tls'] == null ? undefined : ConfigWebTLSFromJSON(json['tls']),
+        'vrf_listeners': json['vrf_listeners'] == null ? undefined : ((json['vrf_listeners'] as Array<any>).map(ConfigWebVRFListenerFromJSON)),
     };
 }
 
@@ -68,5 +82,6 @@ export function ConfigWebToJSONTyped(value?: ConfigWeb | null, ignoreDiscriminat
     return {
 
         'tls': ConfigWebTLSToJSON(value['tls']),
+        'vrf_listeners': value['vrf_listeners'] == null ? undefined : ((value['vrf_listeners'] as Array<any>).map(ConfigWebVRFListenerToJSON)),
     };
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/rand"
+	"crypto/tls"
 	"encoding/hex"
 	"fmt"
 	"io/fs"
@@ -16,6 +17,7 @@ import (
 	"github.com/ChevalRouting/routier/pkg/managers"
 	"github.com/ChevalRouting/routier/pkg/server/api"
 	"github.com/ChevalRouting/routier/pkg/server/tlscert"
+	"github.com/ChevalRouting/routier/pkg/server/vrflisten"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
@@ -140,6 +142,7 @@ func runServe(configPath string, dbPath string, addr string, secretFile string, 
 		}
 	}
 
+	go vrflisten.NewManager(handler, webTLSConfig(certificates), nil).Watch(cmd.Context(), managers.LastAppliedPath, configPath)
 	if certificates == nil {
 		log.Info().Str("addr", addr).Str("config", configPath).Msg("starting web server")
 		server := &http.Server{Addr: addr, Handler: handler, ReadHeaderTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute}
@@ -179,4 +182,12 @@ func webCertificates(certPath, keyPath, configPath string) (*tlscert.Provider, e
 
 	log.Error().Err(err).Msg("web tls settings; serving the self-signed certificate")
 	return tlscert.New(paths, config.WebTLS{})
+}
+
+func webTLSConfig(certificates *tlscert.Provider) *tls.Config {
+	if certificates == nil {
+		return nil
+	}
+
+	return certificates.TLSConfig()
 }

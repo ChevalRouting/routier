@@ -238,6 +238,27 @@ sysctl:
   net.ipv4.conf.eth0.rp_filter: "2"
 ```
 
+### Addresses in a VRF
+
+A service that listens inside a VRF needs a local address in that VRF. A
+`dummy` interface needs no NIC (`select` is not used) and keeps the address up
+whatever the state of the links:
+
+```yaml
+interfaces:
+  api-core:
+    type: dummy
+    vrf: infra
+    addresses: [192.0.2.10/32]
+```
+
+The device is named after the logical name, so it must be a valid interface
+name of at most 15 characters. Clients in the VRF must have a route to it, for
+example announced by a BGP instance in the VRF. `web.vrf_listeners` serves the API and UI on such an
+address ([web-tls.md](web-tls.md#listening-in-a-vrf)), and
+`dns.server.vrfs.<vrf>.listen` can use one for a resolver in the VRF
+([dns.md](dns.md#resolvers-in-vrfs)).
+
 ## VXLAN
 
 A VXLAN is declared as a virtual interface and can be used anywhere an interface

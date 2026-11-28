@@ -414,6 +414,7 @@ func routierManagedRules(cfg *config.Config) map[string][]string {
 	}
 
 	out["input"] = append(out["input"], dnsVRFAutoRules(cfg)...)
+	out["input"] = append(out["input"], webVRFListenerRules(cfg)...)
 
 	if s := dnsServer(cfg); s != nil && !s.DisableAutoRules {
 		for _, ifn := range s.AllowInbound {

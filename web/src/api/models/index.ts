@@ -107,6 +107,7 @@ export * from './ConfigWGPeer';
 export * from './ConfigWeb';
 export * from './ConfigWebACME';
 export * from './ConfigWebTLS';
+export * from './ConfigWebVRFListener';
 export * from './ConfigWireguard';
 export * from './DhcpLeaseView';
 export * from './DhcpReservationRequest';
