@@ -627,24 +627,25 @@ type ConfigHA struct {
 
 // ConfigInterface defines model for config.Interface.
 type ConfigInterface struct {
-	Addresses   *[]string          `json:"addresses,omitempty"`
-	Bond        *ConfigBond        `json:"bond,omitempty"`
-	Bridge      *ConfigBridge      `json:"bridge,omitempty"`
-	DhcpOptions *[]string          `json:"dhcp_options,omitempty"`
-	Friend      *string            `json:"friend,omitempty"`
-	Local       *string            `json:"local,omitempty"`
-	Mode        *string            `json:"mode,omitempty"`
-	Mtu         *int               `json:"mtu,omitempty"`
-	Offload     *map[string]bool   `json:"offload,omitempty"`
-	Remote      *string            `json:"remote,omitempty"`
-	RxFlowHash  *map[string]string `json:"rx_flow_hash,omitempty"`
-	Select      *string            `json:"select,omitempty"`
-	Ttl         *int               `json:"ttl,omitempty"`
-	Type        *string            `json:"type,omitempty"`
-	Vlan        *ConfigVLAN        `json:"vlan,omitempty"`
-	Vnet        *ConfigVNet        `json:"vnet,omitempty"`
-	Vrf         *string            `json:"vrf,omitempty"`
-	Vxlan       *ConfigVXLAN       `json:"vxlan,omitempty"`
+	Addresses      *[]string          `json:"addresses,omitempty"`
+	Bond           *ConfigBond        `json:"bond,omitempty"`
+	Bridge         *ConfigBridge      `json:"bridge,omitempty"`
+	DhcpOptions    *[]string          `json:"dhcp_options,omitempty"`
+	Friend         *string            `json:"friend,omitempty"`
+	Local          *string            `json:"local,omitempty"`
+	Mode           *string            `json:"mode,omitempty"`
+	Mtu            *int               `json:"mtu,omitempty"`
+	Offload        *map[string]bool   `json:"offload,omitempty"`
+	ProxyNeighbors *[]string          `json:"proxy_neighbors,omitempty"`
+	Remote         *string            `json:"remote,omitempty"`
+	RxFlowHash     *map[string]string `json:"rx_flow_hash,omitempty"`
+	Select         *string            `json:"select,omitempty"`
+	Ttl            *int               `json:"ttl,omitempty"`
+	Type           *string            `json:"type,omitempty"`
+	Vlan           *ConfigVLAN        `json:"vlan,omitempty"`
+	Vnet           *ConfigVNet        `json:"vnet,omitempty"`
+	Vrf            *string            `json:"vrf,omitempty"`
+	Vxlan          *ConfigVXLAN       `json:"vxlan,omitempty"`
 }
 
 // ConfigKeaControlAgent defines model for config.KeaControlAgent.

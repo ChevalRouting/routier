@@ -111,6 +111,12 @@ export interface ConfigInterface {
     offload?: { [key: string]: boolean; };
     /**
      *
+     * @type {Array<string>}
+     * @memberof ConfigInterface
+     */
+    proxy_neighbors?: Array<string>;
+    /**
+     *
      * @type {string}
      * @memberof ConfigInterface
      */
@@ -191,6 +197,7 @@ export function ConfigInterfaceFromJSONTyped(json: any, ignoreDiscriminator: boo
         'mode': json['mode'] == null ? undefined : json['mode'],
         'mtu': json['mtu'] == null ? undefined : json['mtu'],
         'offload': json['offload'] == null ? undefined : json['offload'],
+        'proxy_neighbors': json['proxy_neighbors'] == null ? undefined : json['proxy_neighbors'],
         'remote': json['remote'] == null ? undefined : json['remote'],
         'rx_flow_hash': json['rx_flow_hash'] == null ? undefined : json['rx_flow_hash'],
         'select': json['select'] == null ? undefined : json['select'],
@@ -223,6 +230,7 @@ export function ConfigInterfaceToJSONTyped(value?: ConfigInterface | null, ignor
         'mode': value['mode'],
         'mtu': value['mtu'],
         'offload': value['offload'],
+        'proxy_neighbors': value['proxy_neighbors'],
         'remote': value['remote'],
         'rx_flow_hash': value['rx_flow_hash'],
         'select': value['select'],

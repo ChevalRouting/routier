@@ -23,6 +23,8 @@ Fields:
 - `select` - how to match the physical NIC (required).
 - `addresses` - list of CIDRs, or the keywords `dhcp`, `dhcp4`, `dhcp6`,
   `slaac`. Static CIDRs feed the firewall `$me`/`$<iface>_network` variables.
+- `proxy_neighbors` - IPv4 and IPv6 addresses the router answers ARP and NDP
+  for on this interface (see below).
 - `dhcp_options` - extra DHCP client options.
 - `mtu` - interface MTU.
 - `vrf` - place the interface in a named VRF.
@@ -64,6 +66,47 @@ interfaces:
 `routier plan` lists every setting under `--- ethtool -> interfaces ---` with
 the current value and whether apply will change it. Settings are applied on
 every apply, including the boot apply, so they survive a reboot.
+
+### Proxy neighbors
+
+`proxy_neighbors` makes the router answer ARP requests and IPv6 neighbor
+solicitations on the interface for addresses that live elsewhere, typically
+clients of a VPN that took addresses from the interface's subnet. Each entry is
+a single IPv4 or IPv6 address (no prefix length).
+
+```yaml
+interfaces:
+  services-site-a:
+    type: vnet
+    select: fabric
+    vrf: services
+    vnet:
+      vlan: 210
+      vni: 10210
+    addresses: ["10.250.1.1/24", "2001:db8:250:1::1/64"]
+    proxy_neighbors: ["10.250.1.2", "2001:db8:250:1::2"]
+    bridge:
+      members: [site_a_port]
+```
+
+Apply installs each entry as a kernel proxy neighbor on the interface's device
+(the equivalent of `ip neigh add proxy <address> dev <device>`) and removes the
+proxy neighbors it finds on interfaces routier manages but the config no longer
+lists, so edits and rollbacks converge. For an interface with at least one IPv6
+entry, apply sets `net.ipv6.conf.<device>.proxy_ndp` to 1, and back to 0 when
+the IPv6 entries go; a value for that key under `sysctl` takes precedence. A
+`vnet` takes its proxy neighbors on its bridge, inside its VRF; the
+`vxlan-bridge` transport takes none.
+
+The kernel only answers for a proxied address when forwarding is on (it is on
+a router) and, for IPv4, only when it has a route to the address through
+another interface: an IPv4 proxy entry stays silent while the route to that
+address points back at the interface itself or is missing. In a VRF, that route
+lives in the VRF table, for example a static route with `dev:` pointing at the
+WireGuard device the client sits behind (see
+[wireguard.md](wireguard.md#admin-vpn-in-a-vrf)). IPv6 proxy entries need no
+route but need `proxy_ndp`. The kernel delays answers to multicast requests by
+up to `proxy_delay` (0.8 s by default).
 
 VRRP failover groups live under `routing.vrrp` and reference an interface by
 name (see [routing](routing.md)).

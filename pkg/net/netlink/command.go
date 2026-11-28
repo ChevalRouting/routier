@@ -110,3 +110,15 @@ func routeReplace(route *vnl.Route) error {
 		return vnl.RouteReplace(route)
 	})
 }
+
+func neighAdd(neigh *vnl.Neigh) error {
+	return RunCommand("NeighAdd", neigh.String(), func() error {
+		return vnl.NeighAdd(neigh)
+	})
+}
+
+func neighDel(neigh *vnl.Neigh) error {
+	return RunCommand("NeighDel", neigh.String(), func() error {
+		return vnl.NeighDel(neigh)
+	})
+}

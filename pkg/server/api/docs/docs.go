@@ -1738,6 +1738,13 @@ const docTemplate = `{
                         },
                         "type": "object"
                     },
+                    "proxy_neighbors": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
                     "remote": {
                         "type": "string"
                     },

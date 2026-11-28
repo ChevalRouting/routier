@@ -110,6 +110,34 @@ routing:
   what the router itself sends to the clients. Clients do not need it as a
   gateway: WireGuard is point to point.
 
+When the client addresses belong to a subnet that already lives on a bridge in
+the VRF (rather than a dedicated slice), the hosts on that bridge resolve them
+with ARP or NDP: declare them in the bridge's `proxy_neighbors` so the router
+answers for them (see [interfaces.md](interfaces.md#proxy-neighbors)). The
+per-client static routes stay; the blackholes and `networks` are not needed,
+the bridge subnet already being a connected network of the VRF:
+
+```yaml
+interfaces:
+  services-site-a:
+    type: vnet
+    select: fabric
+    vrf: services
+    vnet: { vlan: 210, vni: 10210 }
+    addresses: ["10.250.1.1/24", "2001:db8:250:1::1/64"]
+    proxy_neighbors: ["10.250.1.2", "2001:db8:250:1::2"]
+
+routing:
+  vrfs:
+    services:
+      static:
+        - { destination: 10.250.1.2/32, dev: wg-admin }
+        - { destination: "2001:db8:250:1::2/128", dev: wg-admin }
+```
+
+The static route is what lets the kernel answer ARP for `10.250.1.2` on
+`services-site-a`: it only proxies an IPv4 address routed through another interface.
+
 ## Friend-derived interfaces
 
 A WireGuard tunnel between two Routier nodes can be derived from a

@@ -50,6 +50,7 @@ export interface Iface {
   type?: string
   vrf?: string
   addresses: string[]
+  proxy_neighbors?: string[]
   dhcp_options: string[]
   mtu: number
   vlan?: Vlan

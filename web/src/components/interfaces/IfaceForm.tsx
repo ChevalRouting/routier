@@ -288,6 +288,12 @@ export function IfaceForm({ name, iface, vrfNames, parents, transports = [], nic
         </div>
       </PreferencesGroup>}
 
+      {!isVxlanBridge && <PreferencesGroup title="Proxy Neighbors" description="Answer ARP and NDP on this interface for these addresses (proxy_ndp is turned on for IPv6)">
+        <div className="px-4 py-3">
+          <TagInput values={iface.proxy_neighbors ?? []} onChange={(v) => set('proxy_neighbors', v)} placeholder="10.250.1.2, 2001:db8::2" mono validate={checkIP} />
+        </div>
+      </PreferencesGroup>}
+
       {!isTunnel && !isVxlanBridge && (
       <PreferencesGroup title="DHCP Options">
         <div className="px-4 py-3">

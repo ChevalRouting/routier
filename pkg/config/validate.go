@@ -516,6 +516,8 @@ func validateInterfaces(cfg *Config, add addfunc) {
 			}
 		}
 
+		validateProxyNeighbors(name, iface, add)
+
 		if iface.MTU != 0 && !isValidMTU(iface.MTU) {
 			add("interfaces.%s: mtu must be between 576 and 9000", name)
 		}
@@ -553,6 +555,27 @@ func validateInterfaces(cfg *Config, add addfunc) {
 		} else if iface.VLAN != nil {
 			add("interfaces.%s: vlan settings require type vlan", name)
 		}
+	}
+}
+
+func validateProxyNeighbors(name string, iface *Interface, add addfunc) {
+	if len(iface.ProxyNeighbors) > 0 && iface.Type == "vxlan-bridge" {
+		add("interfaces.%s.proxy_neighbors: belongs on a vnet, not on the vxlan-bridge transport", name)
+	}
+
+	seen := map[string]bool{}
+	for i, addr := range iface.ProxyNeighbors {
+		ip := net.ParseIP(addr)
+		if ip == nil || ip.IsUnspecified() || ip.IsMulticast() || ip.IsLoopback() {
+			add("interfaces.%s.proxy_neighbors[%d]: %q is not a unicast IPv4 or IPv6 address", name, i, addr)
+			continue
+		}
+
+		if seen[ip.String()] {
+			add("interfaces.%s.proxy_neighbors[%d]: duplicate address %q", name, i, addr)
+		}
+
+		seen[ip.String()] = true
 	}
 }
 

@@ -332,25 +332,26 @@ type RuleMatch struct {
 }
 
 type Interface struct {
-	Select      string            `yaml:"select,omitempty"      json:"select,omitempty" validate:"optional"`
-	Type        string            `yaml:"type,omitempty"        json:"type,omitempty" validate:"optional"`
-	VRF         string            `yaml:"vrf,omitempty"         json:"vrf,omitempty" validate:"optional"`
-	Addresses   []string          `yaml:"addresses,omitempty"   json:"addresses,omitempty" validate:"optional"`
-	DHCPOptions []string          `yaml:"dhcp_options,omitempty" json:"dhcp_options,omitempty" validate:"optional"`
-	MTU         int               `yaml:"mtu,omitempty"         json:"mtu,omitempty" validate:"optional"`
-	VLAN        *VLAN             `yaml:"vlan,omitempty"       json:"vlan,omitempty" validate:"optional"`
-	Bridge      *Bridge           `yaml:"bridge,omitempty"      json:"bridge,omitempty" validate:"optional"`
-	Bond        *Bond             `yaml:"bond,omitempty"        json:"bond,omitempty" validate:"optional"`
-	VXLAN       *VXLAN            `yaml:"vxlan,omitempty"        json:"vxlan,omitempty" validate:"optional"`
-	VNet        *VNet             `yaml:"vnet,omitempty" json:"vnet,omitempty" validate:"optional"`
-	Mode        string            `yaml:"mode,omitempty" json:"mode,omitempty" validate:"optional"`
-	Local       string            `yaml:"local,omitempty" json:"local,omitempty" validate:"optional"`
-	Remote      string            `yaml:"remote,omitempty" json:"remote,omitempty" validate:"optional"`
-	TTL         int               `yaml:"ttl,omitempty" json:"ttl,omitempty" validate:"optional"`
-	Friend      string            `yaml:"friend,omitempty" json:"friend,omitempty" validate:"optional"`
-	Offload     map[string]bool   `yaml:"offload,omitempty" json:"offload,omitempty" validate:"optional"`
-	RxFlowHash  map[string]string `yaml:"rx_flow_hash,omitempty" json:"rx_flow_hash,omitempty" validate:"optional"`
-	Device      string            `yaml:"-"                     json:"-"`
+	Select         string            `yaml:"select,omitempty"      json:"select,omitempty" validate:"optional"`
+	Type           string            `yaml:"type,omitempty"        json:"type,omitempty" validate:"optional"`
+	VRF            string            `yaml:"vrf,omitempty"         json:"vrf,omitempty" validate:"optional"`
+	Addresses      []string          `yaml:"addresses,omitempty"   json:"addresses,omitempty" validate:"optional"`
+	ProxyNeighbors []string          `yaml:"proxy_neighbors,omitempty" json:"proxy_neighbors,omitempty" validate:"optional"`
+	DHCPOptions    []string          `yaml:"dhcp_options,omitempty" json:"dhcp_options,omitempty" validate:"optional"`
+	MTU            int               `yaml:"mtu,omitempty"         json:"mtu,omitempty" validate:"optional"`
+	VLAN           *VLAN             `yaml:"vlan,omitempty"       json:"vlan,omitempty" validate:"optional"`
+	Bridge         *Bridge           `yaml:"bridge,omitempty"      json:"bridge,omitempty" validate:"optional"`
+	Bond           *Bond             `yaml:"bond,omitempty"        json:"bond,omitempty" validate:"optional"`
+	VXLAN          *VXLAN            `yaml:"vxlan,omitempty"        json:"vxlan,omitempty" validate:"optional"`
+	VNet           *VNet             `yaml:"vnet,omitempty" json:"vnet,omitempty" validate:"optional"`
+	Mode           string            `yaml:"mode,omitempty" json:"mode,omitempty" validate:"optional"`
+	Local          string            `yaml:"local,omitempty" json:"local,omitempty" validate:"optional"`
+	Remote         string            `yaml:"remote,omitempty" json:"remote,omitempty" validate:"optional"`
+	TTL            int               `yaml:"ttl,omitempty" json:"ttl,omitempty" validate:"optional"`
+	Friend         string            `yaml:"friend,omitempty" json:"friend,omitempty" validate:"optional"`
+	Offload        map[string]bool   `yaml:"offload,omitempty" json:"offload,omitempty" validate:"optional"`
+	RxFlowHash     map[string]string `yaml:"rx_flow_hash,omitempty" json:"rx_flow_hash,omitempty" validate:"optional"`
+	Device         string            `yaml:"-"                     json:"-"`
 }
 
 type VRRPInstance struct {
