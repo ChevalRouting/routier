@@ -272,15 +272,49 @@ func (r *reload) reconcileNetwork() error {
 	return reconcileNetworkState(r.cfg, r.dryRun)
 }
 
+var firewallRuleset = "/etc/nftables.d/routier.nft"
+
+const firewallOutputName = "nftables/routier.nft"
+
+func firewallActions() []Action {
+	return []Action{
+		{Desc: "validate nftables", Args: []string{"nft", "-c", "-f", firewallRuleset}},
+		{Desc: "load nftables", Args: []string{"nft", "-f", firewallRuleset}},
+	}
+}
+
 func (r *reload) firewallActions() []Action {
 	if !r.rc.Nftables {
 		return nil
 	}
 
-	return []Action{
-		{Desc: "validate nftables", Args: []string{"nft", "-c", "-f", "/etc/nftables.d/routier.nft"}},
-		{Desc: "load nftables", Args: []string{"nft", "-f", "/etc/nftables.d/routier.nft"}},
+	return firewallActions()
+}
+
+func WithFirewall(names []string) []string {
+	if _, err := os.Stat(firewallRuleset); err != nil {
+		return names
 	}
+
+	for _, name := range names {
+		if name == firewallOutputName {
+			return names
+		}
+	}
+
+	return append(append([]string{}, names...), firewallOutputName)
+}
+
+func RestoreFirewall() error {
+	if _, err := os.Stat(firewallRuleset); err != nil {
+		return nil
+	}
+
+	if err := Reload(firewallActions(), false, nil); err != nil {
+		return err
+	}
+
+	return clearBootFirewall()
 }
 
 func (r *reload) validateAndRestartFRR(reason string) error {

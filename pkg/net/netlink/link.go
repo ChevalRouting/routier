@@ -3,6 +3,7 @@
 package netlink
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -103,6 +104,24 @@ func buildDesiredLinks(cfg *config.Config) map[string]linkSpec {
 func LinkExists(name string) bool {
 	_, err := vnl.LinkByName(name)
 	return err == nil
+}
+
+func DeleteWireguardLink(name string) error {
+	link, err := vnl.LinkByName(name)
+	if err != nil {
+		var notFound vnl.LinkNotFoundError
+		if errors.As(err, &notFound) {
+			return nil
+		}
+
+		return err
+	}
+
+	if linkKindOf(link) != kindWireguard {
+		return fmt.Errorf("%s is not a wireguard link", name)
+	}
+
+	return linkDel(link)
 }
 
 func ManagedWireguardLinks() []string {

@@ -6,6 +6,7 @@ import (
 
 	"github.com/ChevalRouting/routier/pkg/config"
 	"github.com/ChevalRouting/routier/pkg/net/netlink"
+	"github.com/rs/zerolog/log"
 )
 
 type vpnPlan struct {
@@ -14,6 +15,12 @@ type vpnPlan struct {
 }
 
 var reconcileVPNTunnels = netlink.ReconcileTunnels
+
+var wireguardLinkExists = netlink.LinkExists
+
+var managedWireguardLinks = netlink.ManagedWireguardLinks
+
+var deleteWireguardLink = netlink.DeleteWireguardLink
 
 func planVPN(names []string, cfg *config.Config) vpnPlan {
 	plan := vpnPlan{}
@@ -26,14 +33,20 @@ func planVPN(names []string, cfg *config.Config) vpnPlan {
 	}
 
 	if cfg != nil {
+		for name := range queued {
+			if cfg.VPN.Wireguard[name] == nil {
+				delete(queued, name)
+			}
+		}
+
 		for name := range cfg.VPN.Wireguard {
-			if !netlink.LinkExists(name) {
+			if !wireguardLinkExists(name) {
 				queued[name] = true
 			}
 		}
 
 		seen := map[string]bool{}
-		for _, name := range append(netlink.ManagedWireguardLinks(), managedWireguardConfs()...) {
+		for _, name := range append(managedWireguardLinks(), managedWireguardConfs()...) {
 			if cfg.VPN.Wireguard[name] != nil || seen[name] {
 				continue
 			}
@@ -60,7 +73,13 @@ func applyVPN(cfg *config.Config, plan vpnPlan, dryRun bool, warnings *[]string)
 	}
 
 	var actions []Action
+	var orphans []string
 	for _, name := range plan.removed {
+		if !wireguardConfExists(name) {
+			orphans = append(orphans, name)
+			continue
+		}
+
 		actions = append(actions, Action{
 			Desc:       "wireguard down " + name + " (removed)",
 			Args:       []string{"wg-quick", "down", name},
@@ -75,6 +94,7 @@ func applyVPN(cfg *config.Config, plan vpnPlan, dryRun bool, warnings *[]string)
 		)
 	}
 
+	deleteOrphanWireguard(orphans, dryRun, warnings)
 	if err := Reload(actions, dryRun, warnings); err != nil {
 		return err
 	}
@@ -86,4 +106,21 @@ func applyVPN(cfg *config.Config, plan vpnPlan, dryRun bool, warnings *[]string)
 	}
 
 	return nil
+}
+
+func deleteOrphanWireguard(names []string, dryRun bool, warnings *[]string) {
+	for _, name := range names {
+		if dryRun {
+			log.Info().Str("interface", name).Msg("would delete wireguard link without config")
+			continue
+		}
+
+		log.Info().Str("interface", name).Msg("delete wireguard link without config")
+		if err := deleteWireguardLink(name); err != nil {
+			log.Warn().Err(err).Str("interface", name).Msg("delete wireguard link without config")
+			if warnings != nil {
+				*warnings = append(*warnings, "delete wireguard "+name+" failed: "+err.Error())
+			}
+		}
+	}
 }

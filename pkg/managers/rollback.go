@@ -3,6 +3,7 @@ package managers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"time"
@@ -53,9 +54,14 @@ func RollbackSource(id, source string) (resolvedID string, err error) {
 	}
 
 	rolledBackSwitches := render.ReadSwitchArtifacts()
+	rolledBackWireguard := svc.ReadManagedWireguardConfs()
 	names, restoreErr := apply.Rollback(id)
 	if restoreErr != nil && len(names) == 0 {
 		return "", restoreErr
+	}
+
+	if werr := svc.TearDownReplacedWireguard(rolledBackWireguard); werr != nil {
+		log.Error().Err(werr).Msg("rollback: wireguard interfaces of the rolled back config could not all be torn down")
 	}
 
 	var restoredCfg *config.Config
@@ -64,11 +70,11 @@ func RollbackSource(id, source string) (resolvedID string, err error) {
 	} else if c, lerr := loadRollbackConfig("/etc/routier/config.yml"); lerr == nil {
 		restoredCfg = c
 	} else {
-		return id, fmt.Errorf("rollback: could not load restored config for netlink reconcile: %w", lerr)
+		return id, errors.Join(fmt.Errorf("rollback: could not load restored config for netlink reconcile: %w", lerr), svc.RestoreFirewall())
 	}
 
-	if err = svc.ReloadFromOutputs(names, restoredCfg, false); err != nil {
-		return id, err
+	if err = svc.ReloadFromOutputs(svc.WithFirewall(names), restoredCfg, false); err != nil {
+		return id, errors.Join(err, svc.RestoreFirewall())
 	}
 
 	if serr := restoreSwitches(ctx, names, restoredCfg, rolledBackSwitches, id); serr != nil {

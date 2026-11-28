@@ -71,6 +71,14 @@ reconciled against the **previous** config. That previous config is read from
 the restored `/var/lib/routier/last-applied.yml`, not from the current
 `config.yml`, which may already hold the new (broken) config.
 
+A rollback tears down the WireGuard interfaces of the rolled back config
+before anything else, with `wg-quick down` on a temporary copy of the config
+that brought them up (the restored file may no longer exist), and deletes the
+link if it survives. It always reloads the restored nftables ruleset, even when
+the file on disk did not change, and loads it again on its own if the reload of
+the services fails part way. Proxy neighbors and the `proxy_ndp` keys routier
+sets follow the restored config through the netlink reconcile.
+
 ## Watchdog
 
 An apply from the web UI or API arms a pending state with a timeout. The
