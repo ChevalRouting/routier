@@ -202,6 +202,11 @@ func authenticate(next http.Handler, w http.ResponseWriter, r *http.Request) {
 			}
 
 			ctx := appctx.WithUnixUser(appctx.WithUsername(r.Context(), "apikey_"+key.ID), key.CreatedBy)
+			if key.ReadOnly {
+				serveReadOnly(next, w, r.WithContext(appctx.WithReadOnly(ctx)))
+				return
+			}
+
 			next.ServeHTTP(w, r.WithContext(ctx))
 			return
 		}

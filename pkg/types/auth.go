@@ -23,7 +23,8 @@ type PasswordHashResponse struct {
 }
 
 type CreateAPIKeyRequest struct {
-	Name string `json:"name" validate:"required,min=1,max=128"`
+	Name     string `json:"name" validate:"required,min=1,max=128"`
+	ReadOnly bool   `json:"read_only,omitempty" validate:"optional"`
 }
 
 type APIKey struct {
@@ -33,6 +34,7 @@ type APIKey struct {
 	CreatedAt int64  `json:"created_at"`
 	CreatedBy string `json:"created_by"`
 	RevokedAt *int64 `json:"revoked_at,omitempty"`
+	ReadOnly  bool   `json:"read_only"`
 }
 
 type CreateAPIKeyResponse struct {

@@ -74,7 +74,7 @@ func (j Join) Run(ctx context.Context, db *webdb.DB, self *identity.Identity) (R
 	}
 
 	hostname, _ := os.Hostname()
-	key, token, err := webdb.NewAPIKey(ctx, db, KeyName+" "+time.Now().UTC().Format("2006-01-02 15:04:05.000"), "cibi join")
+	key, token, err := webdb.NewAPIKey(ctx, db, KeyName+" "+time.Now().UTC().Format("2006-01-02 15:04:05.000"), "cibi join", false)
 	if err != nil {
 		return Result{}, fmt.Errorf("create the API key for cibi: %w", err)
 	}

@@ -10,8 +10,8 @@ import (
 )
 
 const createAPIKey = `-- name: CreateAPIKey :exec
-INSERT INTO api_keys (id, name, token_hash, prefix, created_at, created_by)
-VALUES (?, ?, ?, ?, ?, ?)
+INSERT INTO api_keys (id, name, token_hash, prefix, created_at, created_by, read_only)
+VALUES (?, ?, ?, ?, ?, ?, ?)
 `
 
 type CreateAPIKeyParams struct {
@@ -21,6 +21,7 @@ type CreateAPIKeyParams struct {
 	Prefix    string `json:"prefix"`
 	CreatedAt int64  `json:"created_at"`
 	CreatedBy string `json:"created_by"`
+	ReadOnly  bool   `json:"read_only"`
 }
 
 func (q *Queries) CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) error {
@@ -31,12 +32,13 @@ func (q *Queries) CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) erro
 		arg.Prefix,
 		arg.CreatedAt,
 		arg.CreatedBy,
+		arg.ReadOnly,
 	)
 	return err
 }
 
 const getActiveAPIKeyByHash = `-- name: GetActiveAPIKeyByHash :one
-SELECT id, name, prefix, created_at, created_by, revoked_at
+SELECT id, name, prefix, created_at, created_by, revoked_at, read_only
 FROM api_keys
 WHERE token_hash = ? AND revoked_at IS NULL
 `
@@ -48,6 +50,7 @@ type GetActiveAPIKeyByHashRow struct {
 	CreatedAt int64  `json:"created_at"`
 	CreatedBy string `json:"created_by"`
 	RevokedAt *int64 `json:"revoked_at"`
+	ReadOnly  bool   `json:"read_only"`
 }
 
 func (q *Queries) GetActiveAPIKeyByHash(ctx context.Context, tokenHash []byte) (GetActiveAPIKeyByHashRow, error) {
@@ -60,12 +63,13 @@ func (q *Queries) GetActiveAPIKeyByHash(ctx context.Context, tokenHash []byte) (
 		&i.CreatedAt,
 		&i.CreatedBy,
 		&i.RevokedAt,
+		&i.ReadOnly,
 	)
 	return i, err
 }
 
 const listAPIKeys = `-- name: ListAPIKeys :many
-SELECT id, name, prefix, created_at, created_by, revoked_at
+SELECT id, name, prefix, created_at, created_by, revoked_at, read_only
 FROM api_keys
 ORDER BY created_at DESC, name
 `
@@ -77,6 +81,7 @@ type ListAPIKeysRow struct {
 	CreatedAt int64  `json:"created_at"`
 	CreatedBy string `json:"created_by"`
 	RevokedAt *int64 `json:"revoked_at"`
+	ReadOnly  bool   `json:"read_only"`
 }
 
 func (q *Queries) ListAPIKeys(ctx context.Context) ([]ListAPIKeysRow, error) {
@@ -95,6 +100,7 @@ func (q *Queries) ListAPIKeys(ctx context.Context) ([]ListAPIKeysRow, error) {
 			&i.CreatedAt,
 			&i.CreatedBy,
 			&i.RevokedAt,
+			&i.ReadOnly,
 		); err != nil {
 			return nil, err
 		}

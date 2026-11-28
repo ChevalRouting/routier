@@ -51,6 +51,12 @@ export interface TypesAPIKey {
     prefix: string;
     /**
      *
+     * @type {boolean}
+     * @memberof TypesAPIKey
+     */
+    read_only: boolean;
+    /**
+     *
      * @type {number}
      * @memberof TypesAPIKey
      */
@@ -66,6 +72,7 @@ export function instanceOfTypesAPIKey(value: object): value is TypesAPIKey {
     if (!('id' in value) || value['id'] === undefined) return false;
     if (!('name' in value) || value['name'] === undefined) return false;
     if (!('prefix' in value) || value['prefix'] === undefined) return false;
+    if (!('read_only' in value) || value['read_only'] === undefined) return false;
     if (!('revoked_at' in value) || value['revoked_at'] === undefined) return false;
     return true;
 }
@@ -85,6 +92,7 @@ export function TypesAPIKeyFromJSONTyped(json: any, ignoreDiscriminator: boolean
         'id': json['id'],
         'name': json['name'],
         'prefix': json['prefix'],
+        'read_only': json['read_only'],
         'revoked_at': json['revoked_at'],
     };
 }
@@ -105,6 +113,7 @@ export function TypesAPIKeyToJSONTyped(value?: TypesAPIKey | null, ignoreDiscrim
         'id': value['id'],
         'name': value['name'],
         'prefix': value['prefix'],
+        'read_only': value['read_only'],
         'revoked_at': value['revoked_at'],
     };
 }

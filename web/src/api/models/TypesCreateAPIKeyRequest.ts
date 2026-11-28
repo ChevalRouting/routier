@@ -25,6 +25,12 @@ export interface TypesCreateAPIKeyRequest {
      * @memberof TypesCreateAPIKeyRequest
      */
     name: string;
+    /**
+     *
+     * @type {boolean}
+     * @memberof TypesCreateAPIKeyRequest
+     */
+    read_only?: boolean;
 }
 
 /**
@@ -46,6 +52,7 @@ export function TypesCreateAPIKeyRequestFromJSONTyped(json: any, ignoreDiscrimin
     return {
 
         'name': json['name'],
+        'read_only': json['read_only'] == null ? undefined : json['read_only'],
     };
 }
 
@@ -61,6 +68,7 @@ export function TypesCreateAPIKeyRequestToJSONTyped(value?: TypesCreateAPIKeyReq
     return {
 
         'name': value['name'],
+        'read_only': value['read_only'],
     };
 }
 

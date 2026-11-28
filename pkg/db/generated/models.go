@@ -22,6 +22,7 @@ type ApiKey struct {
 	CreatedAt int64  `json:"created_at"`
 	CreatedBy string `json:"created_by"`
 	RevokedAt *int64 `json:"revoked_at"`
+	ReadOnly  bool   `json:"read_only"`
 }
 
 type BgpPeerStat struct {

@@ -31,9 +31,10 @@ func ListAPIKeys(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Create an application API key
+// @Description A key with read_only set may only use GET, HEAD and OPTIONS, is refused on reads that expose secrets or have side effects, and reads configuration with secrets redacted.
 // @Tags auth
 // @Produce json
-// @Param body body types.CreateAPIKeyRequest true "API key name"
+// @Param body body types.CreateAPIKeyRequest true "API key name and scope"
 // @Success 200 {object} types.Response[types.CreateAPIKeyResponse]
 // @Security BearerAuth
 // @Router /api/auth/api-keys [post]
@@ -51,7 +52,7 @@ func CreateAPIKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	key, token, err := webdb.NewAPIKey(requests.DurableContext(r), app.DB, request.Name, appctx.UsernameFromContext(r.Context()))
+	key, token, err := webdb.NewAPIKey(requests.DurableContext(r), app.DB, request.Name, appctx.UsernameFromContext(r.Context()), request.ReadOnly)
 	if err != nil {
 		types.Error(log.Logger, w, types.Wrap(http.StatusInternalServerError, err, "create API key"))
 		return

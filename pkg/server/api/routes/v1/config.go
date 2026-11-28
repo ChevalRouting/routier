@@ -49,6 +49,13 @@ func handleV1GetConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if appctx.ReadOnlyFromContext(r.Context()) {
+		if cfg, err = config.ReaderRedacted(cfg); err != nil {
+			types.Error(log.Logger, w, types.Wrap(http.StatusInternalServerError, err, "failed to redact config"))
+			return
+		}
+	}
+
 	doc, err := v1ConfigResponse(cfg)
 	if err != nil {
 		types.Error(log.Logger, w, types.Wrap(http.StatusInternalServerError, err, "failed to encode config"))

@@ -1546,6 +1546,7 @@ type TypesAPIKey struct {
 	Id        string `json:"id"`
 	Name      string `json:"name"`
 	Prefix    string `json:"prefix"`
+	ReadOnly  bool   `json:"read_only"`
 	RevokedAt int    `json:"revoked_at"`
 }
 
@@ -1700,7 +1701,8 @@ type TypesConntrackdStatus struct {
 
 // TypesCreateAPIKeyRequest defines model for types.CreateAPIKeyRequest.
 type TypesCreateAPIKeyRequest struct {
-	Name string `json:"name"`
+	Name     string `json:"name"`
+	ReadOnly *bool  `json:"read_only,omitempty"`
 }
 
 // TypesCreateAPIKeyResponse defines model for types.CreateAPIKeyResponse.

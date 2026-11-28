@@ -14,6 +14,7 @@ const (
 	appKey      ctxKey = "app"
 	usernameKey ctxKey = "username"
 	unixUserKey ctxKey = "unix_user"
+	readOnlyKey ctxKey = "read_only"
 )
 
 func FromContext(ctx context.Context) *App {
@@ -37,6 +38,15 @@ func UnixUserFromContext(ctx context.Context) string {
 
 func WithUnixUser(ctx context.Context, username string) context.Context {
 	return context.WithValue(ctx, unixUserKey, username)
+}
+
+func ReadOnlyFromContext(ctx context.Context) bool {
+	v, _ := ctx.Value(readOnlyKey).(bool)
+	return v
+}
+
+func WithReadOnly(ctx context.Context) context.Context {
+	return context.WithValue(ctx, readOnlyKey, true)
 }
 
 func FriendUsername(ctx context.Context) (string, bool) {

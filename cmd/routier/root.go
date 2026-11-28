@@ -38,6 +38,7 @@ func newRootCommand() *cobra.Command {
 		newGrubConfigCommand(),
 		newBootHookCommand(),
 		newOnboardingCommand(),
+		newAPIKeysCommand(),
 		newUpdateCommand(),
 		newUpgradeCommand(),
 		newTakeoverCommand(),

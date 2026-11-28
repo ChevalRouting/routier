@@ -139,6 +139,7 @@ export class AuthApi extends runtime.BaseAPI {
     }
 
     /**
+     * A key with read_only set may only use GET, HEAD and OPTIONS, is refused on reads that expose secrets or have side effects, and reads configuration with secrets redacted.
      * Create an application API key
      */
     async apiAuthApiKeysPostRaw(requestParameters: ApiAuthApiKeysPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TypesResponseTypesCreateAPIKeyResponse>> {
@@ -171,6 +172,7 @@ export class AuthApi extends runtime.BaseAPI {
     }
 
     /**
+     * A key with read_only set may only use GET, HEAD and OPTIONS, is refused on reads that expose secrets or have side effects, and reads configuration with secrets redacted.
      * Create an application API key
      */
     async apiAuthApiKeysPost(requestParameters: ApiAuthApiKeysPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TypesResponseTypesCreateAPIKeyResponse> {

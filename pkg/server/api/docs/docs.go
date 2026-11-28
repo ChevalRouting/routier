@@ -4479,6 +4479,9 @@ const docTemplate = `{
                     "prefix": {
                         "type": "string"
                     },
+                    "read_only": {
+                        "type": "boolean"
+                    },
                     "revoked_at": {
                         "type": "integer"
                     }
@@ -4489,6 +4492,7 @@ const docTemplate = `{
                     "id",
                     "name",
                     "prefix",
+                    "read_only",
                     "revoked_at"
                 ],
                 "type": "object"
@@ -4928,6 +4932,9 @@ const docTemplate = `{
                         "maxLength": 128,
                         "minLength": 1,
                         "type": "string"
+                    },
+                    "read_only": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -9548,17 +9555,18 @@ const docTemplate = `{
                 ]
             },
             "post": {
+                "description": "A key with read_only set may only use GET, HEAD and OPTIONS, is refused on reads that expose secrets or have side effects, and reads configuration with secrets redacted.",
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/types.CreateAPIKeyRequest",
                                 "summary": "body",
-                                "description": "API key name"
+                                "description": "API key name and scope"
                             }
                         }
                     },
-                    "description": "API key name",
+                    "description": "API key name and scope",
                     "required": true
                 },
                 "responses": {

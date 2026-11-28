@@ -90,7 +90,29 @@ func InitDB(ctx context.Context, path string) (*DB, error) {
 		return nil, fmt.Errorf("migrate db: %w", err)
 	}
 
+	if err := ensureAPIKeyReadOnly(ctx, db.DB); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("migrate db: %w", err)
+	}
+
 	return db, nil
+}
+
+func ensureAPIKeyReadOnly(ctx context.Context, db *sql.DB) error {
+	var count int
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pragma_table_info('api_keys') WHERE name = 'read_only'`).Scan(&count); err != nil {
+		return fmt.Errorf("inspect api_keys: %w", err)
+	}
+
+	if count > 0 {
+		return nil
+	}
+
+	if _, err := db.ExecContext(ctx, `ALTER TABLE api_keys ADD COLUMN read_only BOOLEAN NOT NULL DEFAULT 0`); err != nil {
+		return fmt.Errorf("add api_keys.read_only: %w", err)
+	}
+
+	return nil
 }
 
 func ensureAutoVacuum(ctx context.Context, db *sql.DB) {

@@ -31,6 +31,11 @@ secret, for example with `chmod 600 routier-mcp.yml`. Tokens are never accepted
 as tool arguments or returned to the MCP client. `token_env` may be used instead
 of `token` when external secret injection is preferred; do not set both.
 
+A read-only API key (see [api.md](api.md#api-keys)) limits an instance to
+observation: discovery, `config_get` (with secrets redacted), `apply_pending`
+and the monitoring tools work, while sessions, apply lifecycle operations and
+the WireGuard utilities answer `403`.
+
 Run the stdio server with:
 
 ```bash
