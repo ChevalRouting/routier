@@ -105,6 +105,12 @@ export interface ConfigWireguard {
      * @memberof ConfigWireguard
      */
     table?: string;
+    /**
+     *
+     * @type {string}
+     * @memberof ConfigWireguard
+     */
+    vrf?: string;
 }
 
 /**
@@ -137,6 +143,7 @@ export function ConfigWireguardFromJSONTyped(json: any, ignoreDiscriminator: boo
         'private_key': json['private_key'] == null ? undefined : json['private_key'],
         'private_key_file': json['private_key_file'] == null ? undefined : json['private_key_file'],
         'table': json['table'] == null ? undefined : json['table'],
+        'vrf': json['vrf'] == null ? undefined : json['vrf'],
     };
 }
 
@@ -164,6 +171,7 @@ export function ConfigWireguardToJSONTyped(value?: ConfigWireguard | null, ignor
         'private_key': value['private_key'],
         'private_key_file': value['private_key_file'],
         'table': value['table'],
+        'vrf': value['vrf'],
     };
 }
 

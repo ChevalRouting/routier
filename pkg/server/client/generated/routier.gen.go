@@ -1185,6 +1185,7 @@ type ConfigWireguard struct {
 	PrivateKey     *string         `json:"private_key,omitempty"`
 	PrivateKeyFile *string         `json:"private_key_file,omitempty"`
 	Table          *string         `json:"table,omitempty"`
+	Vrf            *string         `json:"vrf,omitempty"`
 }
 
 // DhcpLeaseView defines model for dhcp.leaseView.

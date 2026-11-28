@@ -25,6 +25,7 @@ export interface WgIface {
   private_key: string
   private_key_file: string
   table: string
+  vrf?: string
   addresses: string[]
   mtu: number
   pre_up: string[]

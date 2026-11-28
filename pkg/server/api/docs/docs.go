@@ -3379,6 +3379,9 @@ const docTemplate = `{
                     },
                     "table": {
                         "type": "string"
+                    },
+                    "vrf": {
+                        "type": "string"
                     }
                 },
                 "type": "object"

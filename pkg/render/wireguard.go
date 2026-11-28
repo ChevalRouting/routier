@@ -30,6 +30,12 @@ MTU = {{ .WG.MTU }}
 {{- range .WG.PreUp }}
 PreUp = {{ . }}
 {{- end }}
+{{- if .WG.VRF }}
+PostUp = ip link set dev %i master {{ .WG.VRF }}
+{{- range .WG.Addresses }}
+PostUp = ip address replace {{ . }} dev %i
+{{- end }}
+{{- end }}
 {{- if .WG.PrivateKeyFile }}
 PostUp = wg set %i private-key {{ .WG.PrivateKeyFile }}
 {{- end }}

@@ -12,13 +12,14 @@ interface WorkingPeer { uid: string; p: WgPeer }
 export interface WgFormProps {
   name: string
   iface: WgIface
+  vrfNames: string[]
   onChange: (updated: WgIface) => void
   onNameChange?: (n: string) => void
   onAdd?: () => void
   onDone: () => void
 }
 
-export function WgForm({ name, iface, onChange, onNameChange, onAdd, onDone }: WgFormProps) {
+export function WgForm({ name, iface, vrfNames, onChange, onNameChange, onAdd, onDone }: WgFormProps) {
   const [peerItems, setPeerItems] = useState<WorkingPeer[]>(() => (iface.peers ?? []).map((p) => ({ uid: crypto.randomUUID(), p })))
   const [keyMode, setKeyMode] = useState<'inline' | 'file'>(iface.private_key_file ? 'file' : 'inline')
   const [tableMode, setTableMode] = useState<'off' | 'auto' | 'custom'>(
@@ -65,6 +66,11 @@ export function WgForm({ name, iface, onChange, onNameChange, onAdd, onDone }: W
     else onChange({ ...iface, table: '' })
   }
 
+  const switchVrf = (vrf: string | undefined) => {
+    if (vrf) setTableMode('off')
+    onChange({ ...iface, vrf, table: vrf ? 'off' : iface.table })
+  }
+
   const commitPeers = (next: WorkingPeer[]) => {
     setPeerItems(next)
     onChange({ ...iface, peers: next.map((x) => x.p) })
@@ -101,6 +107,19 @@ export function WgForm({ name, iface, onChange, onNameChange, onAdd, onDone }: W
             onChange={(e) => set('table', e.target.value ? String(Number(e.target.value)) : '')}
             placeholder="Table #" className="font-mono" />
         )}
+        <ComboRow title="VRF" subtitle="Requires the routing table off; route peers with VRF static routes">
+          <Select value={iface.vrf || '__none__'} onValueChange={(v) => switchVrf(v === '__none__' ? undefined : v)}>
+            <SelectTrigger className="h-9 w-full font-mono">
+              <SelectValue placeholder="- none -" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none__">- none -</SelectItem>
+              {vrfNames.map((n) => (
+                <SelectItem key={n} value={n}>{n}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </ComboRow>
         <SwitchRow title="Allow Inbound"
           subtitle="Open this interface's listen port in the firewall (routier input chain)"
           checked={iface.allow_inbound ?? false}

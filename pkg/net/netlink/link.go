@@ -94,7 +94,7 @@ func buildDesiredLinks(cfg *config.Config) map[string]linkSpec {
 	addVNetLinks(cfg, out)
 
 	for name, wg := range cfg.VPN.Wireguard {
-		out[name] = linkSpec{kind: kindWireguard, device: name, mtu: wg.MTU}
+		out[name] = linkSpec{kind: kindWireguard, device: name, mtu: wg.MTU, vrf: wg.VRF}
 	}
 
 	return out

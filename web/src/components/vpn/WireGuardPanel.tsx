@@ -13,10 +13,14 @@ import { toast } from 'sonner'
 
 type WireGuardPanelShape = { onActionChange?: (a: React.ReactNode) => void }
 
+type VrfShape = { table: number }
+
 const NEW_KEY = '__new__'
 
 export function WireGuardPanel({ onActionChange }: WireGuardPanelShape) {
   const { data, isLoading, reload } = useFetch<WgMap>(() => api.apiConfigSectionGet({ section: 'vpn.wireguard' }) as Promise<WgMap>)
+  const { data: vrfsData } = useFetch<Record<string, VrfShape>>(() => api.apiConfigSectionGet({ section: 'vrfs' }) as Promise<Record<string, VrfShape>>)
+  const vrfNames = Object.keys(vrfsData ?? {})
   const [entries, setEntries] = useState<WgMap | null>(null)
   const [newName, setNewName] = useState('')
   const [openSheet, setOpenSheet] = useState<string | null>(null)
@@ -109,6 +113,7 @@ export function WireGuardPanel({ onActionChange }: WireGuardPanelShape) {
             key={openSheet}
             name={openSheet === NEW_KEY ? newName : openSheet}
             iface={openSheet === NEW_KEY ? formDraft! : current[openSheet]}
+            vrfNames={vrfNames}
             onChange={openSheet === NEW_KEY ? setFormDraft : (u) => update(openSheet, u)}
             onNameChange={openSheet === NEW_KEY ? setNewName : undefined}
             onAdd={openSheet === NEW_KEY ? handleCommitNew : undefined}

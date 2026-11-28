@@ -1470,6 +1470,10 @@ func nftDefines(data *TemplateData, cfg *config.Config) string {
 		sanitized := sanitizeNftName(name)
 		_, _ = fmt.Fprintf(&b, "define %s_interfaces = \"%s\"\n", sanitized, name)
 		wgDevs = append(wgDevs, "\""+name+"\"")
+		if wg.VRF != "" {
+			vrfMembers[wg.VRF] = append(vrfMembers[wg.VRF], "\""+name+"\"")
+		}
+
 		writeAddrDefines(sanitized, wg.Addresses)
 	}
 

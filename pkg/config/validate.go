@@ -1579,6 +1579,7 @@ func validateWireguard(cfg *Config, add addfunc) {
 			}
 		}
 
+		validateWireguardVRF(cfg, name, wg, add)
 		if wg.MTU != 0 && !isValidMTU(wg.MTU) {
 			add("vpn.wireguard.%s: mtu must be between 576 and 9000", name)
 		}
@@ -1608,6 +1609,20 @@ func validateWireguard(cfg *Config, add addfunc) {
 				add("vpn.wireguard.%s.peers[%d]: keepalive must be between 0 and 65535", name, i)
 			}
 		}
+	}
+}
+
+func validateWireguardVRF(cfg *Config, name string, wg *Wireguard, add addfunc) {
+	if wg.VRF == "" {
+		return
+	}
+
+	if _, ok := cfg.VRFs[wg.VRF]; !ok {
+		add("vpn.wireguard.%s: vrf %q not declared in vrfs", name, wg.VRF)
+	}
+
+	if wg.Table != "" && wg.Table != "off" {
+		add("vpn.wireguard.%s: table must be off with a vrf, route peers with routing.vrfs.%s.static", name, wg.VRF)
 	}
 }
 

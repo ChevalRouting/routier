@@ -2278,6 +2278,8 @@ components:
           type: string
         table:
           type: string
+        vrf:
+          type: string
       type: object
     dhcp.leaseView:
       properties:

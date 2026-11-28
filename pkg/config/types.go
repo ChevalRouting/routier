@@ -806,6 +806,7 @@ type Wireguard struct {
 	PrivateKey     string   `yaml:"private_key,omitempty"      json:"private_key,omitempty" validate:"optional"`
 	PrivateKeyFile string   `yaml:"private_key_file,omitempty" json:"private_key_file,omitempty" validate:"optional"`
 	Table          string   `yaml:"table,omitempty"            json:"table,omitempty" validate:"optional"`
+	VRF            string   `yaml:"vrf,omitempty"              json:"vrf,omitempty" validate:"optional"`
 	Addresses      []string `yaml:"addresses,omitempty"        json:"addresses,omitempty" validate:"optional"`
 	MTU            int      `yaml:"mtu,omitempty"              json:"mtu,omitempty" validate:"optional"`
 	PreUp          []string `yaml:"pre_up,omitempty"           json:"pre_up,omitempty" validate:"optional"`
