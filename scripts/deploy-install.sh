@@ -22,7 +22,12 @@ fi
 
 install -d -m 755 /etc/apk/keys
 install -m 644 routier.rsa.pub /etc/apk/keys/routier.rsa.pub
-apk add --upgrade ./routier.apk ./routier-openrc.apk
+running=$(uname -r)
+if apk info -e routier-nat64 >/dev/null 2>&1; then
+	apk del routier-nat64
+fi
+apk update -q
+apk add --upgrade ./routier.apk ./routier-openrc.apk ./routier-kernel.apk
 for package in routier routier-openrc; do
 	if ! apk info -e "$package=$version" >/dev/null 2>&1; then
 		printf 'Expected %s-%s after installation.\n' "$package" "$version" >&2
@@ -30,3 +35,7 @@ for package in routier routier-openrc; do
 	fi
 done
 routier version
+installed=$(cat /usr/share/routier/kernel-"${running##*-}" 2>/dev/null || true)
+if [ -n "$installed" ] && [ "$installed" != "$running" ]; then
+	printf 'Routier pins kernel %s; reboot to replace the running %s.\n' "$installed" "$running"
+fi

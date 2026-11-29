@@ -14,24 +14,33 @@ subpackages="$pkgname-openrc"
 source="$pkgname-$pkgver.tar.gz"
 
 _jool_version=4.1.15
-_jool_kernel_release=${JOOL_KERNEL_RELEASE:-}
-_jool_kernel_dev=${JOOL_KERNEL_DEV:-}
-_jool_kernel_package=${JOOL_KERNEL_PACKAGE:-}
+_kernels=$(cat "$startdir/kernels")
+source="$source https://github.com/NICMx/Jool/releases/download/v$_jool_version/jool-$_jool_version.tar.gz"
+for _flavor in $(printf '%s\n' "$_kernels" | awk 'NF == 3 { print $1 }'); do
+	subpackages="$subpackages $pkgname-kernel-$_flavor:_kernel"
+	install="$install $pkgname-kernel-$_flavor.post-install $pkgname-kernel-$_flavor.post-upgrade $pkgname-kernel-$_flavor.post-deinstall"
+done
 
-if [ -n "$_jool_kernel_release" ]; then
-	[ -n "$_jool_kernel_dev" ] && [ -n "$_jool_kernel_package" ] || return 1
-	subpackages="$subpackages $pkgname-nat64"
-	install="$install $pkgname-nat64.post-install $pkgname-nat64.post-upgrade $pkgname-nat64.post-deinstall"
-	makedepends="$makedepends $_jool_kernel_dev"
-	source="$source https://github.com/NICMx/Jool/releases/download/v$_jool_version/jool-$_jool_version.tar.gz"
-fi
+for _flavor in $(printf '%s\n' "$_kernels" | awk '$3 == "build" { print $1 }'); do
+	makedepends="$makedepends linux-$_flavor-dev=$(printf '%s\n' "$_kernels" | awk -v flavor="$_flavor" '$1 == flavor { print $2 }')"
+done
+
+_kernel_version() {
+	printf '%s\n' "$_kernels" | awk -v flavor="$1" '$1 == flavor { print $2 }'
+}
+
+_kernel_jool() {
+	printf '%s\n' "$_kernels" | awk -v flavor="$1" '$1 == flavor { print $3 }'
+}
+
+_kernel_release() {
+	_v=$(_kernel_version "$1")
+	printf '%s-%s-%s\n' "${_v%-r*}" "${_v##*-r}" "$1"
+}
 
 prepare() {
 	default_prepare
-
-	if [ -n "$_jool_kernel_release" ]; then
-		printf '%s  %s\n' 51604bcf6a9f7fbb9080876102d05da01dc91d8c73cd5828fd73d5895643f8cd "$srcdir/jool-$_jool_version.tar.gz" | sha256sum -c -
-	fi
+	printf '%s  %s\n' 51604bcf6a9f7fbb9080876102d05da01dc91d8c73cd5828fd73d5895643f8cd "$srcdir/jool-$_jool_version.tar.gz" | sha256sum -c -
 }
 
 build() {
@@ -45,16 +54,19 @@ build() {
 	CGO_ENABLED=1 go build -tags prod -ldflags="$_ldflags" -o routier ./cmd/routier
 	CGO_ENABLED=1 go build -tags prod -ldflags="$_ldflags" -o routier-ui ./cmd/routier-ui
 
-	if [ -n "$_jool_kernel_release" ]; then
+	for flavor in $(printf '%s\n' "$_kernels" | awk '$3 == "build" { print $1 }'); do
+		release=$(_kernel_release "$flavor")
+		rm -rf "$srcdir/jool-$flavor"
+		cp -a "$srcdir/jool-$_jool_version" "$srcdir/jool-$flavor"
 		for component in common nat64; do
-			(cd "$srcdir/jool-$_jool_version/src/mod/$component" && make KERNEL_DIR="/lib/modules/$_jool_kernel_release/build")
+			(cd "$srcdir/jool-$flavor/src/mod/$component" && make KERNEL_DIR="/lib/modules/$release/build")
 		done
 
 		for module in common/jool_common nat64/jool; do
-			vermagic=$(modinfo -F vermagic "$srcdir/jool-$_jool_version/src/mod/$module.ko")
-			[ "${vermagic%% *}" = "$_jool_kernel_release" ] || return 1
+			vermagic=$(modinfo -F vermagic "$srcdir/jool-$flavor/src/mod/$module.ko")
+			[ "${vermagic%% *}" = "$release" ] || return 1
 		done
-	fi
+	done
 }
 
 check() {
@@ -92,16 +104,25 @@ openrc() {
 	install -Dm755 "$builddir/scripts/routier-cloud.initd" "$subpkgdir/etc/init.d/routier-cloud"
 }
 
-nat64() {
-	pkgdesc="Optional Jool NAT64 capability for Routier"
-	depends="$pkgname=$pkgver-r$pkgrel jool-tools kmod $_jool_kernel_package"
+_kernel() {
+	_flavor=${subpkgname#"$pkgname"-kernel-}
+	_version=$(_kernel_version "$_flavor")
+	_release=$(_kernel_release "$_flavor")
+	pkgdesc="Kernel pinned by Routier $pkgver-r$pkgrel for linux-$_flavor, with the Jool NAT64 modules"
+	depends="$pkgname=$pkgver-r$pkgrel linux-$_flavor=$_version jool-tools kmod"
+	install_if="$pkgname=$pkgver-r$pkgrel linux-$_flavor"
+	replaces="$pkgname-nat64"
 
-	install -Dm755 "$builddir/scripts/routier-depmod" "$subpkgdir/usr/libexec/routier/depmod"
+	install -Dm755 "$builddir/scripts/routier-depmod" "$subpkgdir/usr/libexec/routier/depmod-$_flavor"
 
-	for module in common/jool_common nat64/jool; do
-		install -Dm644 "$srcdir/jool-$_jool_version/src/mod/$module.ko" "$subpkgdir/lib/modules/$_jool_kernel_release/extra/routier/${module##*/}.ko"
-	done
+	if [ "$(_kernel_jool "$_flavor")" = alpine ]; then
+		depends="$depends jool-modules-$_flavor=$_version"
+	else
+		for module in common/jool_common nat64/jool; do
+			install -Dm644 "$srcdir/jool-$_flavor/src/mod/$module.ko" "$subpkgdir/lib/modules/$_release/extra/routier/${module##*/}.ko"
+		done
+	fi
 
 	install -dm755 "$subpkgdir/usr/share/routier"
-	printf '%s\n' "$_jool_kernel_release" > "$subpkgdir/usr/share/routier/jool-kernel"
+	printf '%s\n' "$_release" > "$subpkgdir/usr/share/routier/kernel-$_flavor"
 }

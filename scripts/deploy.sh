@@ -33,7 +33,11 @@ else
 	printf 'Using existing Routier %s-r%s packages for %s\n' "$version" "$release" "$arch"
 fi
 
-for file in "$package" "$openrc" "$root/routier.rsa.pub"; do
+flavor=$(ssh -- "$host" 'uname -r' | sed 's/.*-//')
+kernel="$root/dist/$arch/routier-kernel-$flavor-$version-r$release.apk"
+[ -f "$kernel" ] || { printf 'No routier-kernel-%s package for this release; add the flavor to kernels/<alpine release>.\n' "$flavor" >&2; exit 1; }
+
+for file in "$package" "$openrc" "$kernel" "$root/routier.rsa.pub"; do
 	[ -f "$file" ] || { printf 'Missing deployment artifact: %s\n' "$file" >&2; exit 1; }
 done
 
@@ -59,6 +63,7 @@ trap finish EXIT
 printf 'Uploading Routier %s-r%s for %s to %s\n' "$version" "$release" "$arch" "$host"
 scp -- "$package" "$host:$remote_dir/routier.apk"
 scp -- "$openrc" "$host:$remote_dir/routier-openrc.apk"
+scp -- "$kernel" "$host:$remote_dir/routier-kernel.apk"
 scp -- "$root/routier.rsa.pub" "$root/scripts/deploy-install.sh" "$host:$remote_dir/"
 ssh -t -- "$host" "sh '$remote_dir/deploy-install.sh' '$arch' '$version-r$release'"
 ssh -- "$host" "rm -rf -- '$remote_dir'"

@@ -8,37 +8,35 @@ Enabling NAT64 does not remove DHCPv4 or any existing IPv4 address.
 
 ## Installation
 
-NAT64 is optional. The base `routier` and `routier-openrc` packages do not depend
-on Jool. Install the third package to add the capability:
+Every Routier release pins one kernel per flavor in the repository's
+`kernels/<alpine release>` file (`<flavor> <alpine version> <jool source>`),
+`kernels/3.24` for the default `ALPINE_VERSION`, and builds
+`routier-kernel-<flavor>` for each. That package depends on the exact Routier
+release, the pinned `linux-<flavor>` version and `jool-tools`, and runs `depmod`
+on installation and upgrade. With `alpine` it also depends on Alpine's
+`jool-modules-<flavor>` for that exact kernel; with `build` (flavors Alpine does
+not package Jool for, such as `stable`) it carries Jool modules built against the
+pinned kernel. Its `install_if` pulls it in with Routier on a host
+running that kernel flavor, so a plain `apk upgrade` cannot move the kernel away
+from the version the release was built and tested with; the kernel only changes
+with a Routier release, and a reboot activates it.
+
+`scripts/deploy.sh` installs the package for the host's running flavor and
+replaces the former `routier-nat64` add-on. Installing it does not load Jool or
+change the router configuration; applying an enabled NAT64 entry loads the module.
+The NAT editor detects Jool tools and the module for the running kernel and shows
+an installation hint when either is missing.
+
+To move a release to new kernels, edit `kernels/<alpine release>` and build; the build installs
+every listed kernel's headers and verifies each module's vermagic:
 
 ```sh
-apk add routier-nat64
+task apk ARCH=x86_64 VERSION=0.0.5 RELEASE=521
 ```
 
-`routier-nat64` depends on the matching Routier version, `jool-tools`, `kmod` and
-the kernel package it was built against. It owns the Jool modules and runs
-`depmod` on installation and upgrade. It does not load Jool or change the router
-configuration; applying an enabled NAT64 entry loads the module.
-
-The NAT editor detects Jool tools and the module for the running kernel. Missing
-support shows an installation hint. A kernel upgrade needs matching modules;
-installing an add-on for a different kernel does not make NAT64 available yet.
-
-When upgrading from packages that bundled Jool modules in `routier`, install
-`routier-nat64` in the same package transaction to preserve support after reboot.
-Disable and apply NAT64 before removing the add-on. Removal refreshes module
-dependency metadata but does not unload modules or remove active translators.
-
-Build the optional package alongside Routier with:
-
-```sh
-task apk ARCH=x86_64 VERSION=0.0.0 RELEASE=427 \
-  JOOL_KERNEL_RELEASE=7.0.10-0-stable \
-  JOOL_KERNEL_DEV=linux-stable-dev=7.0.10-r0 \
-  JOOL_KERNEL_PACKAGE=linux-stable=7.0.10-r0
-```
-
-Omit the three kernel settings to build only the base and OpenRC packages.
+`scripts/test-kernel-apk.sh` checks a flavor's package in a disposable Alpine
+container: module vermagic, ownership, the kernel pin and configuration
+preservation.
 
 ## Configuration
 
@@ -158,6 +156,5 @@ real namespace and policy routing plus generated configuration syntax. Its Jool
 commands are stubbed because the module must match the test kernel. It does not
 prove packet translation or CLAT discovery; those remain target-system tests.
 
-For `linux-stable`, build and package Jool against the exact running kernel's
-headers. Do not install an LTS or virtual-kernel module on a stable kernel.
-A kernel update requires a matching rebuilt module.
+The modules only load on the exact pinned kernel. Reboot after installing a
+release that changes the pinned version before enabling NAT64.

@@ -7,9 +7,6 @@ vars:
   LOCAL_ANYK: '{{.LOCAL_ANYK | default "0"}}'
   OFFLINE: '{{.OFFLINE | default "0"}}'
   FLAVOR: '{{.FLAVOR | default "lts"}}'
-  JOOL_KERNEL_RELEASE: '{{.JOOL_KERNEL_RELEASE | default ""}}'
-  JOOL_KERNEL_DEV: '{{.JOOL_KERNEL_DEV | default ""}}'
-  JOOL_KERNEL_PACKAGE: '{{.JOOL_KERNEL_PACKAGE | default ""}}'
   CHANNEL: '{{.CHANNEL | default "nightly"}}'
   PUBLIC_REPO_URL: '{{.PUBLIC_REPO_URL | default "https://routier.chevalrouting.org/repo"}}'
   MCP_GOOS: '{{.MCP_GOOS | default "linux"}}'
@@ -399,9 +396,6 @@ tasks:
         set -e
         EMBED=1 LOCAL_ANYK={{.LOCAL_ANYK}} {{.CONTAINER}} run {{.PLATFORM_FLAG}} {{.PODMAN_TTY}} --rm \
         	-e RELEASE="{{.RELEASE}}" -e VERSION="{{.VERSION}}" -e LOCAL_ANYK="{{.LOCAL_ANYK}}" \
-         -e JOOL_KERNEL_RELEASE={{.JOOL_KERNEL_RELEASE | shellQuote}} \
-         -e JOOL_KERNEL_DEV={{.JOOL_KERNEL_DEV | shellQuote}} \
-         -e JOOL_KERNEL_PACKAGE={{.JOOL_KERNEL_PACKAGE | shellQuote}} \
         	-v {{printf "%s:/app:z" .ROOT_DIR | shellQuote}} {{.APK_ANYK_MOUNT}} \
         	--entrypoint sh "routier:{{.VERSION}}-{{.RELEASE}}" /app/scripts/mkpkg.sh
   aports:

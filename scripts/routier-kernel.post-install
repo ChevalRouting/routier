@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+
+for helper in /usr/libexec/routier/depmod-*; do
+	[ -x "$helper" ] && "$helper"
+done

@@ -3,9 +3,11 @@ set -e
 
 cd /app
 
-if [ -n "${JOOL_KERNEL_RELEASE:-}" ]; then
-  apk add --no-cache --no-scripts "${JOOL_KERNEL_DEV:?}" "${JOOL_KERNEL_PACKAGE:?}" kmod
-fi
+kernels="kernels/$(cut -d. -f1,2 /etc/alpine-release)"
+[ -f "$kernels" ] || { echo "no kernel pins for this Alpine release in $kernels" >&2; exit 1; }
+
+kernel_packages=$(awk '$3 == "build" { printf "linux-%s-dev=%s linux-%s=%s ", $1, $2, $1, $2 }' "$kernels")
+apk add --no-cache --no-scripts $kernel_packages kmod
 
 OUTDIR="dist/$(apk --print-arch)"
 
@@ -20,10 +22,14 @@ cp APKBUILD \
   scripts/routier.pre-deinstall \
   scripts/routier-openrc.post-install \
   scripts/routier-openrc.pre-deinstall \
-  scripts/routier-nat64.post-install \
-  scripts/routier-nat64.post-upgrade \
-  scripts/routier-nat64.post-deinstall \
   /work/
+cp "$kernels" /work/kernels
+
+for flavor in $(awk 'NF == 3 { print $1 }' "$kernels"); do
+  for hook in post-install post-upgrade post-deinstall; do
+    cp "scripts/routier-kernel.$hook" "/work/routier-kernel-$flavor.$hook"
+  done
+done
 
 mkdir -p /tmp/routier-${VERSION}
 for entry in .[!.]* *; do
