@@ -5,9 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -33,17 +31,33 @@ func newUpdateCommand() *cobra.Command {
 func newUpgradeCommand() *cobra.Command {
 	var yes, reboot bool
 	var logPath string
+	release := releaseOptions{backupDir: releaseBackupDir}
 	cmd := &cobra.Command{
 		Use:   "upgrade",
 		Short: "upgrade all packages via apk, syncing the bootloader and guarding the live image",
+		Long: `Upgrade all packages within the configured Alpine release.
+
+With --release X.Y, move the router to the next Alpine release instead: preflight
+against the new repositories, back up the configuration, rewrite
+/etc/apk/repositories and run apk upgrade --available together with the routier
+packages built for X.Y (--packages). A reboot is required afterwards.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runUpgrade(cmd, yes, reboot, logPath)
+			if release.target == "" {
+				return runUpgrade(cmd, yes, reboot, logPath)
+			}
+
+			release.yes, release.reboot = yes, reboot
+			return runReleaseUpgrade(cmd, release, logPath)
 		},
 	}
 
 	cmd.Flags().BoolVar(&yes, "yes", false, "do not prompt for confirmation")
-	cmd.Flags().BoolVar(&reboot, "reboot", false, "reboot afterwards if the kernel changed")
+	cmd.Flags().BoolVar(&reboot, "reboot", false, "reboot afterwards if the kernel changed (always after --release)")
 	cmd.Flags().StringVar(&logPath, "log", updates.LogPath, "tee combined output to this file")
+	cmd.Flags().StringVar(&release.target, "release", "", "upgrade to this Alpine release (X.Y, the next one only)")
+	cmd.Flags().StringVar(&release.packages, "packages", "", "signed apk repository with the routier packages for --release (directory holding <arch>/APKINDEX.tar.gz)")
+	cmd.Flags().StringVar(&release.backupDir, "backup-dir", releaseBackupDir, "directory for the configuration backup taken before --release")
+	cmd.Flags().BoolVar(&release.dryRun, "dry-run", false, "with --release, run the preflight and print the plan without changing anything")
 	return cmd
 }
 
@@ -58,15 +72,8 @@ func runUpgrade(cmd *cobra.Command, yes, reboot bool, logPath string) error {
 		return nil
 	}
 
-	out := cmd.OutOrStdout()
-	if logPath != "" {
-		if err := os.MkdirAll(filepath.Dir(logPath), 0755); err == nil {
-			if f, ferr := os.Create(logPath); ferr == nil {
-				defer func(action func() error) { _ = action() }(f.Close)
-				out = io.MultiWriter(out, f)
-			}
-		}
-	}
+	out, closeLog := upgradeLog(cmd.OutOrStdout(), logPath)
+	defer closeLog()
 
 	avail, _ := updates.Check(ctx)
 	started := time.Now()

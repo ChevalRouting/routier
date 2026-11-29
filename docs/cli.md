@@ -105,6 +105,7 @@ See [tools.md](tools.md).
 | `routier anycast run [config]` | run one anycast health check cycle and update BGP routes |
 | `routier update [--json]` | refresh package indexes and list available upgrades |
 | `routier upgrade [--yes] [--reboot]` | upgrade all packages, syncing the bootloader |
+| `routier upgrade --release X.Y [--packages dir] [--dry-run]` | move to the next Alpine release: preflight, backup, repositories rewrite, `apk upgrade --available`, reboot required ([details](installation.md#alpine-release-upgrade)) |
 | `routier takeover [--force]` | back up the host network config and hand networking to Routier |
 | `routier setup` | disk installer, available on installation media only |
 | `routier onboarding status\|complete\|reset` | manage the web setup wizard state |

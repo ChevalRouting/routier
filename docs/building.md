@@ -339,11 +339,26 @@ task deploy HOST=root@router VERSION=0.5.4 RELEASE=1
 ```
 
 `HOST` accepts an SSH config alias or `user@host`; SSH config controls the port,
-identity file, and jump host. Deployment detects the remote Alpine architecture
-and reuses `routier` and `routier-openrc` APKs in `dist/<arch>/` matching the exact
-`VERSION` and `RELEASE`. It builds the packages only if either APK is missing,
-then uploads both with the public signing key and installs them with
-`apk add --upgrade`.
+identity file, and jump host. Deployment detects the remote architecture and
+Alpine release (`/etc/alpine-release`) and reuses the `routier`,
+`routier-openrc` and `routier-kernel-<flavor>` APKs in `dist/<release>/<arch>/`
+matching the exact `VERSION` and `RELEASE`. It builds them for that release
+(`ALPINE_VERSION=<release>`) only if one is missing, then uploads them with the
+public signing key and installs them with `apk add --upgrade`.
+
+Deployment never installs a build for another Alpine release: `DEPLOY_ALPINE=X.Y`
+states the release you expect and is refused when the router runs another
+one, and the kernel package must depend on the kernel that `kernels/<release>`
+pins, which catches packages copied into the wrong directory.
+
+`UPGRADE_RELEASE=X.Y` prepares an [Alpine release upgrade](installation.md#alpine-release-upgrade)
+instead of installing: it builds for X.Y if needed, uploads the build's packages
+and its own signed index as a one-build repository under
+`/tmp/routier-deploy.*/repo/<arch>/`, installs the public key and runs
+`routier upgrade --release X.Y --packages <dir> --dry-run` on the router. It
+then prints the command to run there; the staged files stay until reboot. The
+installed routier must already know `--release`, so deploy that version for the
+current release first.
 Non-root SSH users need `doas` or `sudo`. The signing public key is installed as
 `/etc/apk/keys/routier.rsa.pub`; the private key stays on the build machine.
 

@@ -233,3 +233,61 @@ transaction.
 Config, database and backups are never touched by an upgrade. Peer-facing
 protocol changes are not negotiated, so friend nodes are expected to run the
 same version and upgrade together.
+
+### Alpine release upgrade
+
+`apk upgrade` stays within the Alpine release of `/etc/apk/repositories`.
+`routier upgrade --release X.Y` moves an installed router to the next release:
+
+```bash
+routier upgrade --release 3.24 --packages /tmp/routier-deploy.XXXX/repo --dry-run
+routier upgrade --release 3.24 --packages /tmp/routier-deploy.XXXX/repo
+reboot
+```
+
+1. It refuses on the live image, while an apply waits for confirmation, while
+   another upgrade runs, and for any target other than the next release
+   (`3.23` to `3.24`, no downgrades, no skipped releases) that this routier
+   has packages for (one `kernels/<release>` pin file each).
+2. Preflight, without changing the system: it rewrites the repositories in a
+   temporary file (Alpine mirror lines and routier channel lines move from
+   `v3.23` to `v3.24`, other lines stay), runs `apk update` against it, then
+   `apk upgrade --available --simulate` with the `--packages` repository
+   added. It aborts if apk finds a conflict, if `alpine-release` does not move
+   to the target, or if `routier`, `routier-openrc` and the installed
+   `routier-kernel-<flavor>` would not be replaced by a build for the target.
+   It prints the plan: package counts, the kernel, FRR and routier changes,
+   and the packages downgraded to the target build (keepalived on 3.24 has a
+   lower package release than on 3.23, hence `--available`). `--dry-run`
+   stops here.
+3. It writes a configuration backup to
+   `/var/lib/routier/backups/routier-backup-before-alpine-<release>-<time>.tar.zst`
+   (`--backup-dir`) and prints the latest config snapshot.
+4. It keeps the old repositories file as `/etc/apk/repositories.v3.23`, writes
+   the rewritten one, runs `apk update`, then `apk upgrade --available`
+   with `--repository <packages>` in one transaction. A failure before the
+   transaction restores the repositories file.
+5. The apk commit hook and an explicit pass afterwards rewrite
+   `/boot/grub/grub.cfg` for the new kernel; without a routier-managed
+   `grub.cfg` (a container, another bootloader) the step is skipped and
+   reported.
+6. A reboot is required. `--reboot` reboots right away; at boot
+   `routier boot` applies the configuration with the new FRR.
+
+`--packages` is a signed apk repository: a directory with
+`<arch>/APKINDEX.tar.gz` signed by a key in `/etc/apk/keys`.
+`task deploy UPGRADE_RELEASE=3.24` stages exactly that from the build machine
+and runs the dry run (see [building.md](building.md#deploy-directly-to-a-router)).
+Routers that follow a channel of the public repository get routier from the
+rewritten channel line and need no `--packages`. Output goes to
+`/var/lib/routier/upgrade.log` (`--log`).
+
+Alpine merges new default configuration as `*.apk-new` files next to the
+kept ones (`/etc/passwd.apk-new`, `/etc/hosts.apk-new` and so on); review
+them after the upgrade, Routier does not read them.
+
+An Alpine release cannot be rolled back with apk. If the transaction fails,
+the command prints the repository files, the command to retry or inspect it,
+and the rollback: reinstall the previous release from its routier ISO, then
+`routier restore <backup>`. Keep that ISO and a copy of the backup off the
+router before upgrading.

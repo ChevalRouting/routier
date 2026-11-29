@@ -423,7 +423,7 @@ tasks:
         done
 
   deploy:
-    desc: 'Build missing packages, upload over SSH and install (HOST=user@router VERSION=x.y.z)'
+    desc: 'Build missing packages for the Alpine release of the router, upload over SSH and install (HOST=user@router VERSION=x.y.z, UPGRADE_RELEASE=X.Y stages a release upgrade)'
     interactive: true
     requires:
       vars: [HOST]
@@ -437,6 +437,8 @@ tasks:
       CONTAINER: '{{.CONTAINER}}'
       LOCAL_ANYK: '{{.LOCAL_ANYK}}'
       PODMAN_TTY: '{{.PODMAN_TTY}}'
+      UPGRADE_RELEASE: '{{.UPGRADE_RELEASE}}'
+      DEPLOY_ALPINE: '{{.DEPLOY_ALPINE}}'
     cmds:
       - sh scripts/deploy.sh {{.HOST | shellQuote}} {{.VERSION | shellQuote}} {{.RELEASE | shellQuote}}
 
