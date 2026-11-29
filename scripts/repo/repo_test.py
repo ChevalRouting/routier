@@ -74,7 +74,7 @@ class TreeTest(unittest.TestCase):
 
     def test_root_page_has_setup_and_counts(self):
         root = self.pages()['']
-        self.assertIn('echo https://routier.chevalrouting.org/repo/nightly &gt;&gt; /etc/apk/repositories', root)
+        self.assertIn('echo https://routier.chevalrouting.org/repo/v$(cut -d. -f1,2 /etc/alpine-release)/nightly &gt;&gt; /etc/apk/repositories', root)
         self.assertIn('2 directories, 1 files', root)
         self.assertIn('<title>Routier packages</title>', root)
         self.assertIn('.setup pre', root)
@@ -172,6 +172,72 @@ class HelpersTest(unittest.TestCase):
     def test_keep_days(self):
         self.assertEqual(repo.keep_days('nightly'), 30)
         self.assertEqual(repo.keep_days('stable'), 0)
+
+
+class ChannelTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.saved = (os.environ.get('TARGET'), repo.KEY, repo.BROWSE, os.environ.get('REPO_URL'), os.environ.get('SITE_URL'))
+        os.environ.update(TARGET=str(self.root / 'target'), REPO_URL='https://r.example/repo', SITE_URL='https://r.example')
+        key = self.root / 'key' / 'routier.rsa'
+        key.parent.mkdir()
+        key.write_text('private')
+        key.with_suffix('.rsa.pub').write_text('public')
+        repo.KEY = key
+        browse = self.root / 'browse.html'
+        browse.write_text(TEMPLATE)
+        repo.BROWSE = browse
+
+    def tearDown(self):
+        target, repo.KEY, repo.BROWSE, repo_url, site_url = self.saved
+        for name, value in (('TARGET', target), ('REPO_URL', repo_url), ('SITE_URL', site_url)):
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+        self.tmp.cleanup()
+
+    def test_parse_channel(self):
+        self.assertEqual(repo.parse_channel('nightly'), (None, 'nightly'))
+        self.assertEqual(repo.parse_channel('v3.24/stable'), ('v3.24', 'stable'))
+        for bad in ['beta', 'v3.24/beta', '3.24/nightly', 'v3/nightly', 'a/v3.24/nightly']:
+            with self.assertRaises(repo.Failure):
+                repo.parse_channel(bad)
+
+    def test_channel_dirs(self):
+        target = self.root / 'target'
+        self.assertEqual(repo.channel_dir(None, 'nightly', 'x86_64'), target / 'nightly' / 'x86_64')
+        self.assertEqual(repo.channel_dir('v3.24', 'nightly', 'x86_64'), target / 'v3.24' / 'nightly' / 'x86_64')
+
+    def test_build_files_include_kernel_packages(self):
+        make_tree(self.root / 'pkgs', {'routier-kernel-stable-0.5-r1.apk': 1, 'routier-kernel-lts-0.5-r1.apk': 1,
+                                       'routier-kernel-lts-0.5-r2.apk': 1})
+        self.assertEqual(repo.build_files(self.root / 'pkgs', '0.5-r1'),
+                         ['routier-0.5-r1.apk', 'routier-openrc-0.5-r1.apk',
+                          'routier-kernel-lts-0.5-r1.apk', 'routier-kernel-stable-0.5-r1.apk'])
+
+    def push(self, spec, name):
+        stage = repo.Stage(spec, 'x86_64')
+        (stage.dir / name).write_text('apk')
+        (stage.dir / 'APKINDEX.tar.gz').write_text('index')
+        stage.push()
+        return stage
+
+    def test_new_release_publishes_under_its_branch_only(self):
+        self.push('v3.24/nightly', 'routier-0.5-r2.apk')
+        target = self.root / 'target'
+        self.assertTrue((target / 'v3.24' / 'nightly' / 'x86_64' / 'routier-0.5-r2.apk').is_file())
+        self.assertFalse((target / 'nightly').exists())
+
+    def test_legacy_release_keeps_the_unversioned_path(self):
+        make_tree(self.root / 'target', {'nightly/x86_64/routier-0.5-r0.apk': 1})
+        stage = self.push('v3.23/nightly', 'routier-0.5-r1.apk')
+        target = self.root / 'target'
+        self.assertEqual(stage.mirrors, [target / 'nightly' / 'x86_64'])
+        for directory in [target / 'v3.23' / 'nightly' / 'x86_64', target / 'nightly' / 'x86_64']:
+            self.assertEqual(sorted(p.name for p in directory.glob('*.apk')), ['routier-0.5-r0.apk', 'routier-0.5-r1.apk'])
+            self.assertTrue((directory / 'APKINDEX.tar.gz').is_file())
 
 
 if __name__ == '__main__':

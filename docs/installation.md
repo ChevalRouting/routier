@@ -130,12 +130,14 @@ Alpine's community repository, so enable it first:
 ```bash
 setup-apkrepos -c -1
 wget -qO /etc/apk/keys/routier.rsa.pub %%REPO_URL%%/routier.rsa.pub
-echo %%REPO_URL%%/nightly >> /etc/apk/repositories
+echo %%REPO_URL%%/v$(cut -d. -f1,2 /etc/alpine-release)/nightly >> /etc/apk/repositories
 apk update && apk add routier
 ```
 
 `nightly` follows every change on the main branch; `stable` holds tagged
-releases once they exist. Keeping the channel in `/etc/apk/repositories` lets
+releases once they exist. Packages are built per Alpine release, so the
+channel sits under the release branch (`v3.24/nightly`); see
+[Alpine release upgrade](#alpine-release-upgrade) to move to the next one. Keeping the channel in `/etc/apk/repositories` lets
 `apk upgrade` and the System › General › Updates page install new builds. The
 ISOs and cloud images list the nightly channel already.
 

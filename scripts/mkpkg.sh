@@ -3,13 +3,14 @@ set -e
 
 cd /app
 
-kernels="kernels/$(cut -d. -f1,2 /etc/alpine-release)"
+alpine=$(cut -d. -f1,2 /etc/alpine-release)
+kernels="kernels/$alpine"
 [ -f "$kernels" ] || { echo "no kernel pins for this Alpine release in $kernels" >&2; exit 1; }
 
 kernel_packages=$(awk '$3 == "build" { printf "linux-%s-dev=%s linux-%s=%s ", $1, $2, $1, $2 }' "$kernels")
 apk add --no-cache --no-scripts $kernel_packages kmod
 
-OUTDIR="dist/$(apk --print-arch)"
+OUTDIR="dist/$alpine/$(apk --print-arch)"
 
 mkdir -p "$OUTDIR"
 
@@ -97,5 +98,10 @@ su builder -c "cd /app/$OUTDIR && apk index --rewrite-arch \$(apk --print-arch) 
         { print }
       ' || true
 su builder -c "cd /app/$OUTDIR && abuild-sign APKINDEX.tar.gz"
+
+build_index="routier-$VERSION-r$RELEASE.APKINDEX.tar.gz"
+build_packages=$(find /home/builder/packages -name '*.apk' -exec basename {} \; | sort | tr '\n' ' ')
+su builder -c "cd /app/$OUTDIR && apk index --rewrite-arch \$(apk --print-arch) -o $build_index $build_packages" >/dev/null 2>&1 || true
+su builder -c "cd /app/$OUTDIR && abuild-sign $build_index"
 
 chown -R 0:0 "/app/dist"

@@ -15,6 +15,7 @@ import (
 
 	"github.com/ChevalRouting/routier/pkg/config"
 	"github.com/ChevalRouting/routier/pkg/host/boot"
+	"github.com/ChevalRouting/routier/pkg/host/updates"
 	"github.com/spf13/cobra"
 	"gopkg.in/yaml.v3"
 )
@@ -578,7 +579,12 @@ func (s *installer) installPackages() (string, error) {
 		}
 	}
 
-	_ = os.WriteFile("/mnt/etc/apk/repositories", []byte(strings.Join(remoteRepos, "\n")+"\n"), 0644)
+	installed := strings.Join(remoteRepos, "\n") + "\n"
+	if release, err := updates.ReadRelease(updates.AlpineReleasePath); err == nil {
+		installed = updates.PinRoutierRepositories(installed, release)
+	}
+
+	_ = os.WriteFile("/mnt/etc/apk/repositories", []byte(installed), 0644)
 
 	installRepos := string(reposRaw)
 	if media := bootRepository(arch); media != "" {

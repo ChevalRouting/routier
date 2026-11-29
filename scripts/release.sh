@@ -4,6 +4,7 @@ set -eu
 usage='usage: REPO_TARGET=<directory> SIGN_KEY=<path> release.sh
   REPO_HOST=<user@host> publishes on that host over SSH instead of REPO_TARGET (REPO_SSH, default ssh)
   VERSION, CHANNEL and RELEASE default to the checked out commit and the next release number
+  ALPINE_VERSION selects the Alpine release (default from Taskfile.yml), published under v<ALPINE_VERSION>/<CHANNEL>
   ISO_FLAVORS lists the ISO flavors to build and publish (default: installer installer-virt, empty for none)
   CLOUD_IMAGE=0 skips the cloud-init qcow2 image
   SITE_TARGET=<directory> also builds the documentation site and publishes it there'
@@ -32,6 +33,11 @@ cd "$root"
 REPO_SSH="${REPO_SSH:-ssh}"
 SIGN_KEY="${SIGN_KEY:-$root/routier.rsa}"
 ARCH="${ARCH:-$(uname -m | sed s/arm64/aarch64/)}"
+ALPINE_VERSION="${ALPINE_VERSION:-$(sed -n 's/^  ALPINE_VERSION: .*default "\([0-9.]*\)".*/\1/p' "$root/Taskfile.yml")}"
+case "$ALPINE_VERSION" in
+	[0-9]*.[0-9]*) ;;
+	*) die "set ALPINE_VERSION to an Alpine release (X.Y)" ;;
+esac
 ISO_FLAVORS="${ISO_FLAVORS-installer installer-virt}"
 CLOUD_IMAGE="${CLOUD_IMAGE:-1}"
 TASK="${TASK:-task}"
@@ -65,13 +71,13 @@ if [ "$(cd "$(dirname "$SIGN_KEY")" && pwd)/$(basename "$SIGN_KEY")" != "$root/r
 	install -m 644 "$SIGN_KEY.pub" routier.rsa.pub
 fi
 
-echo "building routier $VERSION-r$RELEASE ($(git rev-parse --short HEAD)) for $CHANNEL/$ARCH"
-"$TASK" apk VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" PODMAN_TTY=
-send "$ARCH/routier-$VERSION-r$RELEASE.apk" "$ARCH/routier-openrc-$VERSION-r$RELEASE.apk"
-repo add "$CHANNEL" "$ARCH" "$VERSION" "$RELEASE"
+echo "building routier $VERSION-r$RELEASE ($(git rev-parse --short HEAD)) for v$ALPINE_VERSION/$CHANNEL/$ARCH"
+"$TASK" apk VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" ALPINE_VERSION="$ALPINE_VERSION" PODMAN_TTY=
+send $(cd dist && ls "$ALPINE_VERSION/$ARCH/routier-$VERSION-r$RELEASE.apk" "$ALPINE_VERSION/$ARCH/routier-openrc-$VERSION-r$RELEASE.apk" "$ALPINE_VERSION/$ARCH"/routier-kernel-*-"$VERSION-r$RELEASE.apk")
+repo add "v$ALPINE_VERSION/$CHANNEL" "$ARCH" "$VERSION" "$RELEASE"
 
 for flavor in $ISO_FLAVORS; do
-	"$TASK" iso VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" FLAVOR="$flavor" CHANNEL="$CHANNEL" PODMAN_TTY=
+	"$TASK" iso VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" ALPINE_VERSION="$ALPINE_VERSION" FLAVOR="$flavor" CHANNEL="$CHANNEL" PODMAN_TTY=
 	image=routier-$flavor
 	[ "$flavor" = lts ] && image=routier
 	send "iso/$(basename "$(ls -t dist/iso/"$image"-[0-9]*-"$ARCH".iso | head -1)")"
@@ -79,7 +85,7 @@ for flavor in $ISO_FLAVORS; do
 done
 
 if [ "$CLOUD_IMAGE" = 1 ]; then
-	"$TASK" cloud VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" CHANNEL="$CHANNEL" PODMAN_TTY=
+	"$TASK" cloud VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" ALPINE_VERSION="$ALPINE_VERSION" CHANNEL="$CHANNEL" PODMAN_TTY=
 	send "cloud/routier-cloud-$VERSION-r$RELEASE-$ARCH.qcow2"
 	repo cloud "$ARCH"
 fi
@@ -102,4 +108,4 @@ if [ -n "${SITE_TARGET:-}" ]; then
 	REPO_TARGET="$SITE_TARGET" sh scripts/repo.sh site
 fi
 
-echo "released routier $VERSION-r$RELEASE to $CHANNEL/$ARCH"
+echo "released routier $VERSION-r$RELEASE to v$ALPINE_VERSION/$CHANNEL/$ARCH"

@@ -23,7 +23,20 @@ What happens:
    binaries with the embedded web UI (`EMBED=1`), packages `routier` and
    `routier-openrc`, and signs them.
 
-Signed packages land in `dist/<arch>/`.
+Signed packages land in `dist/<release>/<arch>/` (`dist/3.24/x86_64/`), so
+builds for two Alpine releases never overwrite each other. Next to the
+repository index of the directory, each build gets its own signed index,
+`routier-<version>-r<release>.APKINDEX.tar.gz`, listing only its packages;
+`task deploy UPGRADE_RELEASE=...` stages it as a one-build repository.
+Builds made before this layout stay in `dist/<arch>/`.
+
+`ALPINE_VERSION` in `Taskfile.yml` is the only place that names the Alpine
+release. The tasks pass it to every Dockerfile as a build argument, the
+builder image is tagged with it, the ISO scripts take their mirror from the
+container's `/etc/alpine-release`, and the aports checkout lives in
+`dist/aports-<release>`. Kernel pins are per release in `kernels/<release>`
+(see [NAT64](nat64.md#installation)); a release without such a file does not
+build.
 
 ## Offline builds
 
@@ -82,13 +95,14 @@ Useful variants:
 ```bash
 task apk VERSION=0.5.4 RELEASE=1     # bump the -rN package release
 task apk VERSION=0.5.4 LOCAL_ANYK=1  # build against a local ../anyk checkout
+task apk VERSION=0.5.4 ALPINE_VERSION=3.23  # build for another Alpine release
 task apk_debug VERSION=0.5.4         # interactive shell in the builder image
 ```
 
 ## Local repository
 
-`task apk` leaves a signed repository in `dist/<arch>/`: the packages, a signed
-`APKINDEX.tar.gz` and the public key. Serve `dist/` with any static HTTP
+`task apk` leaves a signed repository in `dist/<release>/<arch>/`: the packages, a signed
+`APKINDEX.tar.gz` and the public key. Serve `dist/<release>/` with any static HTTP
 server to test an upgrade on a lab box, or lay it out like the public
 repository with `task publish REPO_TARGET=/some/dir` (see
 [Package repository](#package-repository)).
@@ -192,8 +206,9 @@ HTTP server; `apk` checks the index signature:
 %%REPO_URL%%/
   index.html                       how to add the repository; every directory has a listing page
   routier.rsa.pub                  public signing key
-  nightly/<arch>/                  builds of main, kept 30 days
-  stable/<arch>/                   tagged releases (v*), kept
+  v<X.Y>/nightly/<arch>/           builds of main for Alpine X.Y, kept 30 days
+  v<X.Y>/stable/<arch>/            tagged releases (v*) for Alpine X.Y, kept
+  nightly/<arch>/, stable/<arch>/  Alpine 3.23 builds at the old unversioned path
   iso/                             installation media, routier-latest-<arch>.iso and
                                    routier-latest-installer-virt-<arch>.iso
   cloud/                           cloud-init qcow2 images, routier-latest-cloud-<arch>.qcow2
@@ -205,11 +220,19 @@ System › General › Updates page follow it:
 
 ```bash
 wget -qO /etc/apk/keys/routier.rsa.pub %%REPO_URL%%/routier.rsa.pub
-echo %%REPO_URL%%/nightly >> /etc/apk/repositories
+echo %%REPO_URL%%/v$(cut -d. -f1,2 /etc/alpine-release)/nightly >> /etc/apk/repositories
 apk update && apk add routier
 ```
 
-ISO and cloud builds write the same line into the installed system:
+Packages link against one Alpine release and pin its kernels, so every
+release has its own branch directory, like Alpine's own mirrors. Commands
+that publish to `v3.23/<channel>` also update the unversioned `<channel>/`
+path, so routers installed before this layout keep receiving 3.23 builds
+without a change. `routier upgrade --release` moves both forms of the line
+to the new branch (`.../repo/nightly` becomes `.../repo/v3.24/nightly`), and
+`setup-routier` pins an unversioned line to the release it installs.
+
+ISO and cloud builds write the same line, with their release branch, into the installed system:
 `task iso CHANNEL=stable` follows the stable channel, and `PUBLIC_REPO_URL`
 points the image at another repository. Offline ISOs (`OFFLINE=1`) list no
 repository at all.
@@ -274,9 +297,9 @@ take a lock on `dist/.repo.lock` when `flock` is available.
 
 | Command | Effect |
 | --- | --- |
-| `add <channel> <arch> <version> <release>` | publish `dist/<arch>` packages, then prune the channel |
+| `add <channel> <arch> <version> <release>` | publish the `routier`, `routier-openrc` and `routier-kernel-*` packages of a build from `dist/<X.Y>/<arch>` (or `dist/<arch>` for a bare channel), then prune the channel |
 | `remove <channel> <arch> <version>-r<release>` | drop a build from a channel |
-| `promote <arch> <version>-r<release>` | copy a nightly build into stable |
+| `promote <arch> <version>-r<release> [vX.Y]` | copy a nightly build into stable |
 | `prune <channel> <arch>` | drop packages older than `KEEP_DAYS` (30 for nightly, never for stable) |
 | `reindex <channel> <arch>` | rebuild and sign the index |
 | `list` | list packages and images |
@@ -285,7 +308,11 @@ take a lock on `dist/.repo.lock` when `flock` is available.
 | `counter next <arch> <version>`, `counter set <arch> <version> <release>` | read or set the release counter |
 | `site` | mirror `website/build` into the directory, deleting stale files but keeping `repo/` |
 | `page` | rewrite the listing page of every directory, styled by `assets/browse-routier.html`; also done after every channel change and image upload |
-| `receive` | unpack a tar of `<arch>/*.apk`, `iso/*.iso` and `cloud/*.qcow2` from stdin into `dist/`, for `REPO_HOST` releases |
+| `receive` | unpack a tar of `<X.Y>/<arch>/*.apk`, `iso/*.iso` and `cloud/*.qcow2` from stdin into `dist/`, for `REPO_HOST` releases |
+
+`<channel>` is `vX.Y/nightly` or `vX.Y/stable`; the release script passes
+`v$ALPINE_VERSION/$CHANNEL`. A bare `nightly` or `stable` addresses the
+unversioned path directly.
 
 Every change to a channel copies its packages to a staging directory, rebuilds
 and signs `APKINDEX.tar.gz`, checks that the index describes every package and

@@ -5,9 +5,9 @@ set -eu
 export HERE=$(cd "$(dirname "$0")" && pwd)
 export ARCH="$(apk --print-arch)"
 export APORTS="${APORTS:-/aports}"
-export REPO="${ROUTIER_REPO:-$HERE/../dist}"
-export MIRROR="${ALPINE_MIRROR:-https://dl-cdn.alpinelinux.org/alpine/v3.23/main}"
-export COMMUNITY="${ALPINE_COMMUNITY:-https://dl-cdn.alpinelinux.org/alpine/v3.23/community}"
+export REPO="${ROUTIER_REPO:-$HERE/../dist/$(cut -d. -f1,2 /etc/alpine-release)}"
+export MIRROR="${ALPINE_MIRROR:-https://dl-cdn.alpinelinux.org/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/main}"
+export COMMUNITY="${ALPINE_COMMUNITY:-https://dl-cdn.alpinelinux.org/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/community}"
 export MIRROR_DIR="$HERE/../dist/cache/apkmirror"
 export NPM_CACHE="$HERE/../dist/cache/npm"
 

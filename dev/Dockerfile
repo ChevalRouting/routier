@@ -1,4 +1,7 @@
 # syntax=docker/dockerfile:1
+# check=skip=InvalidDefaultArgInFrom
+
+ARG ALPINE_VERSION
 
 FROM golang:1.25-alpine AS build
 
@@ -27,7 +30,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
       -o /out/routier-ui ./cmd/routier-ui
 
 
-FROM alpine:3.23
+FROM alpine:${ALPINE_VERSION}
 
 RUN --mount=type=cache,target=/etc/apk/cache \
     apk add \

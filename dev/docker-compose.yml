@@ -6,6 +6,7 @@ x-node: &node
     dockerfile: dev/Dockerfile
     args:
       VERSION: dev
+      ALPINE_VERSION: ${ALPINE_VERSION:-}
   image: routier-dev:latest
   privileged: true
   environment:
@@ -64,6 +65,8 @@ services:
     build:
       context: ..
       dockerfile: dev/fake-routeros/Dockerfile
+      args:
+        ALPINE_VERSION: ${ALPINE_VERSION:-}
     image: routier-fake-routeros:latest
     hostname: fake-switch
     restart: unless-stopped

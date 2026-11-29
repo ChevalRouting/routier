@@ -3,7 +3,7 @@ set -eu
 
 flavor=${KERNEL_FLAVOR:-stable}
 source_directory=${SOURCE_DIRECTORY:-/source}
-packages="$source_directory/dist/$(apk --print-arch)"
+packages="$source_directory/dist/$(cut -d. -f1,2 /etc/alpine-release)/$(apk --print-arch)"
 release=${ROUTIER_APK_VERSION:-0.0.0-r427}
 kernels="$source_directory/kernels/$(cut -d. -f1,2 /etc/alpine-release)"
 version=$(awk -v flavor="$flavor" '$1 == flavor { print $2 }' "$kernels")

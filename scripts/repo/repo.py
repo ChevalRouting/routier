@@ -3,6 +3,7 @@ import datetime
 import html
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,9 @@ ARCHES = ('x86_64', 'aarch64')
 FLAVORS = ('installer', 'installer-virt', 'lts', 'virt', 'stable')
 KEY = Path('/key/routier.rsa')
 PACKAGES = ('routier', 'routier-openrc')
+KERNEL_PACKAGES = 'routier-kernel-*'
+LEGACY_RELEASE = '3.23'
+BRANCH = re.compile(r'^v\d+\.\d+$')
 BROWSE = Path('/browse.html')
 SITE_KEEP = ('repo',)
 SETUP_STYLE = '  .setup { padding: 4px 16px; margin-bottom: 16px; }\n  .setup pre { overflow-x: auto; }\n'
@@ -33,16 +37,19 @@ class Entry:
 
 
 class Stage:
-    def __init__(self, channel, arch):
-        self.channel = channel
+    def __init__(self, spec, arch):
+        self.branch, self.channel = parse_channel(spec)
         self.arch = arch
-        self.remote_dir = target() / channel / arch
+        self.name = f'{spec}/{arch}'
+        self.remote_dir = channel_dir(self.branch, self.channel, arch)
+        self.mirrors = [channel_dir(None, self.channel, arch)] if self.branch == f'v{LEGACY_RELEASE}' else []
         self.dir = Path(tempfile.mkdtemp())
-        self.remote = sorted(self.remote_dir.glob('*.apk')) if self.remote_dir.is_dir() else []
-        if not self.remote:
-            print(f'starting the {channel}/{arch} channel')
+        self.remote = apks(self.remote_dir)
+        seed = self.remote or next((apks(m) for m in self.mirrors if apks(m)), [])
+        if not seed:
+            print(f'starting the {self.name} channel')
 
-        for package in self.remote:
+        for package in seed:
             shutil.copy2(package, self.dir / package.name)
 
     def packages(self):
@@ -83,19 +90,48 @@ class Stage:
             raise Failure('index signature missing, nothing was published')
 
     def push(self):
-        self.remote_dir.mkdir(parents=True, exist_ok=True)
-        for package in self.packages():
-            if not (self.remote_dir / package.name).exists():
-                publish(package, self.remote_dir / package.name)
-
         publish(KEY.with_suffix('.rsa.pub'), target() / 'routier.rsa.pub')
-        publish(self.dir / 'APKINDEX.tar.gz', self.remote_dir / 'APKINDEX.tar.gz')
-        for package in self.remote:
-            if not (self.dir / package.name).exists():
-                package.unlink(missing_ok=True)
+        for remote_dir in [self.remote_dir, *self.mirrors]:
+            self.push_to(remote_dir)
 
         write_pages()
         shutil.rmtree(self.dir)
+
+    def push_to(self, remote_dir):
+        remote_dir.mkdir(parents=True, exist_ok=True)
+        for package in self.packages():
+            if not (remote_dir / package.name).exists():
+                publish(package, remote_dir / package.name)
+
+        publish(self.dir / 'APKINDEX.tar.gz', remote_dir / 'APKINDEX.tar.gz')
+        for package in apks(remote_dir):
+            if not (self.dir / package.name).exists():
+                package.unlink(missing_ok=True)
+
+
+def parse_channel(spec):
+    branch, _, channel = spec.rpartition('/')
+    if channel not in CHANNELS:
+        raise Failure('channel must be nightly or stable, optionally prefixed by an Alpine branch (v3.24/nightly)')
+
+    if branch and not BRANCH.match(branch):
+        raise Failure(f'invalid Alpine branch {branch}, expected vX.Y')
+
+    return branch or None, channel
+
+
+def channel_dir(branch, channel, arch):
+    return target() / branch / channel / arch if branch else target() / channel / arch
+
+
+def apks(directory):
+    return sorted(directory.glob('*.apk')) if directory.is_dir() else []
+
+
+def build_files(directory, build):
+    names = [f'{package}-{build}.apk' for package in PACKAGES]
+    kernels = sorted(p.name for p in directory.glob(f'{KERNEL_PACKAGES}-{build}.apk'))
+    return names + kernels
 
 
 def target():
@@ -213,7 +249,7 @@ def setup_note(repo, site):
             f'      <p>Add the repository to an Alpine or Routier host, then <code>apk add routier</code>. '
             f'Documentation: <a href="{site}">{site}</a>.</p>\n'
             f'      <pre>wget -qO /etc/apk/keys/routier.rsa.pub {repo}/routier.rsa.pub\n'
-            f'echo {repo}/nightly &gt;&gt; /etc/apk/repositories</pre>\n'
+            f'echo {repo}/v$(cut -d. -f1,2 /etc/alpine-release)/nightly &gt;&gt; /etc/apk/repositories</pre>\n'
             '    </div>\n')
 
 
@@ -312,73 +348,69 @@ def mirror(source, dest, keep=()):
             path.rmdir()
 
 
-def check_channel(channel):
-    if channel not in CHANNELS:
-        raise Failure('channel must be nightly or stable')
-
-
 def check_arch(arch):
     if arch not in ARCHES:
         raise Failure(f'unsupported arch {arch}')
 
 
 def cmd_add(channel, arch, version, release):
-    check_channel(channel)
+    parse_channel(channel)
     check_arch(arch)
     install_key()
     stage = Stage(channel, arch)
-    for package in PACKAGES:
-        name = f'{package}-{version}-r{release}.apk'
+    for name in build_files(Path('/pkgs'), f'{version}-r{release}'):
         source = Path('/pkgs') / name
         if not source.is_file():
-            raise Failure(f'missing dist/{arch}/{name}')
+            raise Failure(f'missing {name} in the dist directory of {stage.name}')
 
         shutil.copy(source, stage.dir / name)
 
     stage.prune()
     stage.index()
     stage.push()
-    print(f'published routier {version}-r{release} to {channel}/{arch}')
+    print(f'published routier {version}-r{release} to {stage.name}')
 
 
 def cmd_remove(channel, arch, build):
-    check_channel(channel)
+    parse_channel(channel)
     check_arch(arch)
     install_key()
     stage = Stage(channel, arch)
     found = False
-    for package in PACKAGES:
-        path = stage.dir / f'{package}-{build}.apk'
+    for name in build_files(stage.dir, build):
+        path = stage.dir / name
         if path.exists():
             path.unlink()
             found = True
 
     if not found:
-        raise Failure(f'routier {build} is not in {channel}/{arch}')
+        raise Failure(f'routier {build} is not in {stage.name}')
 
     stage.index()
     stage.push()
-    print(f'removed routier {build} from {channel}/{arch}')
+    print(f'removed routier {build} from {stage.name}')
 
 
-def cmd_promote(arch, build):
+def cmd_promote(arch, build, branch=None):
     check_arch(arch)
+    prefix = f'{branch}/' if branch else ''
     install_key()
-    stage = Stage('stable', arch)
-    for package in PACKAGES:
-        source = target() / 'nightly' / arch / f'{package}-{build}.apk'
+    stage = Stage(f'{prefix}stable', arch)
+    nightly = channel_dir(stage.branch, 'nightly', arch)
+    for name in build_files(nightly, build):
+        source = nightly / name
         if not source.is_file():
-            raise Failure(f'routier {build} is not in nightly/{arch}')
+            raise Failure(f'routier {build} is not in {prefix}nightly/{arch}')
 
         shutil.copy(source, stage.dir / source.name)
 
     stage.index()
     stage.push()
-    print(f'promoted routier {build} to stable/{arch}')
+    print(f'promoted routier {build} to {stage.name}')
 
 
 def cmd_prune(channel, arch):
-    check_channel(channel)
+    parse_channel(channel)
     check_arch(arch)
     install_key()
     stage = Stage(channel, arch)
@@ -388,13 +420,13 @@ def cmd_prune(channel, arch):
 
 
 def cmd_reindex(channel, arch):
-    check_channel(channel)
+    parse_channel(channel)
     check_arch(arch)
     install_key()
     stage = Stage(channel, arch)
     stage.index()
     stage.push()
-    print(f'reindexed {channel}/{arch}')
+    print(f'reindexed {stage.name}')
 
 
 def cmd_list():
@@ -467,7 +499,7 @@ def cmd_counter(action, arch, version, release=None):
 COMMANDS = {
     'add': (cmd_add, 4, 4),
     'remove': (cmd_remove, 3, 3),
-    'promote': (cmd_promote, 2, 2),
+    'promote': (cmd_promote, 2, 3),
     'prune': (cmd_prune, 2, 2),
     'reindex': (cmd_reindex, 2, 2),
     'list': (cmd_list, 0, 0),

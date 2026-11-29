@@ -1,4 +1,6 @@
-FROM alpine:3.23
+# check=skip=InvalidDefaultArgInFrom
+ARG ALPINE_VERSION
+FROM alpine:${ALPINE_VERSION}
 
 COPY APKBUILD /tmp/APKBUILD
 

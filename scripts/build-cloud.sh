@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ARCH="$(apk --print-arch)"
 VERSION="${VERSION:-0.0.0}"
 RELEASE="${RELEASE:-0}"
-REPO="${ROUTIER_REPO:-$HERE/../dist}"
+REPO="${ROUTIER_REPO:-$HERE/../dist/$(cut -d. -f1,2 /etc/alpine-release)}"
 OUTDIR="${OUTDIR:-$HERE/../dist/cloud}"
 SIZE="${SIZE:-2G}"
 KFLAVOR="${KFLAVOR:-virt}"
@@ -74,7 +74,7 @@ mount -t sysfs sys "$mnt/sys"
 mkdir -p "$mnt/etc/apk/keys" "$mnt/etc/mkinitfs"
 cp /etc/apk/keys/* "$mnt/etc/apk/keys/"
 printf '%s/%s/main\n%s/%s/community\n' "$MIRROR" "$BRANCH" "$MIRROR" "$BRANCH" > "$mnt/etc/apk/repositories"
-[ -z "$ROUTIER_REPO_URL" ] || printf '%s/%s\n' "$ROUTIER_REPO_URL" "$ROUTIER_CHANNEL" >> "$mnt/etc/apk/repositories"
+[ -z "$ROUTIER_REPO_URL" ] || printf '%s/%s/%s\n' "$ROUTIER_REPO_URL" "$BRANCH" "$ROUTIER_CHANNEL" >> "$mnt/etc/apk/repositories"
 echo 'features="ata base ext4 keymap nvme scsi usb virtio"' > "$mnt/etc/mkinitfs/mkinitfs.conf"
 
 apk --root "$mnt" --initdb --quiet --repository "$REPO" add \

@@ -79,7 +79,7 @@ else
 	makefile root:root 0644 "$tmp/etc/apk/repositories" <<EOF
 $ALPINE_MIRROR/$branch/main
 $ALPINE_MIRROR/$branch/community
-${ROUTIER_REPO_URL:+$ROUTIER_REPO_URL/${ROUTIER_CHANNEL:-nightly}}
+${ROUTIER_REPO_URL:+$ROUTIER_REPO_URL/$branch/${ROUTIER_CHANNEL:-nightly}}
 EOF
 	sed -i '/^$/d' "$tmp/etc/apk/repositories"
 fi

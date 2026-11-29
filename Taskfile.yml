@@ -10,8 +10,8 @@ vars:
   CHANNEL: '{{.CHANNEL | default "nightly"}}'
   PUBLIC_REPO_URL: '{{.PUBLIC_REPO_URL | default "https://routier.chevalrouting.org/repo"}}'
   MCP_GOOS: '{{.MCP_GOOS | default "linux"}}'
-  ALPINE_VERSION: '{{.ALPINE_VERSION | default "3.23"}}'
-  ISO_APORTS: '{{.ISO_APORTS | default "./dist/aports"}}'
+  ALPINE_VERSION: '{{.ALPINE_VERSION | default "3.24"}}'
+  ISO_APORTS: '{{.ISO_APORTS | default (printf "./dist/aports-%s" .ALPINE_VERSION)}}'
   CHEVAL_UI_DIR: '{{.CHEVAL_UI_DIR | default "../cheval-ui"}}'
   ROOT_DIR: '{{.TASKFILE_DIR}}'
   HOST_UID:
@@ -33,12 +33,15 @@ vars:
   PLATFORM_FLAG: '--platform {{.DOCKER_PLATFORM}}'
   APK_ANYK_MOUNT: '{{if eq .LOCAL_ANYK "1"}}-v {{printf "%s/../anyk:/anyk:z" .ROOT_DIR | shellQuote}}{{end}}'
   GO_TAGS: '{{if eq .EMBED "1"}}-tags prod{{end}}'
-  DOCKER_STAMP: '.docker-image-{{.ARCH}}-{{.VERSION}}-{{.RELEASE}}'
+  BUILDER_IMAGE: 'routier:{{.VERSION}}-{{.RELEASE}}-alpine{{.ALPINE_VERSION}}'
+  DOCKER_STAMP: '.docker-image-{{.ARCH}}-{{.VERSION}}-{{.RELEASE}}-alpine{{.ALPINE_VERSION}}'
   PODMAN_TTY:
     sh: 'if [ -t 0 ] && [ -t 1 ]; then printf -- "-it"; fi'
   ISO_APORTS_MOUNT: '-v {{if isAbs .ISO_APORTS}}{{printf "%s:/aports:z" .ISO_APORTS | shellQuote}}{{else}}{{printf "%s/%s:/aports:z" .ROOT_DIR .ISO_APORTS | shellQuote}}{{end}}'
   CHEVAL_UI_ARCHIVE:
     sh: 'find {{.CHEVAL_UI_DIR | shellQuote}} -maxdepth 1 -name "*cheval-ui-*.tgz" -print 2>/dev/null | sort | head -1'
+env:
+  ALPINE_VERSION: '{{.ALPINE_VERSION}}'
 tasks:
   default:
     desc: 'Build all binaries'
@@ -224,7 +227,7 @@ tasks:
     cmds:
       - task: 'builder'
       - |
-        EMBED=1 LOCAL_ANYK={{.LOCAL_ANYK}} {{.CONTAINER}} run {{.PLATFORM_FLAG}} -it -e RELEASE="{{.RELEASE}}" -e VERSION="{{.VERSION}}" -e LOCAL_ANYK="{{.LOCAL_ANYK}}" -v {{printf "%s:/app:z" .ROOT_DIR | shellQuote}} {{.APK_ANYK_MOUNT}} --entrypoint ash "routier:{{.VERSION}}-{{.RELEASE}}"
+        EMBED=1 LOCAL_ANYK={{.LOCAL_ANYK}} {{.CONTAINER}} run {{.PLATFORM_FLAG}} -it -e RELEASE="{{.RELEASE}}" -e VERSION="{{.VERSION}}" -e LOCAL_ANYK="{{.LOCAL_ANYK}}" -v {{printf "%s:/app:z" .ROOT_DIR | shellQuote}} {{.APK_ANYK_MOUNT}} --entrypoint ash "{{.BUILDER_IMAGE}}"
   run-iso:
     desc: 'Boot the ISO in QEMU'
     cmds:
@@ -250,7 +253,7 @@ tasks:
         {{.CONTAINER}} run {{.PLATFORM_FLAG}} {{.PODMAN_TTY}} --rm --privileged \
         	-e VERSION="{{.VERSION}}" \
         	-e RELEASE="{{.RELEASE}}" \
-        	-e ROUTIER_REPO="/app/dist" \
+        	-e ROUTIER_REPO="/app/dist/{{.ALPINE_VERSION}}" \
         	-e APORTS="/aports" \
         	-e OUTDIR="/app/dist/iso" \
         	-e OFFLINE="{{.OFFLINE}}" \
@@ -259,7 +262,7 @@ tasks:
         	-e ROUTIER_CHANNEL="{{.CHANNEL}}" \
         	-v {{printf "%s:/app:z" .ROOT_DIR | shellQuote}} \
         	{{.ISO_APORTS_MOUNT}} \
-        	"routier:{{.VERSION}}-{{.RELEASE}}" \
+        	"{{.BUILDER_IMAGE}}" \
         	sh /app/scripts/build-iso.sh
   cloud:
     desc: 'Build a cloud image (qcow2) provisioned by cloud-init'
@@ -270,7 +273,7 @@ tasks:
         {{.CONTAINER}} run {{.PLATFORM_FLAG}} {{.PODMAN_TTY}} --rm --privileged \
         	-e VERSION="{{.VERSION}}" \
         	-e RELEASE="{{.RELEASE}}" \
-        	-e ROUTIER_REPO="/app/dist" \
+        	-e ROUTIER_REPO="/app/dist/{{.ALPINE_VERSION}}" \
         	-e OUTDIR="/app/dist/cloud" \
         	-e ROUTIER_REPO_URL="{{.PUBLIC_REPO_URL}}" \
         	-e ROUTIER_CHANNEL="{{.CHANNEL}}" \
@@ -287,17 +290,17 @@ tasks:
         {{.CONTAINER}} run {{.PLATFORM_FLAG}} --rm \
         	-e VERSION="{{.VERSION}}" \
         	-e RELEASE="{{.RELEASE}}" \
-        	-e ROUTIER_REPO="/app/dist" \
+        	-e ROUTIER_REPO="/app/dist/{{.ALPINE_VERSION}}" \
         	-e APORTS="/aports" \
         	-v {{printf "%s:/app:z" .ROOT_DIR | shellQuote}} \
         	{{.ISO_APORTS_MOUNT}} \
-        	"routier:{{.VERSION}}-{{.RELEASE}}" \
+        	"{{.BUILDER_IMAGE}}" \
         	sh /app/scripts/prefetch.sh
   dev-build:
     desc: 'Build the development router image'
     cmds:
       - |
-        {{.CONTAINER}} build -f dev/Dockerfile -t routier-dev:latest --build-arg VERSION={{.VERSION}} .
+        {{.CONTAINER}} build -f dev/Dockerfile -t routier-dev:latest --build-arg VERSION={{.VERSION}} --build-arg ALPINE_VERSION={{.ALPINE_VERSION | shellQuote}} .
   dev-vendor:
     desc: 'Vendor Go dependencies'
     cmds:
@@ -310,7 +313,7 @@ tasks:
       - |
         set -e
         {{.CONTAINER}} pull golang:1.25-alpine
-        {{.CONTAINER}} pull alpine:3.23
+        {{.CONTAINER}} pull alpine:{{.ALPINE_VERSION}}
       - task: 'dev-build'
   dev-up:
     desc: 'Start the development routers'
@@ -372,7 +375,7 @@ tasks:
     cmds:
       - |
         set -e
-        {{.CONTAINER}} build {{.PLATFORM_FLAG}} -t "routier:{{.VERSION}}-{{.RELEASE}}" -f Dockerfile .
+        {{.CONTAINER}} build {{.PLATFORM_FLAG}} --build-arg ALPINE_VERSION={{.ALPINE_VERSION | shellQuote}} -t "{{.BUILDER_IMAGE}}" -f Dockerfile .
         touch {{.DOCKER_STAMP}}
   signing-key:
     desc: 'Create the package signing key if missing'
@@ -397,7 +400,7 @@ tasks:
         EMBED=1 LOCAL_ANYK={{.LOCAL_ANYK}} {{.CONTAINER}} run {{.PLATFORM_FLAG}} {{.PODMAN_TTY}} --rm \
         	-e RELEASE="{{.RELEASE}}" -e VERSION="{{.VERSION}}" -e LOCAL_ANYK="{{.LOCAL_ANYK}}" \
         	-v {{printf "%s:/app:z" .ROOT_DIR | shellQuote}} {{.APK_ANYK_MOUNT}} \
-        	--entrypoint sh "routier:{{.VERSION}}-{{.RELEASE}}" /app/scripts/mkpkg.sh
+        	--entrypoint sh "{{.BUILDER_IMAGE}}" /app/scripts/mkpkg.sh
   aports:
     desc: 'Fetch Alpine ISO build scripts'
     internal: true

@@ -35,7 +35,7 @@ backups in one place.
   ```bash
   setup-apkrepos -c -1
   wget -qO /etc/apk/keys/routier.rsa.pub %%REPO_URL%%/routier.rsa.pub
-  echo %%REPO_URL%%/nightly >> /etc/apk/repositories
+  echo %%REPO_URL%%/v$(cut -d. -f1,2 /etc/alpine-release)/nightly >> /etc/apk/repositories
   apk update && apk add routier
   ```
 
