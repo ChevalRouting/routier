@@ -245,8 +245,7 @@ func (u *releaseUpgrade) apply(ctx context.Context) error {
 		return fmt.Errorf("%s does not read %s after the upgrade", updates.AlpineReleasePath, u.target)
 	}
 
-	u.syncBootloader()
-	return nil
+	return u.syncBootloader()
 }
 
 func (u *releaseUpgrade) restoreRepositories(cause error) error {
@@ -284,16 +283,16 @@ func (u *releaseUpgrade) takeBackup() error {
 	return nil
 }
 
-func (u *releaseUpgrade) syncBootloader() {
+func (u *releaseUpgrade) syncBootloader() error {
 	if _, owned := boot.OwnedRootArgs("/"); !owned {
 		u.say("bootloader: no routier-managed /boot/grub/grub.cfg, nothing to sync. Check /boot before rebooting.")
-		return
+		return nil
 	}
 
 	chosen, written, note, err := boot.Reconcile("/", boot.HostArch())
 	if err != nil {
 		u.say("bootloader: %v. Check /boot/grub/grub.cfg before rebooting.", err)
-		return
+		return nil
 	}
 
 	if note != "" {
@@ -303,6 +302,14 @@ func (u *releaseUpgrade) syncBootloader() {
 	if written {
 		u.say("bootloader: boots linux-%s (%s)", chosen.Flavor, chosen.Version)
 	}
+
+	if err := boot.Settle(chosen.Flavor); err != nil {
+		u.say("bootloader: %v. Do not reboot: run sync, check /boot with grub-fstest, and only reboot once it reads the kernel and initramfs.", err)
+		return fmt.Errorf("bootloader check: %w", err)
+	}
+
+	u.say("bootloader: GRUB reads vmlinuz-%s and initramfs-%s as written", chosen.Flavor, chosen.Flavor)
+	return nil
 }
 
 func (u *releaseUpgrade) printPlan() {

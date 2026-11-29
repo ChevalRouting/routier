@@ -238,3 +238,62 @@ func TestReconcileRestoresAfterForeignRegeneration(t *testing.T) {
 		t.Fatalf("grub.cfg = %s", data)
 	}
 }
+
+func TestBootedRootArgsFromRoutierCmdline(t *testing.T) {
+	dir := t.TempDir()
+	routier := filepath.Join(dir, "routier")
+	stock := filepath.Join(dir, "stock")
+
+	if err := os.WriteFile(routier, []byte("BOOT_IMAGE=/boot/vmlinuz-virt root=UUID=feed rootfstype=ext4 rootwait console=ttyS0,115200 quiet\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(stock, []byte("BOOT_IMAGE=/boot/vmlinuz-virt root=UUID=feed ro modules=sd-mod,usb-storage,ext4 quiet\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	args, ok := bootedRootArgs(routier, "x86_64")
+	if !ok || args != "root=UUID=feed rootfstype=ext4" {
+		t.Fatalf("args = %q, ok = %v", args, ok)
+	}
+
+	if _, ok := bootedRootArgs(stock, "x86_64"); ok {
+		t.Fatal("stock cmdline taken as routier's")
+	}
+
+	if _, ok := bootedRootArgs(routier, "aarch64"); ok {
+		t.Fatal("cmdline accepted for another architecture's console")
+	}
+
+	if _, ok := bootedRootArgs(filepath.Join(dir, "missing"), "x86_64"); ok {
+		t.Fatal("missing cmdline accepted")
+	}
+}
+
+func TestMountOfPicksTheDeepestBlockMount(t *testing.T) {
+	mounts := filepath.Join(t.TempDir(), "mounts")
+	content := "/dev/routier/root / xfs rw 0 0\nproc /proc proc rw 0 0\n/dev/sda1 /boot/efi vfat rw 0 0\ntmpfs /boot/tmp tmpfs rw 0 0\n"
+	if err := os.WriteFile(mounts, []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	m, err := mountOf(mounts, "/boot")
+	if err != nil || m.Device != "/dev/routier/root" || m.Point != "/" {
+		t.Fatalf("mount = %+v, err = %v", m, err)
+	}
+
+	m, err = mountOf(mounts, "/boot/efi/EFI")
+	if err != nil || m.Device != "/dev/sda1" || m.Point != "/boot/efi" {
+		t.Fatalf("mount = %+v, err = %v", m, err)
+	}
+}
+
+func TestInnerPathFollowsTheMountPoint(t *testing.T) {
+	if got := innerPath("/", "/boot/initramfs-lts"); got != "/boot/initramfs-lts" {
+		t.Fatalf("root mount: %q", got)
+	}
+
+	if got := innerPath("/boot", "/boot/initramfs-lts"); got != "/initramfs-lts" {
+		t.Fatalf("boot mount: %q", got)
+	}
+}

@@ -64,6 +64,12 @@ func bootHookPost() error {
 
 	_, owned := boot.OwnedRootArgs("/")
 	kernelChanged := err == nil && strings.TrimSpace(string(before)) != kernelFingerprint()
+	if len(saved) == 0 && !owned && kernelChanged {
+		if booted, ok := boot.BootedRootArgs(boot.HostArch()); ok {
+			saved = []byte(booted)
+		}
+	}
+
 	replaced := len(saved) > 0 && !owned
 	if !kernelChanged && !replaced {
 		return nil
@@ -86,6 +92,10 @@ func bootHookPost() error {
 
 	if written {
 		_, _ = fmt.Fprintf(os.Stderr, "routier: bootloader set to boot linux-%s (%s)\n", chosen.Flavor, chosen.Version)
+	}
+
+	if err := boot.Settle(chosen.Flavor); err != nil {
+		warn("%v. Do not reboot until grub-fstest reads the kernel and initramfs.", err)
 	}
 
 	return nil

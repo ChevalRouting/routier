@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -185,8 +186,41 @@ const (
 
 var rootArgPattern = regexp.MustCompile(`(^|\s)(root|rootfstype)=\S+`)
 
+func serialConsole(arch string) string {
+	return map[string]string{"aarch64": "ttyAMA0", "x86_64": "ttyS0"}[arch]
+}
+
+func BootedRootArgs(arch string) (string, bool) {
+	return bootedRootArgs("/proc/cmdline", arch)
+}
+
+func bootedRootArgs(path, arch string) (string, bool) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", false
+	}
+
+	fields := strings.Fields(string(data))
+	if !slices.Contains(fields, "rootwait") || !slices.Contains(fields, "console="+serialConsole(arch)+",115200") {
+		return "", false
+	}
+
+	var args []string
+	for _, f := range fields {
+		if rootArgPattern.MatchString(f) {
+			args = append(args, f)
+		}
+	}
+
+	if len(args) == 0 {
+		return "", false
+	}
+
+	return strings.Join(args, " "), true
+}
+
 func GrubConfig(arch, flavor, rootArgs string) string {
-	console := map[string]string{"aarch64": "ttyAMA0", "x86_64": "ttyS0"}[arch]
+	console := serialConsole(arch)
 	return fmt.Sprintf(`insmod part_gpt
 insmod fat
 insmod lvm
