@@ -5,6 +5,7 @@ import (
 
 	"github.com/ChevalRouting/routier/pkg/apply"
 	"github.com/ChevalRouting/routier/pkg/config"
+	"github.com/ChevalRouting/routier/pkg/net/netlink"
 	"github.com/ChevalRouting/routier/pkg/render"
 	"github.com/ChevalRouting/routier/pkg/svc"
 	"github.com/spf13/cobra"
@@ -70,6 +71,15 @@ func runPlan(module string, resolve bool, raw bool, check bool, args []string) e
 
 		_, _ = fmt.Printf("--- %s -> %s ---\n", o.Name, o.Dest)
 		_, _ = fmt.Println(o.Content)
+	}
+
+	if lines := netlink.EthtoolPlan(cfg); len(lines) > 0 && (module == "" || module == "ethtool") {
+		_, _ = fmt.Println("--- ethtool -> interfaces ---")
+		for _, line := range lines {
+			_, _ = fmt.Println(line)
+		}
+
+		_, _ = fmt.Println()
 	}
 
 	if check {

@@ -105,10 +105,22 @@ export interface ConfigInterface {
     mtu?: number;
     /**
      *
+     * @type {{ [key: string]: boolean; }}
+     * @memberof ConfigInterface
+     */
+    offload?: { [key: string]: boolean; };
+    /**
+     *
      * @type {string}
      * @memberof ConfigInterface
      */
     remote?: string;
+    /**
+     *
+     * @type {{ [key: string]: string; }}
+     * @memberof ConfigInterface
+     */
+    rx_flow_hash?: { [key: string]: string; };
     /**
      *
      * @type {string}
@@ -178,7 +190,9 @@ export function ConfigInterfaceFromJSONTyped(json: any, ignoreDiscriminator: boo
         'local': json['local'] == null ? undefined : json['local'],
         'mode': json['mode'] == null ? undefined : json['mode'],
         'mtu': json['mtu'] == null ? undefined : json['mtu'],
+        'offload': json['offload'] == null ? undefined : json['offload'],
         'remote': json['remote'] == null ? undefined : json['remote'],
+        'rx_flow_hash': json['rx_flow_hash'] == null ? undefined : json['rx_flow_hash'],
         'select': json['select'] == null ? undefined : json['select'],
         'ttl': json['ttl'] == null ? undefined : json['ttl'],
         'type': json['type'] == null ? undefined : json['type'],
@@ -208,7 +222,9 @@ export function ConfigInterfaceToJSONTyped(value?: ConfigInterface | null, ignor
         'local': value['local'],
         'mode': value['mode'],
         'mtu': value['mtu'],
+        'offload': value['offload'],
         'remote': value['remote'],
+        'rx_flow_hash': value['rx_flow_hash'],
         'select': value['select'],
         'ttl': value['ttl'],
         'type': value['type'],

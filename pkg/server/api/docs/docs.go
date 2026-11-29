@@ -1708,8 +1708,20 @@ const docTemplate = `{
                     "mtu": {
                         "type": "integer"
                     },
+                    "offload": {
+                        "additionalProperties": {
+                            "type": "boolean"
+                        },
+                        "type": "object"
+                    },
                     "remote": {
                         "type": "string"
+                    },
+                    "rx_flow_hash": {
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "type": "object"
                     },
                     "select": {
                         "type": "string"

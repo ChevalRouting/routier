@@ -113,6 +113,10 @@ func runEdit(timeout int, noArm bool, noApply bool, cmd *cobra.Command, args []s
 		log.Info().Int("timeout", timeout).Msg("confirm pending: routier confirm")
 	}
 
+	if armTimeout > 0 && !res.Armed {
+		log.Warn().Msg("no change to confirm, rollback timer not armed")
+	}
+
 	log.Info().Msg("applied")
 	return nil
 }

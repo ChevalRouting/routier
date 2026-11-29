@@ -233,6 +233,10 @@ func runApply(timeout int, noArm bool, noDiff bool, source string, friendsCache 
 		log.Info().Int("timeout", timeout).Msg("confirm pending: routier confirm")
 	}
 
+	if armTimeout > 0 && !res.Armed {
+		log.Warn().Msg("no change to confirm, rollback timer not armed")
+	}
+
 	motd.Write(cmd.Context(), "", "")
 	log.Info().Msg("applied")
 	return nil

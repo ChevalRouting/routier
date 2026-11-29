@@ -1,6 +1,7 @@
 package managers
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -25,15 +26,26 @@ var applyMu sync.Mutex
 
 const LastAppliedPath = "/var/lib/routier/last-applied.yml"
 
-func saveLastApplied(cfg *config.Config) {
+func saveLastApplied(cfg *config.Config) bool {
+	return writeLastApplied(LastAppliedPath, cfg)
+}
+
+func writeLastApplied(path string, cfg *config.Config) bool {
 	data, err := yaml.Marshal(cfg)
 	if err != nil {
-		return
+		return false
 	}
 
-	if err := os.WriteFile(LastAppliedPath, data, 0600); err != nil {
+	previous, _ := os.ReadFile(path)
+	if err := os.WriteFile(path, data, 0600); err != nil {
 		log.Warn().Err(err).Msg("save last-applied config")
 	}
+
+	return !bytes.Equal(previous, data)
+}
+
+func shouldArm(timeout int, snapID string, changed []string, configChanged bool) bool {
+	return timeout > 0 && snapID != "" && (len(changed) > 0 || configChanged)
 }
 
 const applyLockFile = "/var/lib/routier/apply.lock"
@@ -209,12 +221,13 @@ func applyConfig(ctx context.Context, cfg *config.Config, outputs []render.Outpu
 		}
 	}
 
+	configChanged := false
 	if !opts.DryRun {
-		saveLastApplied(cfg)
+		configChanged = saveLastApplied(cfg)
 		pruneSwitchImages()
 	}
 
-	if arm.timeout > 0 && snapID != "" && len(changed) > 0 {
+	if shouldArm(arm.timeout, snapID, changed, configChanged) {
 		if perr := setPending(snapID, arm.timeout, opts.Source, opts.configPath(), arm.persist); perr != nil {
 			if warnings != nil {
 				*warnings = append(*warnings, fmt.Sprintf("failed to set pending: %v", perr))

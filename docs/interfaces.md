@@ -29,6 +29,41 @@ Fields:
 - `vlan` - tag the interface as a VLAN subinterface (see below).
 - `bridge` - turn the interface into a bridge (see below).
 - `bond` - aggregate several NICs into a bond (see below).
+- `offload` - NIC features to force on or off (see below).
+- `rx_flow_hash` - receive hash fields per flow type (see below).
+
+### NIC offloads and receive hashing
+
+`offload` and `rx_flow_hash` tune the network card through `ethtool`. They
+work on physical NICs and on bonds or VLANs whose feature flags the kernel lets
+you change. routier reads the current state first and only changes what
+differs, so an apply that changes nothing never resets a link.
+
+```yaml
+interfaces:
+  core1:
+    select: mac(a0:36:9f:52:da:f4)
+    rx_flow_hash:
+      udp4: sdfn
+      udp6: sdfn
+  core:
+    type: bond
+    bond:
+      members: [core1, core2]
+    offload:
+      tx-udp_tnl-csum-segmentation: false
+```
+
+- `offload` maps an `ethtool -k` feature name to `true` (on) or `false` (off).
+- `rx_flow_hash` maps a flow type (`tcp4`, `udp4`, `tcp6`, `udp6`, ...) to the
+  `ethtool -N rx-flow-hash` field letters: `m` L2 destination, `v` VLAN tag,
+  `t` L3 protocol, `s` source IP, `d` destination IP, `f` source port,
+  `n` destination port. `sdfn` hashes UDP on addresses and ports, which spreads
+  several WireGuard tunnels between the same two hosts over all receive queues.
+
+`routier plan` lists every setting under `--- ethtool -> interfaces ---` with
+the current value and whether apply will change it. Settings are applied on
+every apply, including the boot apply, so they survive a reboot.
 
 VRRP failover groups live under `routing.vrrp` and reference an interface by
 name (see [routing](routing.md)).

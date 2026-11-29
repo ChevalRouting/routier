@@ -192,6 +192,7 @@ func ReconcileLinksWithVPN(cfg *config.Config, dryRun bool, applyVPN func() erro
 	}
 
 	applyLinkSettings(desired, actual, dryRun)
+	applyEthtool(cfg, dryRun)
 	keepBridgedFramesOutOfNetfilter(cfg, sysctlRoot, dryRun)
 	keepAnycastGatewaysLocal(cfg, sysctlRoot, dryRun)
 	acceptLeakedReturns(cfg, sysctlRoot, dryRun)
