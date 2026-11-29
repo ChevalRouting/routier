@@ -247,6 +247,11 @@ tasks:
     desc: 'Build a bootable Alpine ISO'
     cmds:
       - task: 'apk'
+      - task: 'iso-image'
+  iso-image:
+    desc: 'Build a bootable Alpine ISO from the packages already in dist'
+    cmds:
+      - task: 'builder'
       - task: 'aports'
       - |
         set -e

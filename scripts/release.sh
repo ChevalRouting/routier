@@ -77,7 +77,7 @@ send $(cd dist && ls "$ALPINE_VERSION/$ARCH/routier-$VERSION-r$RELEASE.apk" "$AL
 repo add "v$ALPINE_VERSION/$CHANNEL" "$ARCH" "$VERSION" "$RELEASE"
 
 for flavor in $ISO_FLAVORS; do
-	"$TASK" iso VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" ALPINE_VERSION="$ALPINE_VERSION" FLAVOR="$flavor" CHANNEL="$CHANNEL" PODMAN_TTY=
+	"$TASK" iso-image VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" ALPINE_VERSION="$ALPINE_VERSION" FLAVOR="$flavor" CHANNEL="$CHANNEL" PODMAN_TTY=
 	image=routier-$flavor
 	[ "$flavor" = lts ] && image=routier
 	send "iso/$(basename "$(ls -t dist/iso/"$image"-[0-9]*-"$ARCH".iso | head -1)")"

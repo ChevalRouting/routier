@@ -1,0 +1,200 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  VERSION: 1.0.0
+  CONTAINER: docker
+
+jobs:
+  version:
+    runs-on: docker
+    container:
+      image: docker.io/library/alpine:3.24
+    outputs:
+      release: ${{ steps.v.outputs.release }}
+      tag: ${{ steps.v.outputs.tag }}
+      alpine: ${{ steps.v.outputs.alpine }}
+    steps:
+      - name: Install tools
+        run: apk add --no-cache git nodejs
+
+      - uses: actions/checkout@v4
+
+      - name: Pick the release number
+        id: v
+        run: |
+          last=$(git ls-remote --tags origin "refs/tags/v$VERSION-r*" | sed -n "s|.*refs/tags/v$VERSION-r\([0-9]*\)$|\1|p" | sort -n | tail -1)
+          release=$((${last:-0} + 1))
+          echo "release=$release" >> "$FORGEJO_OUTPUT"
+          echo "tag=v$VERSION-r$release" >> "$FORGEJO_OUTPUT"
+          echo "alpine=$(sed -n 's/^  ALPINE_VERSION: .*default "\([0-9.]*\)".*/\1/p' Taskfile.yml)" >> "$FORGEJO_OUTPUT"
+          echo "building routier $VERSION-r$release ($(git rev-parse --short HEAD))"
+
+  packages:
+    needs: version
+    runs-on: ${{ matrix.arch == 'aarch64' && 'routier-build-arm64' || 'routier-build' }}
+    strategy:
+      matrix:
+        arch: [x86_64, aarch64]
+    container:
+      image: docker.io/library/alpine:3.24
+      volumes:
+        - /var/lib/routier-runner/work:/var/lib/routier-runner/work
+    env:
+      RELEASE: ${{ needs.version.outputs.release }}
+      ARCH: ${{ matrix.arch }}
+      WORK: /var/lib/routier-runner/work/${{ forgejo.run_id }}-packages-${{ matrix.arch }}
+    steps:
+      - name: Install tools
+        run: apk add --no-cache bash docker-cli git nodejs openssl
+
+      - uses: actions/checkout@v4
+
+      - name: Install Task
+        uses: https://github.com/go-task/setup-task@v2
+        with:
+          version: 3.53.1
+
+      - name: Stage the work tree
+        env:
+          ROUTIER_RSA: ${{ secrets.ROUTIER_RSA }}
+          ROUTIER_RSA_PUB: ${{ secrets.ROUTIER_RSA_PUB }}
+        run: |
+          rm -rf "$WORK"
+          mkdir -p "$WORK"
+          cp -a . "$WORK"
+          printf '%s\n' "$ROUTIER_RSA" > "$WORK/routier.rsa"
+          printf '%s\n' "$ROUTIER_RSA_PUB" > "$WORK/routier.rsa.pub"
+          chmod 600 "$WORK/routier.rsa"
+
+      - name: Build packages
+        run: cd "$WORK" && task apk VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" PODMAN_TTY=
+
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.arch }}
+          path: ${{ env.WORK }}/dist/${{ needs.version.outputs.alpine }}/${{ env.ARCH }}
+
+      - name: Clean up
+        if: always()
+        run: rm -rf "$WORK"
+
+  iso:
+    needs: [version, packages]
+    runs-on: ${{ matrix.arch == 'aarch64' && 'routier-build-arm64' || 'routier-build' }}
+    container:
+      image: docker.io/library/alpine:3.24
+      volumes:
+        - /var/lib/routier-runner/work:/var/lib/routier-runner/work
+    strategy:
+      matrix:
+        arch: [x86_64, aarch64]
+        flavor: [installer, installer-virt]
+    env:
+      RELEASE: ${{ needs.version.outputs.release }}
+      ARCH: ${{ matrix.arch }}
+      WORK: /var/lib/routier-runner/work/${{ forgejo.run_id }}-iso-${{ matrix.arch }}-${{ matrix.flavor }}
+    steps:
+      - name: Install tools
+        run: apk add --no-cache bash docker-cli git nodejs
+
+      - uses: actions/checkout@v4
+
+      - name: Install Task
+        uses: https://github.com/go-task/setup-task@v2
+        with:
+          version: 3.53.1
+
+      - uses: https://code.forgejo.org/forgejo/download-artifact@v4
+        with:
+          name: packages-${{ matrix.arch }}
+          path: dist/${{ needs.version.outputs.alpine }}/${{ env.ARCH }}
+
+      - name: Stage the work tree
+        env:
+          ROUTIER_RSA: ${{ secrets.ROUTIER_RSA }}
+          ROUTIER_RSA_PUB: ${{ secrets.ROUTIER_RSA_PUB }}
+        run: |
+          rm -rf "$WORK"
+          mkdir -p "$WORK"
+          cp -a . "$WORK"
+          printf '%s\n' "$ROUTIER_RSA" > "$WORK/routier.rsa"
+          printf '%s\n' "$ROUTIER_RSA_PUB" > "$WORK/routier.rsa.pub"
+          chmod 600 "$WORK/routier.rsa"
+
+      - name: Build the ISO
+        run: cd "$WORK" && task iso-image VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" FLAVOR='${{ matrix.flavor }}' CHANNEL=stable PODMAN_TTY=
+
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        with:
+          name: iso-${{ matrix.arch }}-${{ matrix.flavor }}
+          path: ${{ env.WORK }}/dist/iso/routier-${{ matrix.flavor }}-${{ env.VERSION }}-r${{ env.RELEASE }}-${{ env.ARCH }}.iso
+          compression-level: 0
+
+      - name: Clean up
+        if: always()
+        run: rm -rf "$WORK"
+
+  release:
+    needs: [version, packages, iso]
+    runs-on: routier-build
+    container:
+      image: docker.io/library/alpine:3.24
+    env:
+      RELEASE: ${{ needs.version.outputs.release }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - name: Install tools
+        run: apk add --no-cache curl jq nodejs
+
+      - uses: https://code.forgejo.org/forgejo/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Collect assets
+        run: |
+          mkdir -p release
+          for arch in x86_64 aarch64; do
+            for apk in artifacts/packages-"$arch"/*-"$VERSION-r$RELEASE".apk; do
+              cp "$apk" "release/$(basename "$apk" .apk)-$arch.apk"
+            done
+          done
+          cp artifacts/packages-x86_64/routier.rsa.pub release/
+          cp artifacts/iso-*/*.iso release/
+          cd release && sha256sum * > SHA256SUMS && ls -l
+
+      - name: Publish the release
+        env:
+          TOKEN: ${{ forgejo.token }}
+          API: ${{ forgejo.api_url }}/repos/${{ forgejo.repository }}
+        run: |
+          id=$(jq -n --arg tag "$TAG" --arg sha "$FORGEJO_SHA" '{tag_name: $tag, target_commitish: $sha, name: $tag}' |
+            curl -fsS -X POST -H "Authorization: token $TOKEN" -H 'Content-Type: application/json' -d @- "$API/releases" |
+            jq -r .id)
+          for asset in release/*; do
+            curl -fsS -X POST -H "Authorization: token $TOKEN" \
+              -F "attachment=@$asset" "$API/releases/$id/assets?name=$(basename "$asset")" > /dev/null
+            echo "uploaded $(basename "$asset")"
+          done
+
+  cleanup:
+    needs: [version, packages, iso, release]
+    if: always()
+    runs-on: ${{ matrix.arch == 'aarch64' && 'routier-build-arm64' || 'routier-build' }}
+    container:
+      image: docker.io/library/alpine:3.24
+    strategy:
+      matrix:
+        arch: [x86_64, aarch64]
+    steps:
+      - name: Remove the builder image
+        run: |
+          apk add --no-cache docker-cli
+          docker image rm "routier:$VERSION-${{ needs.version.outputs.release }}-alpine${{ needs.version.outputs.alpine }}" 2>/dev/null || true

@@ -119,6 +119,8 @@ repository with `task publish REPO_TARGET=/some/dir` (see
   `stable` (mainline stable, from the community repo), default `lts`. The arch is
   encoded in the filename, so a mismatched arch will not boot the target
   hardware. `task iso-all` builds every arch/flavor combination.
+  `task iso-image` builds the ISO from the packages already in `dist/` for
+  `VERSION` and `RELEASE` instead of rebuilding them.
 - `task iso FLAVOR=installer` builds a light installer ISO instead of the
   run-from-RAM appliance. The live system boots a minimal RAM footprint (disk
   tools, DHCP on every interface, the `routier` binary and the web UI, no
