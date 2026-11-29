@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sync"
 	"syscall"
 	"time"
@@ -48,8 +49,6 @@ func shouldArm(timeout int, snapID string, changed []string, configChanged bool)
 	return timeout > 0 && snapID != "" && (len(changed) > 0 || configChanged)
 }
 
-const applyLockFile = "/var/lib/routier/apply.lock"
-
 type ApplyOptions struct {
 	DryRun        bool
 	ReloadAll     bool
@@ -61,12 +60,13 @@ type ApplyOptions struct {
 func acquireApplyLock(ctx context.Context) (func(), error) {
 	applyMu.Lock()
 
-	if err := os.MkdirAll("/var/lib/routier", 0700); err != nil {
+	dir := filepath.Dir(pendingFile)
+	if err := os.MkdirAll(dir, 0700); err != nil {
 		applyMu.Unlock()
 		return nil, fmt.Errorf("create routier dir: %w", err)
 	}
 
-	f, err := os.OpenFile(applyLockFile, os.O_CREATE|os.O_RDWR, 0600)
+	f, err := os.OpenFile(filepath.Join(dir, "apply.lock"), os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
 		applyMu.Unlock()
 		return nil, fmt.Errorf("open apply lock: %w", err)
