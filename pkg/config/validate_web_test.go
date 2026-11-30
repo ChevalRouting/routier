@@ -66,6 +66,9 @@ func TestValidateWebReportsMistakes(t *testing.T) {
 		"eab_kid and eab_key must be set together":              {ACME: &WebACME{EABKID: "kid", Domains: []string{"rt1.example.net"}}},
 		"web.tls.acme.eab_key must be base64url encoded":        {ACME: &WebACME{EABKID: "kid", EABKey: "not base64!", Domains: []string{"rt1.example.net"}}},
 		`web.tls.acme.ca_pem must contain a PEM certificate`:    {ACME: &WebACME{CAPEM: "not a certificate", Domains: []string{"rt1.example.net"}}},
+		`web.tls.acme.vrf "services" not found in vrfs`:        {ACME: &WebACME{VRF: "services", Domains: []string{"rt1.example.net"}}},
+		"web.tls.acme.sources needs web.tls.acme.vrf":           {ACME: &WebACME{Sources: []string{"192.0.2.1"}, Domains: []string{"rt1.example.net"}}},
+		`web.tls.acme.sources: "nope" is not an IP address`:     {ACME: &WebACME{Sources: []string{"nope"}, Domains: []string{"rt1.example.net"}}},
 	}
 	for want, tls := range cases {
 		errs := strings.Join(webErrors(tls), "\n")
@@ -129,5 +132,23 @@ func TestValidateWebVRFListenersReportMistakes(t *testing.T) {
 		if !strings.Contains(errs, want) {
 			t.Errorf("want %q, got %q", want, errs)
 		}
+	}
+}
+
+func TestValidateWebACMESourcesMustLiveInTheVRF(t *testing.T) {
+	var messages []string
+	add := func(msg string, args ...any) { messages = append(messages, fmt.Sprintf(msg, args...)) }
+	cfg := &Config{
+		VRFs: map[string]*VRFConfig{"services": {Table: 2310}},
+		Interfaces: map[string]*Interface{
+			"acme-common": {Type: "dummy", VRF: "services", Addresses: []string{"192.0.2.2/32", "2001:db8::2/128"}},
+			"dum0":        {Type: "dummy", Addresses: []string{"192.0.2.9/32"}},
+		},
+		Web: &Web{TLS: &WebTLS{ACME: &WebACME{Domains: []string{"rt1.example.net"}, VRF: "services", Sources: []string{"192.0.2.2", "2001:db8::2", "192.0.2.9"}}}},
+	}
+	validateWeb(cfg, add)
+	joined := strings.Join(messages, "\n")
+	if len(messages) != 1 || !strings.Contains(joined, "192.0.2.9 is not an address of an interface in vrf services") {
+		t.Fatalf("unexpected errors:\n%s", joined)
 	}
 }

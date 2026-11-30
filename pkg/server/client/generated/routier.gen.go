@@ -1157,13 +1157,15 @@ type ConfigWeb struct {
 
 // ConfigWebACME defines model for config.WebACME.
 type ConfigWebACME struct {
-	CaPem     *string  `json:"ca_pem,omitempty"`
-	Directory *string  `json:"directory,omitempty"`
-	Domains   []string `json:"domains"`
-	EabKey    *string  `json:"eab_key,omitempty"`
-	EabKid    *string  `json:"eab_kid,omitempty"`
-	Email     *string  `json:"email,omitempty"`
-	HttpPort  *int     `json:"http_port,omitempty"`
+	CaPem     *string   `json:"ca_pem,omitempty"`
+	Directory *string   `json:"directory,omitempty"`
+	Domains   []string  `json:"domains"`
+	EabKey    *string   `json:"eab_key,omitempty"`
+	EabKid    *string   `json:"eab_kid,omitempty"`
+	Email     *string   `json:"email,omitempty"`
+	HttpPort  *int      `json:"http_port,omitempty"`
+	Sources   *[]string `json:"sources,omitempty"`
+	Vrf       *string   `json:"vrf,omitempty"`
 }
 
 // ConfigWebTLS defines model for config.WebTLS.

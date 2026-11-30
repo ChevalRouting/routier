@@ -60,6 +60,38 @@ func DeviceControl(device string) ControlFunc {
 	return func(_, _ string, conn syscall.RawConn) error { return bindToDevice(device, conn) }
 }
 
+type sourceControl struct {
+	device  string
+	sources []netip.Addr
+}
+
+func SourceControl(device string, sources []netip.Addr) ControlFunc {
+	return sourceControl{device: device, sources: sources}.control
+}
+
+func (s sourceControl) control(network, _ string, conn syscall.RawConn) error {
+	if err := bindToDevice(s.device, conn); err != nil {
+		return err
+	}
+
+	source, ok := Source(network, s.sources)
+	if !ok {
+		return nil
+	}
+
+	return bindAddress(source, conn)
+}
+
+func Source(network string, sources []netip.Addr) (netip.Addr, bool) {
+	for _, source := range sources {
+		if (network == "tcp4" && source.Is4()) || (network == "tcp6" && source.Is6() && !source.Is4In6()) {
+			return source, true
+		}
+	}
+
+	return netip.Addr{}, false
+}
+
 func Listen(ctx context.Context, listener config.WebVRFListener) (net.Listener, error) {
 	lc := net.ListenConfig{Control: DeviceControl(listener.VRF)}
 	return lc.Listen(ctx, "tcp", Address(listener))

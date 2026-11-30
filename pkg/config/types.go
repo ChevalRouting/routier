@@ -53,6 +53,8 @@ type WebACME struct {
 	CAPEM     string   `yaml:"ca_pem,omitempty"        json:"ca_pem,omitempty" validate:"optional"`
 	EABKID    string   `yaml:"eab_kid,omitempty"       json:"eab_kid,omitempty" validate:"optional"`
 	EABKey    string   `yaml:"eab_key,omitempty"       json:"eab_key,omitempty" validate:"optional"`
+	VRF       string   `yaml:"vrf,omitempty"           json:"vrf,omitempty" validate:"optional"`
+	Sources   []string `yaml:"sources,omitempty"       json:"sources,omitempty" validate:"optional"`
 }
 
 type Switch struct {

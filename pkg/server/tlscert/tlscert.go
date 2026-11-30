@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/ChevalRouting/certs"
 	"github.com/ChevalRouting/routier/pkg/config"
+	"github.com/ChevalRouting/routier/pkg/server/vrflisten"
 	"github.com/rs/zerolog/log"
 )
 
@@ -87,6 +89,18 @@ func (p Paths) settings(web config.WebTLS) certs.Settings {
 
 		if a.CAPEM != "" {
 			settings.ACME.CAFile = p.acmeCAFile()
+		}
+
+		if a.VRF != "" {
+			var sources []netip.Addr
+			for _, source := range a.Sources {
+				if address, err := netip.ParseAddr(source); err == nil {
+					sources = append(sources, address)
+				}
+			}
+
+			settings.ACME.DialControl = certs.Control(vrflisten.SourceControl(a.VRF, sources))
+			settings.ACME.ChallengeControls = []certs.Control{certs.Control(vrflisten.DeviceControl(a.VRF))}
 		}
 	}
 

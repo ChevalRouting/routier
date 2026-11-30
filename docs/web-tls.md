@@ -54,6 +54,8 @@ web:
 | `ca_pem` | system CAs | PEM bundle that the ACME server's HTTPS certificate chains to, for a private CA |
 | `eab_kid`, `eab_key` | none | external account binding, for CAs that require one; `eab_key` is base64url |
 | `http_port` | `80` | port of the HTTP-01 challenge listener |
+| `vrf` | none | VRF the CA lives in: the ACME client connects from inside it, and a second challenge listener bound to it answers the CA's HTTP-01 checks next to the default one |
+| `sources` | kernel choice | addresses the ACME client binds in `vrf`, one per family; use addresses only this router announces, never an anycast, so the CA's replies come back here |
 
 Validation uses HTTP-01 only: the CA connects to port 80 of each domain and
 `routier-ui` answers on `http_port` with the challenge token. The listener

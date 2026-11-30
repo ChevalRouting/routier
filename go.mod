@@ -3,7 +3,7 @@ module github.com/ChevalRouting/routier
 go 1.25.0
 
 require (
-	github.com/ChevalRouting/certs v0.0.0-20261030082911-6886d0d94ffb
+	github.com/ChevalRouting/certs v0.0.0-20261130092603-f682d9cb9f63
 	github.com/creack/pty v1.1.24
 	github.com/go-chi/chi/v5 v5.3.0
 	github.com/go-playground/validator/v10 v10.30.1

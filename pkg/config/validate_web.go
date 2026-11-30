@@ -94,6 +94,23 @@ func validateWebACME(cfg *Config, a *WebACME, add addfunc) {
 		add("web.tls.acme: eab_kid and eab_key must be set together")
 	}
 
+	if a.VRF != "" && cfg.VRFs[a.VRF] == nil {
+		add("web.tls.acme.vrf %q not found in vrfs", a.VRF)
+	}
+
+	if len(a.Sources) > 0 && a.VRF == "" {
+		add("web.tls.acme.sources needs web.tls.acme.vrf")
+	}
+
+	for _, source := range a.Sources {
+		address, err := netip.ParseAddr(source)
+		if err != nil {
+			add("web.tls.acme.sources: %q is not an IP address", source)
+		} else if a.VRF != "" && !vrfHasAddress(cfg, a.VRF, address) {
+			add("web.tls.acme.sources: %s is not an address of an interface in vrf %s", source, a.VRF)
+		}
+	}
+
 	if _, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(a.EABKey, "=")); a.EABKey != "" && err != nil {
 		add("web.tls.acme.eab_key must be base64url encoded")
 	}

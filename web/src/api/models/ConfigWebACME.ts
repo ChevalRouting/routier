@@ -61,6 +61,18 @@ export interface ConfigWebACME {
      * @memberof ConfigWebACME
      */
     http_port?: number;
+    /**
+     *
+     * @type {Array<string>}
+     * @memberof ConfigWebACME
+     */
+    sources?: Array<string>;
+    /**
+     *
+     * @type {string}
+     * @memberof ConfigWebACME
+     */
+    vrf?: string;
 }
 
 /**
@@ -88,6 +100,8 @@ export function ConfigWebACMEFromJSONTyped(json: any, ignoreDiscriminator: boole
         'eab_kid': json['eab_kid'] == null ? undefined : json['eab_kid'],
         'email': json['email'] == null ? undefined : json['email'],
         'http_port': json['http_port'] == null ? undefined : json['http_port'],
+        'sources': json['sources'] == null ? undefined : json['sources'],
+        'vrf': json['vrf'] == null ? undefined : json['vrf'],
     };
 }
 
@@ -109,5 +123,7 @@ export function ConfigWebACMEToJSONTyped(value?: ConfigWebACME | null, ignoreDis
         'eab_kid': value['eab_kid'],
         'email': value['email'],
         'http_port': value['http_port'],
+        'sources': value['sources'],
+        'vrf': value['vrf'],
     };
 }

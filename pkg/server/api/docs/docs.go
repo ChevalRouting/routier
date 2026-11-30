@@ -3311,6 +3311,16 @@ const docTemplate = `{
                     },
                     "http_port": {
                         "type": "integer"
+                    },
+                    "sources": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "vrf": {
+                        "type": "string"
                     }
                 },
                 "required": [

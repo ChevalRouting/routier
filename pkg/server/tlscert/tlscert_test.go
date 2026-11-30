@@ -107,6 +107,15 @@ func TestSettingsMapToTheCertsModule(t *testing.T) {
 	if defaults.ACME.ChallengeAddr != "" || defaults.ACME.CAFile != "" || defaults.ACME.Directory != "" {
 		t.Fatalf("defaults should be left to the certs module: %+v", defaults.ACME)
 	}
+
+	if defaults.ACME.DialControl != nil || defaults.ACME.ChallengeControls != nil {
+		t.Fatal("without a vrf the acme client and challenge listener stay in the default vrf")
+	}
+
+	vrf := paths.settings(config.WebTLS{ACME: &config.WebACME{Domains: []string{"rt1.example.net"}, VRF: "services", Sources: []string{"192.0.2.2", "2001:db8::2"}}})
+	if vrf.ACME.DialControl == nil || len(vrf.ACME.ChallengeControls) != 1 {
+		t.Fatalf("a vrf binds the acme client and adds a challenge listener in it: %+v", vrf.ACME)
+	}
 }
 
 func TestACMECAIsWrittenFromTheInlineBundle(t *testing.T) {
