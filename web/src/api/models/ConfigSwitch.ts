@@ -88,6 +88,12 @@ export interface ConfigSwitch {
      * @memberof ConfigSwitch
      */
     uplink?: string;
+    /**
+     *
+     * @type {string}
+     * @memberof ConfigSwitch
+     */
+    vrf?: string;
 }
 
 /**
@@ -118,6 +124,7 @@ export function ConfigSwitchFromJSONTyped(json: any, ignoreDiscriminator: boolea
         'scheme': json['scheme'] == null ? undefined : json['scheme'],
         'tls_skip_verify': json['tls_skip_verify'] == null ? undefined : json['tls_skip_verify'],
         'uplink': json['uplink'] == null ? undefined : json['uplink'],
+        'vrf': json['vrf'] == null ? undefined : json['vrf'],
     };
 }
 
@@ -141,5 +148,6 @@ export function ConfigSwitchToJSONTyped(value?: ConfigSwitch | null, ignoreDiscr
         'scheme': value['scheme'],
         'tls_skip_verify': value['tls_skip_verify'],
         'uplink': value['uplink'],
+        'vrf': value['vrf'],
     };
 }

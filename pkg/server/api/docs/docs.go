@@ -2873,6 +2873,9 @@ const docTemplate = `{
                     },
                     "uplink": {
                         "type": "string"
+                    },
+                    "vrf": {
+                        "type": "string"
                     }
                 },
                 "required": [

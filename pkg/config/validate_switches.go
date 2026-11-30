@@ -66,6 +66,10 @@ func validateSwitch(cfg *Config, catalog *model.Catalog, name string, sw *Switch
 		add("switches.%s.interface %q not found in interfaces", name, sw.Interface)
 	}
 
+	if sw.VRF != "" && cfg.VRFs[sw.VRF] == nil {
+		add("switches.%s.vrf %q not found in vrfs", name, sw.VRF)
+	}
+
 	found, err := catalog.Get(sw.Model)
 	if err != nil {
 		add("switches.%s.model %q is not a known switch model", name, sw.Model)

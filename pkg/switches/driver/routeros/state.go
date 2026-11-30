@@ -127,7 +127,7 @@ func New(target driver.Target) (driver.Driver, error) {
 
 	client := NewClient(ClientConfig{
 		Host: target.Host, Scheme: target.Scheme, Port: port, Username: username, Password: target.Credentials["password"],
-		TLSSkipVerify: target.TLSSkipVerify,
+		TLSSkipVerify: target.TLSSkipVerify, VRF: target.VRF,
 	})
 	return &Driver{client: client}, nil
 }

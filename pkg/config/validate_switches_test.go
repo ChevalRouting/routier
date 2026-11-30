@@ -93,3 +93,20 @@ func TestValidateSwitchesGenericModelAcceptsAnyPort(t *testing.T) {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
 }
+
+func TestValidateSwitchesChecksTheVRF(t *testing.T) {
+	cfg := switchConfig(&Switch{Model: "mikrotik-crs310-8g-2s", Host: "10.0.0.2", VRF: "infra"})
+	var messages []string
+	add := func(msg string, args ...any) { messages = append(messages, fmt.Sprintf(msg, args...)) }
+	validateSwitches(cfg, add)
+	if joined := strings.Join(messages, "\n"); !strings.Contains(joined, `switches.crs310.vrf "infra" not found in vrfs`) {
+		t.Fatalf("unexpected errors:\n%s", joined)
+	}
+
+	messages = nil
+	cfg.VRFs = map[string]*VRFConfig{"infra": {}}
+	validateSwitches(cfg, add)
+	if len(messages) != 0 {
+		t.Fatalf("unexpected errors: %v", messages)
+	}
+}

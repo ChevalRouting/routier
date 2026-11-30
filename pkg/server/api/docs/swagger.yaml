@@ -1938,6 +1938,8 @@ components:
           type: boolean
         uplink:
           type: string
+        vrf:
+          type: string
       required:
       - host
       - model

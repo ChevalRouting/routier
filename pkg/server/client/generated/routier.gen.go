@@ -1014,6 +1014,7 @@ type ConfigSwitch struct {
 	Scheme        *string                            `json:"scheme,omitempty"`
 	TlsSkipVerify *bool                              `json:"tls_skip_verify,omitempty"`
 	Uplink        *string                            `json:"uplink,omitempty"`
+	Vrf           *string                            `json:"vrf,omitempty"`
 }
 
 // ConfigSwitchBondConfig defines model for config.SwitchBondConfig.

@@ -71,7 +71,7 @@ func (e *Engine) Connect(ctx context.Context, name string, sw *config.Switch) (d
 		return nil, err
 	}
 
-	return e.drivers.New(m.Driver, driver.Target{Host: sw.Host, Scheme: sw.Scheme, Port: sw.Port, TLSSkipVerify: sw.TLSSkipVerify, Credentials: creds})
+	return e.drivers.New(m.Driver, driver.Target{Host: sw.Host, Scheme: sw.Scheme, Port: sw.Port, TLSSkipVerify: sw.TLSSkipVerify, VRF: sw.VRF, Credentials: creds})
 }
 
 func (e *Engine) State(ctx context.Context, name string, sw *config.Switch) (types.SwitchState, error) {

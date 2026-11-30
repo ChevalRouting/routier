@@ -15,6 +15,7 @@ type Target struct {
 	Scheme        string
 	Port          int
 	TLSSkipVerify bool
+	VRF           string
 	Credentials   map[string]string
 }
 

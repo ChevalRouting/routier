@@ -37,6 +37,7 @@ switches:
 | `port` | port of the switch API, `443` for HTTPS and `80` for HTTP by default |
 | `tls_skip_verify` | accept a self-signed certificate (HTTPS only) |
 | `interface` | routier interface the switch is connected to, for reference |
+| `vrf` | VRF the switch management address lives in: routier binds its API connections to that VRF device instead of reaching it through a route leaked into the default VRF |
 | `uplink` | switch port facing this routier |
 | `ports.<name>.mode` | `access` (untagged, `vlan`) or `trunk` (`tagged`, optional untagged `native`) |
 | `bonds.<name>` | bond of at least two `members`, `mode` (`802.3ad` by default) and optional `port` settings |

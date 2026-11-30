@@ -14,7 +14,7 @@ func RestoreDefinition(restored, rolledBack *config.Switch, before *types.Switch
 	if restored != nil {
 		out = *restored
 	} else {
-		out = config.Switch{Model: rolledBack.Model, Host: rolledBack.Host, Port: rolledBack.Port, TLSSkipVerify: rolledBack.TLSSkipVerify, Uplink: rolledBack.Uplink}
+		out = config.Switch{Model: rolledBack.Model, Host: rolledBack.Host, Port: rolledBack.Port, TLSSkipVerify: rolledBack.TLSSkipVerify, VRF: rolledBack.VRF, Uplink: rolledBack.Uplink}
 	}
 
 	out.Ports = copyPorts(out.Ports)

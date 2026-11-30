@@ -62,6 +62,7 @@ type Switch struct {
 	Port          int                          `yaml:"port,omitempty"            json:"port,omitempty" validate:"optional"`
 	TLSSkipVerify bool                         `yaml:"tls_skip_verify,omitempty" json:"tls_skip_verify,omitempty" validate:"optional"`
 	Interface     string                       `yaml:"interface,omitempty"       json:"interface,omitempty" validate:"optional"`
+	VRF           string                       `yaml:"vrf,omitempty"             json:"vrf,omitempty" validate:"optional"`
 	Uplink        string                       `yaml:"uplink,omitempty"          json:"uplink,omitempty" validate:"optional"`
 	Ports         map[string]*SwitchPortConfig `yaml:"ports,omitempty"           json:"ports,omitempty" validate:"optional"`
 	Bonds         map[string]*SwitchBondConfig `yaml:"bonds,omitempty"           json:"bonds,omitempty" validate:"optional"`

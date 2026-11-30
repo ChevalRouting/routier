@@ -11,10 +11,14 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/ChevalRouting/routier/pkg/server/vrflisten"
 )
 
 const (
 	requestTimeout   = 15 * time.Second
+	dialTimeout      = 10 * time.Second
+	dialKeepAlive    = 30 * time.Second
 	maxResponseBytes = 8 << 20
 )
 
@@ -32,6 +36,7 @@ type ClientConfig struct {
 	Username      string
 	Password      string
 	TLSSkipVerify bool
+	VRF           string
 }
 
 type apiError struct {
@@ -43,6 +48,10 @@ type apiError struct {
 func NewClient(config ClientConfig) *Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: config.TLSSkipVerify}
+	if config.VRF != "" {
+		dialer := &net.Dialer{Timeout: dialTimeout, KeepAlive: dialKeepAlive, Control: vrflisten.DeviceControl(config.VRF)}
+		transport.DialContext = dialer.DialContext
+	}
 
 	host := config.Host
 	if _, _, err := net.SplitHostPort(host); err != nil && config.Port != "" {
