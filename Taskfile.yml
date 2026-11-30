@@ -406,6 +406,22 @@ tasks:
         	-e RELEASE="{{.RELEASE}}" -e VERSION="{{.VERSION}}" -e LOCAL_ANYK="{{.LOCAL_ANYK}}" \
         	-v {{printf "%s:/app:z" .ROOT_DIR | shellQuote}} {{.APK_ANYK_MOUNT}} \
         	--entrypoint sh "{{.BUILDER_IMAGE}}" /app/scripts/mkpkg.sh
+  frr:
+    desc: 'Build the signed FRR packages of packaging/frr/<release> (slow, skipped when dist already holds them)'
+    vars:
+      FRR_WORK_SIZE: '{{.FRR_WORK_SIZE | default "6g"}}'
+      FRR_BUILD:
+        sh: 'awk -F= ''$1 == "pkgver" { v = $2 } $1 == "pkgrel" { r = $2 } END { if (v != "") print v "-r" r }'' packaging/frr/{{.ALPINE_VERSION}}/APKBUILD 2>/dev/null || true'
+    status:
+      - 'test -n "{{.FRR_BUILD}}" && test -f dist/{{.ALPINE_VERSION}}/{{.ARCH}}/frr-{{.FRR_BUILD}}.APKINDEX.tar.gz'
+    cmds:
+      - task: 'builder'
+      - task: 'signing-key'
+      - |
+        {{.CONTAINER}} run {{.PLATFORM_FLAG}} {{.PODMAN_TTY}} --rm \
+        	-v {{printf "%s:/app:z" .ROOT_DIR | shellQuote}} \
+        	{{if .FRR_WORK_SIZE}}--tmpfs /work:rw,exec,size={{.FRR_WORK_SIZE}}{{end}} \
+        	--entrypoint sh "{{.BUILDER_IMAGE}}" /app/scripts/mkfrr.sh
   aports:
     desc: 'Fetch Alpine ISO build scripts'
     internal: true
@@ -428,7 +444,7 @@ tasks:
         done
 
   deploy:
-    desc: 'Build missing packages for the Alpine release of the router, upload over SSH and install (HOST=user@router VERSION=x.y.z, UPGRADE_RELEASE=X.Y stages a release upgrade)'
+    desc: 'Build missing packages for the Alpine release of the router, upload over SSH and install (HOST=user@router VERSION=x.y.z, UPGRADE_RELEASE=X.Y stages a release upgrade, DEPLOY_FRR=install|restart also installs the FRR build)'
     interactive: true
     requires:
       vars: [HOST]
@@ -444,6 +460,7 @@ tasks:
       PODMAN_TTY: '{{.PODMAN_TTY}}'
       UPGRADE_RELEASE: '{{.UPGRADE_RELEASE}}'
       DEPLOY_ALPINE: '{{.DEPLOY_ALPINE}}'
+      DEPLOY_FRR: '{{.DEPLOY_FRR}}'
     cmds:
       - sh scripts/deploy.sh {{.HOST | shellQuote}} {{.VERSION | shellQuote}} {{.RELEASE | shellQuote}}
 

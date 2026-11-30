@@ -6,6 +6,7 @@ version=${2:?version required}
 release=${3:?release required}
 upgrade=${UPGRADE_RELEASE:-}
 wanted=${DEPLOY_ALPINE:-}
+frr_mode=${DEPLOY_FRR:-}
 case "$host" in
 	-*|*[!a-zA-Z0-9_.@:\[\]-]*)
 		echo 'Use an SSH hostname, user@host, or SSH config alias for HOST.' >&2
@@ -18,6 +19,17 @@ esac
 case "$release" in
 	''|*[!0-9]*) echo 'RELEASE must be a nonnegative integer.' >&2; exit 1 ;;
 esac
+
+case "$frr_mode" in
+	''|0) frr_mode= ;;
+	1|install) frr_mode=install ;;
+	restart) ;;
+	*) echo 'DEPLOY_FRR takes install (or 1) or restart.' >&2; exit 1 ;;
+esac
+if [ -n "$frr_mode" ] && [ -n "$upgrade" ]; then
+	echo 'DEPLOY_FRR cannot be combined with UPGRADE_RELEASE.' >&2
+	exit 1
+fi
 
 valid_alpine() {
 	case "$1" in
@@ -79,6 +91,35 @@ if [ -z "$pinned" ] || [ "$built" != "$pinned" ]; then
 	exit 1
 fi
 
+frr_build=
+frr_files=
+if [ -n "$frr_mode" ]; then
+	apkbuild="$root/packaging/frr/$alpine/APKBUILD"
+	[ -f "$apkbuild" ] || { printf 'No FRR package source for Alpine %s in packaging/frr/%s.\n' "$alpine" "$alpine" >&2; exit 1; }
+	frr_build=$(awk -F= '$1 == "pkgver" { v = $2 } $1 == "pkgrel" { r = $2 } END { if (v != "") print v "-r" r }' "$apkbuild")
+	case "$frr_build" in
+		''|*[!a-zA-Z0-9._+~-]*) printf 'Cannot read the FRR version from %s.\n' "$apkbuild" >&2; exit 1 ;;
+	esac
+	frr_index="$dist/frr-$frr_build.APKINDEX.tar.gz"
+	if [ ! -f "$frr_index" ]; then
+		"${TASK_BIN:-task}" --dir "$root" frr "ARCH=$arch" "VERSION=$version" "RELEASE=$release" "ALPINE_VERSION=$alpine" \
+			"CONTAINER=${CONTAINER:-docker}" "PODMAN_TTY=${PODMAN_TTY:-}"
+	else
+		printf 'Using existing FRR %s packages for Alpine %s %s\n' "$frr_build" "$alpine" "$arch"
+	fi
+	[ -f "$frr_index" ] || { printf 'Missing deployment artifact: %s\n' "$frr_index" >&2; exit 1; }
+	for name in $(tar -xzOf "$frr_index" APKINDEX | sed -n 's/^P://p'); do
+		case "$name" in
+			frr|frr-*) ;;
+			*) printf 'Unexpected package %s in %s\n' "$name" "$frr_index" >&2; exit 1 ;;
+		esac
+		file="$dist/$name-$frr_build.apk"
+		[ -f "$file" ] || { printf 'Missing deployment artifact: %s\n' "$file" >&2; exit 1; }
+		frr_files="$frr_files $file"
+	done
+	[ -n "$frr_files" ] || { printf '%s lists no packages.\n' "$frr_index" >&2; exit 1; }
+fi
+
 remote_dir=$(ssh -- "$host" 'mktemp -d /tmp/routier-deploy.XXXXXXXX')
 case "$remote_dir" in
 	/tmp/routier-deploy.*)
@@ -116,7 +157,15 @@ scp -- "$package" "$host:$remote_dir/routier.apk"
 scp -- "$openrc" "$host:$remote_dir/routier-openrc.apk"
 scp -- "$kernel" "$host:$remote_dir/routier-kernel.apk"
 scp -- "$root/routier.rsa.pub" "$root/scripts/deploy-install.sh" "$host:$remote_dir/"
-ssh -t -- "$host" "sh '$remote_dir/deploy-install.sh' '$arch' '$version-r$release'"
+if [ -n "$frr_mode" ]; then
+	printf 'Uploading FRR %s for Alpine %s %s to %s\n' "$frr_build" "$alpine" "$arch" "$host"
+	ssh -- "$host" "mkdir -p '$remote_dir/frr/$arch'"
+	scp -- $frr_files "$host:$remote_dir/frr/$arch/"
+	scp -- "$frr_index" "$host:$remote_dir/frr/$arch/APKINDEX.tar.gz"
+	ssh -t -- "$host" "sh '$remote_dir/deploy-install.sh' '$arch' '$version-r$release' '' '$frr_mode' '$frr_build'"
+else
+	ssh -t -- "$host" "sh '$remote_dir/deploy-install.sh' '$arch' '$version-r$release'"
+fi
 ssh -- "$host" "rm -rf -- '$remote_dir'"
 complete=true
 printf 'Routier %s-r%s installed on %s.\n' "$version" "$release" "$host"

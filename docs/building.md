@@ -38,6 +38,48 @@ container's `/etc/alpine-release`, and the aports checkout lives in
 (see [NAT64](nat64.md#installation)); a release without such a file does not
 build.
 
+## Patched FRR
+
+`packaging/frr/<release>/` holds the FRR package source routier ships for an
+Alpine release: the aports `community/frr` APKBUILD of that release with its
+files, its `pkgrel` bumped, and the backported fixes as patches. For Alpine
+3.24 it is aports `3.24-stable` (commit `f7878822`, frr `10.6.1-r0`) built as
+`10.6.1-r3` with two backports:
+
+- `evpn-import-ipv6-nexthop.patch`, FRR commit
+  [`99df15ec40`](https://github.com/FRRouting/frr/commit/99df15ec40f04cd7dad0beed54dff183886be30c)
+  ([PR #21958](https://github.com/FRRouting/frr/pull/21958), in FRR 10.7.0): without it, EVPN IPv4 routes imported into a VRF
+  get next hop `0.0.0.0` when the VTEP is IPv6.
+- `evpn-type5-withdraw-old-best.patch`, FRR commit
+  [`31a432a529`](https://github.com/FRRouting/frr/commit/31a432a5298d01e29c049493f8a2638ade3e52a4)
+  ([PR #23606](https://github.com/FRRouting/frr/pull/23606), master only): without it, a local type-5 route stays
+  advertised with its old VTEP when the VRF best path of a prefix moves, until bgpd restarts.
+
+`r1` was an unsigned lab build; `r2` carried only the first patch. The build options, LTO and the test suite are the
+official package's.
+
+```bash
+task frr VERSION=0.5.4 RELEASE=1     # ALPINE_VERSION selects packaging/frr/<release>
+task frr VERSION=0.5.4 RELEASE=1 --force
+```
+
+FRR takes long to build, so `task apk` never builds it. `task frr` runs
+`scripts/mkfrr.sh` in the builder image of `VERSION`/`RELEASE` (any existing
+builder of the same Alpine release works), keeps the source tarball in
+`dist/cache/distfiles`, builds in a tmpfs (`FRR_WORK_SIZE`, default `6g`;
+empty builds on the container disk, about 2.5 GB) so nothing large lands on
+the host disk, signs every package with `routier.rsa` and writes the
+full Alpine split (`frr`, `frr-openrc`, `frr-pythontools`, `frr-rpki`,
+`frr-snmp`, `frr-doc`, `frr-dbg`) to `dist/<release>/<arch>/`. It reindexes
+that directory and writes `frr-<version>.APKINDEX.tar.gz`, a signed index of
+the packages a router needs (everything except `-dbg` and `-doc`). The task is
+skipped while that index exists; `--force` rebuilds. A release without
+`packaging/frr/<release>` has no patched FRR.
+
+Drop the directory (and stop deploying with `DEPLOY_FRR`) once Alpine ships an
+FRR that contains the fixes; routers then move to Alpine's package with a plain
+`apk upgrade`, because its version is higher.
+
 ## Offline builds
 
 The apk and ISO builds normally reach the network for npm packages (`npm ci`)
@@ -363,6 +405,30 @@ installed routier must already know `--release`, so deploy that version for the
 current release first.
 Non-root SSH users need `doas` or `sudo`. The signing public key is installed as
 `/etc/apk/keys/routier.rsa.pub`; the private key stays on the build machine.
+
+`DEPLOY_FRR=install` (or `1`) also installs the [patched FRR](#patched-frr) of
+the router's Alpine release, building it first with `task frr` if `dist` lacks
+it; `DEPLOY_FRR=restart` installs it and then runs `rc-service frr restart`.
+Without `restart` the running daemons keep the previous build until FRR is
+restarted, so installing ahead of a maintenance window is possible. A restart
+resets every BGP session and the EVPN state of the router, which is why it is
+never implied.
+
+```bash
+task deploy HOST=root@router VERSION=0.5.4 RELEASE=2 DEPLOY_FRR=restart
+```
+
+The FRR packages and their signed index become a local repository in
+`/var/lib/routier-packages/<arch>/`, listed in `/etc/apk/repositories`, and
+`apk upgrade` moves the installed FRR packages (`frr` and those of
+`frr-openrc`, `frr-pythontools`, `frr-rpki`, `frr-snmp` already installed) to
+it. The world keeps plain names (deployment also drops `frr><Q1...` and
+`routier*><Q1...` checksum pins), the packages verify with the routier key,
+and because the build stays available from a repository, neither `apk upgrade`
+nor `apk upgrade --available` puts Alpine's lower `-r0` back. When Alpine
+publishes a higher FRR, `apk upgrade` installs it like any update; a router
+that already runs a newer FRR than the build is left alone. Remove the
+`/var/lib/routier-packages` line and directory once no router needs the build.
 
 Use a new `VERSION` or increment `RELEASE` for each deployment. An already
 installed version is rejected to avoid silently skipping a rebuilt package.

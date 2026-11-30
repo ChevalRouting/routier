@@ -1,0 +1,86 @@
+From 31a432a5298d01e29c049493f8a2638ade3e52a4 Mon Sep 17 00:00:00 2001
+From: Minghan Chan <mhchann082@gmail.com>
+Date: Mon, 5 Oct 2026 14:37:37 +0800
+Subject: [PATCH] bgpd: withdraw old local type-5 when the VRF best path moves
+
+With "advertise ipv4|ipv6 unicast", bgp_process_evpn_route_injection()
+exports the VRF best path as a local EVPN type-5 route, and withdraws
+the old best path's route only when the new best path cannot be
+exported.
+
+That relied on there being a single local type-5 path per prefix that
+the new best path would overwrite. Since 9bead299b4 ("bgpd: Allow
+type-5 routes to be tracked from where they came from") local type-5
+paths are keyed by the VRF path they were exported from, so exporting
+the new best path adds a second local path next to the old one. When
+the best path moves from one exportable path to another, the old best
+path's type-5 is never withdrawn and stays advertised, even after the
+prefix is gone from the VRF. Once the old path is freed nothing refers
+to that type-5 any more and only a bgpd restart removes it.
+
+Withdraw the old best path's type-5 whenever the best path changes,
+whether or not the new best path is exported. With that done, the
+route-map deny branch only has to withdraw the new best path.
+
+Fixes: https://github.com/FRRouting/frr/issues/23486
+
+Signed-off-by: Minghan Chan <mhchann082@gmail.com>
+(backported from commit 31a432a5298d01e29c049493f8a2638ade3e52a4: FRR 10.6
+has no SAFI_MPLS_VPN injection, and its advertise_type5_routes_bestpath()
+and is_route_injectable_into_evpn*() take no bgp, afi or safi)
+Upstream: https://github.com/FRRouting/frr/commit/31a432a5298d01e29c049493f8a2638ade3e52a4
+Pull request: https://github.com/FRRouting/frr/pull/23606
+---
+diff --git a/bgpd/bgp_route.c b/bgpd/bgp_route.c
+index 351f01ef40..def6dc019d 100644
+--- a/bgpd/bgp_route.c
++++ b/bgpd/bgp_route.c
+@@ -3825,9 +3825,20 @@ static void bgp_process_evpn_route_injection(struct bgp *bgp, afi_t afi,
+ 	if ((afi != AFI_IP && afi != AFI_IP6) || (safi != SAFI_UNICAST))
+ 		return;
+ 
++	if (!advertise_type5_routes_bestpath(bgp, afi))
++		return;
++
++	/*
++	 * Local type-5 routes are keyed by the path they were exported from
++	 * (type5_originator), so advertising new_select does not replace the
++	 * route exported from old_select.  Withdraw it whenever the best path
++	 * moves, whether or not new_select gets exported in its place.
++	 */
++	if (old_select && old_select != new_select &&
++	    is_route_injectable_into_evpn_non_supp(old_select))
++		bgp_evpn_withdraw_type5_route(bgp, old_select, p, afi, safi, 0);
+ 
+-	if (advertise_type5_routes_bestpath(bgp, afi) && new_select &&
+-	    is_route_injectable_into_evpn(new_select)) {
++	if (new_select && is_route_injectable_into_evpn(new_select)) {
+ 		/* apply the route-map */
+ 		if (bgp->adv_cmd_rmap[afi][safi].map) {
+ 			route_map_result_t ret;
+@@ -3848,13 +3859,7 @@ static void bgp_process_evpn_route_injection(struct bgp *bgp, afi_t afi,
+ 
+ 			if (ret == RMAP_DENYMATCH) {
+ 				bgp_attr_flush(&dummy_attr);
+-				/*
+-				 * I believe it is possible that a new routemap can be applied at the
+-				 * same time that a route update happens that causes us to have to
+-				 * remove both the old and new selects.
+-				 * Very Unlikely though, but let's cover our caluntas
+-				 */
+-				bgp_evpn_withdraw_type5_route(bgp, old_select, p, afi, safi, 0);
++				/* A different old_select was already withdrawn above */
+ 				bgp_evpn_withdraw_type5_route(bgp, new_select, p, afi, safi, 0);
+ 			} else
+ 				bgp_evpn_advertise_type5_route(bgp, new_select, p, &dummy_attr,
+@@ -3863,9 +3868,7 @@ static void bgp_process_evpn_route_injection(struct bgp *bgp, afi_t afi,
+ 			bgp_evpn_advertise_type5_route(bgp, new_select, p, new_select->attr, afi,
+ 						       safi, 0);
+ 		}
+-	} else if (advertise_type5_routes_bestpath(bgp, afi) && old_select &&
+-		   is_route_injectable_into_evpn(old_select))
+-		bgp_evpn_withdraw_type5_route(bgp, old_select, p, afi, safi, 0);
++	}
+ }
+ 
+ /*
