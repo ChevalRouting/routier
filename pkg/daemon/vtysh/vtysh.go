@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
+	"strconv"
 	"time"
 )
 
@@ -31,6 +32,10 @@ func BGPNeighbor(addr string) ([]byte, error) {
 
 func RoutesJSON(af string) ([]byte, error) {
 	return runVtysh("show " + af + " route json")
+}
+
+func EVPNArpCacheJSON(vni uint32) ([]byte, error) {
+	return runVtysh("show evpn arp-cache vni " + strconv.FormatUint(uint64(vni), 10) + " json")
 }
 
 func WaitReady(timeout time.Duration) error {

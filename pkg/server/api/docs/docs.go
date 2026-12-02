@@ -5122,6 +5122,76 @@ const docTemplate = `{
                 ],
                 "type": "object"
             },
+            "types.EVPNArpCacheEntry": {
+                "properties": {
+                    "default_gateway": {
+                        "type": "boolean"
+                    },
+                    "duplicate": {
+                        "type": "boolean"
+                    },
+                    "es": {
+                        "type": "string"
+                    },
+                    "ip": {
+                        "type": "string"
+                    },
+                    "local_seq": {
+                        "type": "integer"
+                    },
+                    "mac": {
+                        "type": "string"
+                    },
+                    "remote_seq": {
+                        "type": "integer"
+                    },
+                    "state": {
+                        "enum": [
+                            "active",
+                            "inactive"
+                        ],
+                        "type": "string"
+                    },
+                    "type": {
+                        "enum": [
+                            "local",
+                            "remote"
+                        ],
+                        "type": "string"
+                    },
+                    "vtep": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "ip",
+                    "local_seq",
+                    "mac",
+                    "remote_seq",
+                    "state",
+                    "type"
+                ],
+                "type": "object"
+            },
+            "types.EVPNArpCacheResponse": {
+                "properties": {
+                    "entries": {
+                        "items": {
+                            "$ref": "#/components/schemas/types.EVPNArpCacheEntry"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "vni": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "entries",
+                    "vni"
+                ],
+                "type": "object"
+            },
             "types.FaceplateGroup": {
                 "properties": {
                     "group": {
@@ -7719,6 +7789,23 @@ const docTemplate = `{
                     },
                     "result": {
                         "$ref": "#/components/schemas/types.DeriveWireguardResult"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "types.Response-types_EVPNArpCacheResponse": {
+                "properties": {
+                    "code": {
+                        "type": "integer"
+                    },
+                    "error": {
+                        "type": "string"
+                    },
+                    "result": {
+                        "$ref": "#/components/schemas/types.EVPNArpCacheResponse"
                     },
                     "status": {
                         "type": "string"
@@ -12842,6 +12929,65 @@ const docTemplate = `{
                     }
                 ],
                 "summary": "Detailed ` + "`" + `show bgp neighbors \u003caddress\u003e` + "`" + ` output from FRR",
+                "tags": [
+                    "routing"
+                ]
+            }
+        },
+        "/api/routing/evpn/arp-cache": {
+            "get": {
+                "description": "Local and remote neighbors zebra knows for the VNI, including inactive remote entries that are absent from the kernel neighbor table. A VNI that zebra does not know, or that has no neighbors, answers an empty list.",
+                "parameters": [
+                    {
+                        "description": "VNI (1-16777215)",
+                        "in": "query",
+                        "name": "vni",
+                        "required": true,
+                        "schema": {
+                            "maximum": 16777215,
+                            "minimum": 1,
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/types.Response-types_EVPNArpCacheResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/types.Response-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Request"
+                    },
+                    "502": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/types.Response-any"
+                                }
+                            }
+                        },
+                        "description": "Bad Gateway"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "EVPN neighbor (ARP/ND) cache of a VNI from zebra",
                 "tags": [
                     "routing"
                 ]

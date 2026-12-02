@@ -207,6 +207,8 @@ models/TypesDeriveTunnelResult.ts
 models/TypesDeriveWireguardRequest.ts
 models/TypesDeriveWireguardResult.ts
 models/TypesDiffLine.ts
+models/TypesEVPNArpCacheEntry.ts
+models/TypesEVPNArpCacheResponse.ts
 models/TypesFaceplateGroup.ts
 models/TypesFailureRecord.ts
 models/TypesFailuresResponse.ts
@@ -322,6 +324,7 @@ models/TypesResponseTypesConfigureVRRPResult.ts
 models/TypesResponseTypesCreateAPIKeyResponse.ts
 models/TypesResponseTypesDeriveTunnelResult.ts
 models/TypesResponseTypesDeriveWireguardResult.ts
+models/TypesResponseTypesEVPNArpCacheResponse.ts
 models/TypesResponseTypesFailureRecord.ts
 models/TypesResponseTypesFailuresResponse.ts
 models/TypesResponseTypesFlowSankeyResponse.ts

@@ -47,6 +47,18 @@ const (
 	Same   TypesDiffLineType = "same"
 )
 
+// Defines values for TypesEVPNArpCacheEntryState.
+const (
+	Active   TypesEVPNArpCacheEntryState = "active"
+	Inactive TypesEVPNArpCacheEntryState = "inactive"
+)
+
+// Defines values for TypesEVPNArpCacheEntryType.
+const (
+	Local  TypesEVPNArpCacheEntryType = "local"
+	Remote TypesEVPNArpCacheEntryType = "remote"
+)
+
 // Defines values for TypesFileDiffStatus.
 const (
 	Added    TypesFileDiffStatus = "added"
@@ -1770,6 +1782,32 @@ type TypesDiffLine struct {
 // TypesDiffLineType defines model for TypesDiffLine.Type.
 type TypesDiffLineType string
 
+// TypesEVPNArpCacheEntry defines model for types.EVPNArpCacheEntry.
+type TypesEVPNArpCacheEntry struct {
+	DefaultGateway *bool                       `json:"default_gateway,omitempty"`
+	Duplicate      *bool                       `json:"duplicate,omitempty"`
+	Es             *string                     `json:"es,omitempty"`
+	Ip             string                      `json:"ip"`
+	LocalSeq       int                         `json:"local_seq"`
+	Mac            string                      `json:"mac"`
+	RemoteSeq      int                         `json:"remote_seq"`
+	State          TypesEVPNArpCacheEntryState `json:"state"`
+	Type           TypesEVPNArpCacheEntryType  `json:"type"`
+	Vtep           *string                     `json:"vtep,omitempty"`
+}
+
+// TypesEVPNArpCacheEntryState defines model for TypesEVPNArpCacheEntry.State.
+type TypesEVPNArpCacheEntryState string
+
+// TypesEVPNArpCacheEntryType defines model for TypesEVPNArpCacheEntry.Type.
+type TypesEVPNArpCacheEntryType string
+
+// TypesEVPNArpCacheResponse defines model for types.EVPNArpCacheResponse.
+type TypesEVPNArpCacheResponse struct {
+	Entries []TypesEVPNArpCacheEntry `json:"entries"`
+	Vni     int                      `json:"vni"`
+}
+
 // TypesFaceplateGroup defines model for types.FaceplateGroup.
 type TypesFaceplateGroup struct {
 	Group string   `json:"group"`
@@ -2727,6 +2765,14 @@ type TypesResponseTypesDeriveWireguardResult struct {
 	Status *string                     `json:"status,omitempty"`
 }
 
+// TypesResponseTypesEVPNArpCacheResponse defines model for types.Response-types_EVPNArpCacheResponse.
+type TypesResponseTypesEVPNArpCacheResponse struct {
+	Code   *int                       `json:"code,omitempty"`
+	Error  *string                    `json:"error,omitempty"`
+	Result *TypesEVPNArpCacheResponse `json:"result,omitempty"`
+	Status *string                    `json:"status,omitempty"`
+}
+
 // TypesResponseTypesFailureRecord defines model for types.Response-types_FailureRecord.
 type TypesResponseTypesFailureRecord struct {
 	Code   *int                `json:"code,omitempty"`
@@ -3428,6 +3474,12 @@ type PutApiNatConfigJSONBody0 = map[string]interface{}
 type GetApiRoutingBgpNeighborParams struct {
 	// Address neighbor IP address
 	Address string `form:"address" json:"address"`
+}
+
+// GetApiRoutingEvpnArpCacheParams defines parameters for GetApiRoutingEvpnArpCache.
+type GetApiRoutingEvpnArpCacheParams struct {
+	// Vni VNI (1-16777215)
+	Vni int `form:"vni" json:"vni"`
 }
 
 // GetApiRoutingLldpParams defines parameters for GetApiRoutingLldp.
@@ -4268,6 +4320,9 @@ type ClientInterface interface {
 
 	// GetApiRoutingBgpNeighbor request
 	GetApiRoutingBgpNeighbor(ctx context.Context, params *GetApiRoutingBgpNeighborParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetApiRoutingEvpnArpCache request
+	GetApiRoutingEvpnArpCache(ctx context.Context, params *GetApiRoutingEvpnArpCacheParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetApiRoutingLearned request
 	GetApiRoutingLearned(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -6355,6 +6410,18 @@ func (c *Client) PutApiNatConfig(ctx context.Context, body PutApiNatConfigJSONRe
 
 func (c *Client) GetApiRoutingBgpNeighbor(ctx context.Context, params *GetApiRoutingBgpNeighborParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetApiRoutingBgpNeighborRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetApiRoutingEvpnArpCache(ctx context.Context, params *GetApiRoutingEvpnArpCacheParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiRoutingEvpnArpCacheRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -12155,6 +12222,51 @@ func NewGetApiRoutingBgpNeighborRequest(server string, params *GetApiRoutingBgpN
 	return req, nil
 }
 
+// NewGetApiRoutingEvpnArpCacheRequest generates requests for GetApiRoutingEvpnArpCache
+func NewGetApiRoutingEvpnArpCacheRequest(server string, params *GetApiRoutingEvpnArpCacheParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/routing/evpn/arp-cache")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "vni", runtime.ParamLocationQuery, params.Vni); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetApiRoutingLearnedRequest generates requests for GetApiRoutingLearned
 func NewGetApiRoutingLearnedRequest(server string) (*http.Request, error) {
 	var err error
@@ -17427,6 +17539,9 @@ type ClientWithResponsesInterface interface {
 	// GetApiRoutingBgpNeighborWithResponse request
 	GetApiRoutingBgpNeighborWithResponse(ctx context.Context, params *GetApiRoutingBgpNeighborParams, reqEditors ...RequestEditorFn) (*GetApiRoutingBgpNeighborResponse, error)
 
+	// GetApiRoutingEvpnArpCacheWithResponse request
+	GetApiRoutingEvpnArpCacheWithResponse(ctx context.Context, params *GetApiRoutingEvpnArpCacheParams, reqEditors ...RequestEditorFn) (*GetApiRoutingEvpnArpCacheResponse, error)
+
 	// GetApiRoutingLearnedWithResponse request
 	GetApiRoutingLearnedWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiRoutingLearnedResponse, error)
 
@@ -20188,6 +20303,30 @@ func (r GetApiRoutingBgpNeighborResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetApiRoutingBgpNeighborResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetApiRoutingEvpnArpCacheResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TypesResponseTypesEVPNArpCacheResponse
+	JSON400      *TypesResponseAny
+	JSON502      *TypesResponseAny
+}
+
+// Status returns HTTPResponse.Status
+func (r GetApiRoutingEvpnArpCacheResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetApiRoutingEvpnArpCacheResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -24110,6 +24249,15 @@ func (c *ClientWithResponses) GetApiRoutingBgpNeighborWithResponse(ctx context.C
 		return nil, err
 	}
 	return ParseGetApiRoutingBgpNeighborResponse(rsp)
+}
+
+// GetApiRoutingEvpnArpCacheWithResponse request returning *GetApiRoutingEvpnArpCacheResponse
+func (c *ClientWithResponses) GetApiRoutingEvpnArpCacheWithResponse(ctx context.Context, params *GetApiRoutingEvpnArpCacheParams, reqEditors ...RequestEditorFn) (*GetApiRoutingEvpnArpCacheResponse, error) {
+	rsp, err := c.GetApiRoutingEvpnArpCache(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetApiRoutingEvpnArpCacheResponse(rsp)
 }
 
 // GetApiRoutingLearnedWithResponse request returning *GetApiRoutingLearnedResponse
@@ -28196,6 +28344,46 @@ func ParseGetApiRoutingBgpNeighborResponse(rsp *http.Response) (*GetApiRoutingBg
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetApiRoutingEvpnArpCacheResponse parses an HTTP response from a GetApiRoutingEvpnArpCacheWithResponse call
+func ParseGetApiRoutingEvpnArpCacheResponse(rsp *http.Response) (*GetApiRoutingEvpnArpCacheResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetApiRoutingEvpnArpCacheResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TypesResponseTypesEVPNArpCacheResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest TypesResponseAny
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest TypesResponseAny
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
 
 	}
 

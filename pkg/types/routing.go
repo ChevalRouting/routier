@@ -57,3 +57,21 @@ type LearnedRoutesResponse struct {
 	OSPF []LearnedRoute `json:"ospf,omitempty" validate:"optional"`
 	BGP  []LearnedRoute `json:"bgp,omitempty" validate:"optional"`
 }
+
+type EVPNArpCacheEntry struct {
+	IP             string `json:"ip"`
+	Type           string `json:"type" enums:"local,remote"`
+	State          string `json:"state" enums:"active,inactive"`
+	MAC            string `json:"mac"`
+	VTEP           string `json:"vtep,omitempty" validate:"optional"`
+	ES             string `json:"es,omitempty" validate:"optional"`
+	LocalSeq       uint32 `json:"local_seq"`
+	RemoteSeq      uint32 `json:"remote_seq"`
+	DefaultGateway bool   `json:"default_gateway,omitempty" validate:"optional"`
+	Duplicate      bool   `json:"duplicate,omitempty" validate:"optional"`
+}
+
+type EVPNArpCacheResponse struct {
+	VNI     uint32              `json:"vni"`
+	Entries []EVPNArpCacheEntry `json:"entries"`
+}

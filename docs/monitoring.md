@@ -246,7 +246,41 @@ their last result from the past hour.
 - `GET /api/routing/routes` - kernel routes.
 - `GET /api/routing/neighbors` - L2/L3 neighbors (ARP/NDP).
 - `GET /api/routing/lldp` - LLDP/CDP link-layer neighbors.
+- `GET /api/routing/evpn/arp-cache?vni=<n>` - zebra's EVPN neighbor cache of a VNI.
 - The **Topology** view (`/topology`) visualizes the routing/interface graph.
+
+### EVPN neighbor cache
+
+`GET /api/routing/evpn/arp-cache?vni=<n>` returns the ARP/ND entries zebra holds
+for one VNI, as `vtysh -c "show evpn arp-cache vni <n> json"` reports them. Remote
+entries can be `inactive` and live only in zebra, so they never appear in
+`/api/routing/neighbors`, which reads the kernel table. It takes the same bearer
+token as the other routing reads, and read-only keys may use it.
+
+`vni` must be an integer from 1 to 16777215, otherwise the answer is `400`. A VNI
+that zebra does not know, or that has no neighbors, answers an empty `entries`
+list; a failing `vtysh` answers `502`. Entries are sorted by address, IPv4 first.
+
+```json
+{
+  "result": {
+    "vni": 100,
+    "entries": [
+      {"ip": "10.20.0.1", "type": "local", "state": "active", "mac": "aa:bb:cc:00:00:01",
+       "local_seq": 0, "remote_seq": 0, "default_gateway": true},
+      {"ip": "10.20.0.13", "type": "remote", "state": "inactive", "mac": "52:54:00:12:34:57",
+       "vtep": "192.0.2.3", "local_seq": 0, "remote_seq": 1}
+    ]
+  }
+}
+```
+
+- `type` is `local` or `remote`, `state` is `active` or `inactive`.
+- `vtep` is the remote VTEP address. A remote entry behind a multihomed
+  Ethernet segment carries `es` (the ESI) instead.
+- `local_seq` and `remote_seq` are the MAC mobility sequence numbers.
+- `default_gateway` and `duplicate` appear only when true (gateway MAC/IP,
+  duplicate address detection).
 
 ## HA status
 

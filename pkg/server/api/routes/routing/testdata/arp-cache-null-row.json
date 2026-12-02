@@ -1,0 +1,13 @@
+{
+  "numArpNd":2,
+  "10.20.0.7":null,
+  "10.20.0.8":{
+    "type":"local",
+    "state":"inactive",
+    "mac":"aa:bb:cc:00:00:08",
+    "localSequence":4,
+    "remoteSequence":0,
+    "detectionCount":0,
+    "isDuplicate":false
+  }
+}

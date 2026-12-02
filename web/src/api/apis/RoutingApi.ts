@@ -15,15 +15,21 @@
 
 import * as runtime from '../runtime';
 import type {
+  TypesResponseAny,
   TypesResponseString,
+  TypesResponseTypesEVPNArpCacheResponse,
   TypesResponseTypesLLDPNeighborsResponse,
   TypesResponseTypesLearnedRoutesResponse,
   TypesResponseTypesNeighborsResponse,
   TypesResponseTypesRoutesResponse,
 } from '../models/index';
 import {
+    TypesResponseAnyFromJSON,
+    TypesResponseAnyToJSON,
     TypesResponseStringFromJSON,
     TypesResponseStringToJSON,
+    TypesResponseTypesEVPNArpCacheResponseFromJSON,
+    TypesResponseTypesEVPNArpCacheResponseToJSON,
     TypesResponseTypesLLDPNeighborsResponseFromJSON,
     TypesResponseTypesLLDPNeighborsResponseToJSON,
     TypesResponseTypesLearnedRoutesResponseFromJSON,
@@ -36,6 +42,10 @@ import {
 
 export interface ApiRoutingBgpNeighborGetRequest {
     address: string;
+}
+
+export interface ApiRoutingEvpnArpCacheGetRequest {
+    vni: number;
 }
 
 export interface ApiRoutingLldpGetRequest {
@@ -99,6 +109,49 @@ export class RoutingApi extends runtime.BaseAPI {
      */
     async apiRoutingBgpNeighborGet(requestParameters: ApiRoutingBgpNeighborGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TypesResponseString> {
         const response = await this.apiRoutingBgpNeighborGetRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Local and remote neighbors zebra knows for the VNI, including inactive remote entries that are absent from the kernel neighbor table. A VNI that zebra does not know, or that has no neighbors, answers an empty list.
+     * EVPN neighbor (ARP/ND) cache of a VNI from zebra
+     */
+    async apiRoutingEvpnArpCacheGetRaw(requestParameters: ApiRoutingEvpnArpCacheGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TypesResponseTypesEVPNArpCacheResponse>> {
+        if (requestParameters['vni'] == null) {
+            throw new runtime.RequiredError(
+                'vni',
+                'Required parameter "vni" was null or undefined when calling apiRoutingEvpnArpCacheGet().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['vni'] != null) {
+            queryParameters['vni'] = requestParameters['vni'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["Authorization"] = await this.configuration.apiKey("Authorization"); // BearerAuth authentication
+        }
+
+        const response = await this.request({
+            path: `/api/routing/evpn/arp-cache`,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => TypesResponseTypesEVPNArpCacheResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Local and remote neighbors zebra knows for the VNI, including inactive remote entries that are absent from the kernel neighbor table. A VNI that zebra does not know, or that has no neighbors, answers an empty list.
+     * EVPN neighbor (ARP/ND) cache of a VNI from zebra
+     */
+    async apiRoutingEvpnArpCacheGet(requestParameters: ApiRoutingEvpnArpCacheGetRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TypesResponseTypesEVPNArpCacheResponse> {
+        const response = await this.apiRoutingEvpnArpCacheGetRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
