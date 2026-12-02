@@ -267,6 +267,83 @@ func TestNftContextAllows(t *testing.T) {
 	}
 }
 
+func bfdAllowConfig(allow []string, neighbors ...config.BGPNeighbor) *config.Config {
+	return &config.Config{
+		Hostname: "rtr",
+		Interfaces: map[string]*config.Interface{
+			"wan": {Device: "eth0", Addresses: []string{"203.0.113.2/24"}},
+			"hv":  {Device: "eth1", Addresses: []string{"10.20.0.1/24", "2a0c:20::1/64"}},
+		},
+		Routing: &config.Routing{
+			BGP: &config.BGP{ASN: 65000, RouterID: "10.20.0.1", AllowInbound: allow, Neighbors: neighbors},
+		},
+	}
+}
+
+func TestNftBGPAllowInboundOpensBFD(t *testing.T) {
+	out := renderNft(t, bfdAllowConfig([]string{"hv"}, config.BGPNeighbor{Address: "10.20.0.10", RemoteASN: 65010, BFD: true}))
+
+	want := []string{
+		`iifname $hv_interfaces ip saddr $hv_network tcp dport 179 accept comment "routier: bgp"`,
+		`iifname $hv_interfaces ip6 saddr $hv_network6 tcp dport 179 accept comment "routier: bgp"`,
+		`iifname $hv_interfaces ip saddr $hv_network udp dport { 3784, 3785 } accept comment "routier: bfd"`,
+		`iifname $hv_interfaces ip6 saddr $hv_network6 udp dport { 3784, 3785 } accept comment "routier: bfd"`,
+	}
+	for _, rule := range want {
+		if !strings.Contains(out, rule) {
+			t.Fatalf("expected %q, got:\n%s", rule, out)
+		}
+	}
+
+	if strings.Contains(out, "4784") {
+		t.Fatalf("single-hop neighbors must not open multihop bfd, got:\n%s", out)
+	}
+
+	if strings.Contains(out, `$wan_interfaces ip saddr $wan_network udp dport`) {
+		t.Fatalf("bfd must only be allowed on allow_inbound interfaces, got:\n%s", out)
+	}
+}
+
+func TestNftBGPAllowInboundBFDRulesFollowBGP(t *testing.T) {
+	out := renderNft(t, bfdAllowConfig([]string{"hv"}))
+
+	bgp := strings.Index(out, `ip6 saddr $hv_network6 tcp dport 179 accept`)
+	bfd := strings.Index(out, `ip saddr $hv_network udp dport { 3784, 3785 } accept`)
+	if bgp < 0 || bfd < bgp {
+		t.Fatalf("bfd rules must follow the bgp rules of the interface, got:\n%s", out)
+	}
+}
+
+func TestNftBGPAllowInboundMultihopBFD(t *testing.T) {
+	cfg := bfdAllowConfig([]string{"hv", "wan"},
+		config.BGPNeighbor{Address: "2a0c:20::10", RemoteASN: 65010, EBGPMultihop: 2, BFD: true},
+		config.BGPNeighbor{Address: "203.0.113.9", RemoteASN: 65020, EBGPMultihop: 2},
+		config.BGPNeighbor{Address: "198.51.100.1", RemoteASN: 65030, EBGPMultihop: 4, BFD: true},
+	)
+	out := renderNft(t, cfg)
+
+	if !strings.Contains(out, `iifname $hv_interfaces ip6 saddr $hv_network6 udp dport { 3784, 3785, 4784 } accept comment "routier: bfd"`) {
+		t.Fatalf("a multihop bfd neighbor on the subnet must open 4784, got:\n%s", out)
+	}
+
+	if !strings.Contains(out, `iifname $wan_interfaces ip saddr $wan_network udp dport { 3784, 3785 } accept comment "routier: bfd"`) {
+		t.Fatalf("multihop without bfd, or off the subnet, must not open 4784, got:\n%s", out)
+	}
+}
+
+func TestNftNoBGPAllowInboundNoBFD(t *testing.T) {
+	out := renderNft(t, bfdAllowConfig(nil,
+		config.BGPNeighbor{Address: "10.20.0.10", RemoteASN: 65010, BFD: true},
+		config.BGPNeighbor{Address: "10.20.0.11", RemoteASN: 65011, EBGPMultihop: 2, BFD: true},
+	))
+
+	for _, s := range []string{"3784", "3785", "4784", "routier: bfd", "routier: bgp"} {
+		if strings.Contains(out, s) {
+			t.Fatalf("no allow_inbound must emit no %q, got:\n%s", s, out)
+		}
+	}
+}
+
 func TestNftAnycastInMe(t *testing.T) {
 	cfg := &config.Config{
 		Hostname: "rtr",

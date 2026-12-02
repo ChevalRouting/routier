@@ -163,10 +163,18 @@ routing:
 - Keep the interface address for routes through peers that do not learn the
   loopback, as the first entry does for `eth4`.
 
-`allow_inbound` lists the interfaces on which BGP (TCP 179) is accepted by the
-firewall. Acceptance is scoped to those interfaces and their subnets, so
-enabling BGP does not open port 179 anywhere else (see
-[firewall.md](firewall.md)).
+`allow_inbound` lists the interfaces on which BGP and BFD are accepted by the
+firewall: BGP on TCP 179, and single-hop BFD on UDP 3784 (control) and 3785
+(echo), so `bfd: true` neighbors on those interfaces need no extra rule.
+Acceptance is scoped to those interfaces and their subnets, so enabling BGP
+does not open these ports anywhere else (see [firewall.md](firewall.md)).
+
+Multihop BFD (UDP 4784) is added on an interface only when a neighbor of the
+same BGP instance has `bfd: true`, `ebgp_multihop` above 1 and an address in
+that interface's subnets: FRR runs such a session as multihop even on a shared
+link. Other multihop peers are not on a connected subnet, so a subnet-scoped
+rule could not admit them anyway; their source and path are only known to the
+operator, who adds that rule in the firewall.
 
 ## OSPF / OSPFv3
 

@@ -579,6 +579,7 @@ func routingAllowRules(cfg *config.Config) []string {
 		if r.BGP != nil {
 			for _, ifn := range r.BGP.AllowInbound {
 				out = append(out, scopedAllow(cfg, ifn, "tcp dport 179", "bgp")...)
+				out = append(out, scopedAllow(cfg, ifn, bfdMatch(cfg, r.BGP, ifn), "bfd")...)
 			}
 		}
 
@@ -596,6 +597,44 @@ func routingAllowRules(cfg *config.Config) []string {
 	}
 
 	return out
+}
+
+func bfdMatch(cfg *config.Config, bgp *config.BGP, ifaceName string) string {
+	if bgpMultihopBFDOn(cfg, bgp, ifaceName) {
+		return "udp dport { 3784, 3785, 4784 }"
+	}
+
+	return "udp dport { 3784, 3785 }"
+}
+
+func bgpMultihopBFDOn(cfg *config.Config, bgp *config.BGP, ifaceName string) bool {
+	addrs, _ := scopedAddresses(cfg, ifaceName)
+	for _, n := range bgp.Neighbors {
+		if !n.BFD || n.EBGPMultihop <= 1 {
+			continue
+		}
+
+		peer := net.ParseIP(n.Address)
+		if peer != nil && connectedTo(addrs, peer) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func connectedTo(addrs []string, ip net.IP) bool {
+	for _, addr := range addrs {
+		if !isStaticAddr(addr) {
+			continue
+		}
+
+		if _, n, err := net.ParseCIDR(addr); err == nil && n.Contains(ip) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func ospfAllow(cfg *config.Config, ifaceName string) []string {
