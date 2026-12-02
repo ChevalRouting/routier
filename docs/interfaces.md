@@ -327,8 +327,9 @@ transport VLAN (1-4094); `vnet.vni` is the VXLAN identifier (1-16777215).
 VLANs must be unique per transport and VNIs must be unique across VNets.
 A VNet supports normal `addresses`, `vrf`, `mtu`, and optional
 `bridge.members`. Its MTU inherits the transport MTU if omitted and cannot
-exceed it. A VNet VRF controls its local IP interface; this feature does not
-automatically configure an EVPN L3VNI or inter-VNI routing.
+exceed it. A VNet VRF controls its local IP interface. Routing between VNets
+and sites through an EVPN L3VNI needs a routed gateway (see
+[Anycast gateway](#anycast-gateway)).
 
 The transport requires an explicit overlay `mtu` and a locally assigned,
 reachable `vxlan.local` address.
@@ -343,8 +344,91 @@ removed, and obsolete VLAN-to-VNI mappings are reconciled on apply.
 ### Anycast gateway
 
 When a VNet is stretched over several sites, `vnet.gateway` gives every site
-the same gateway address and MAC, so hosts use their local routier as
-gateway wherever they are:
+the same gateway address and MAC, so hosts use their local gateway wherever
+they are. It comes in two forms, chosen by how `gateway.ips` is written.
+
+#### Routed gateway (symmetric IRB)
+
+Give the IPs with their prefix length to make the router one more distributed
+anycast gateway of the segment, like EVPN hypervisors running symmetric IRB:
+
+```yaml
+  infra-site-a:
+    type: vnet
+    select: evpn
+    vrf: infra
+    mtu: 1350
+    bridge:
+      members: [evcore-v100]
+    vnet:
+      vni: 10100
+      vlan: 100
+      gateway:
+        ips: [10.20.0.1/24, "fd20::1/64"]
+        mac: 02:00:00:0a:bc:01
+```
+
+The VNet's device (`infra-site-a`) becomes the SVI of the segment: a VLAN device
+on the transport bridge with the VNet VLAN, in the VNet VRF, with
+`gateway.mac` as its MAC and `gateway.ips` as its addresses (without duplicate
+address detection). The transport bridge carries the VLAN itself and holds the
+gateway MAC as a local entry in that VLAN. The members, the access veth and
+externally attached TAPs move to a generated Linux bridge (`rtl` followed by a
+hash of the VNet name), which stays in the VRF and answers ARP only for its own
+addresses (`arp_ignore=1`), so it never answers for the gateway. Firewall
+rules, DHCP, router advertisements and proxy neighbors that name the VNet now
+apply to the SVI.
+
+FRR maps an L2VNI to its SVI through the bridge and VLAN of the VNI: zebra
+looks for a VLAN device on the VLAN-aware bridge of the SVD with the VNI's
+VLAN. A VLAN device inside the separate VNet bridge, or the VNet bridge
+itself, is not on that bridge, so without a routed gateway `show evpn vni`
+shows the VNI with the default tenant VRF and no ARP. With it, zebra puts the
+VNI in the SVI's VRF, learns ARP and ND of local hosts on the SVI, advertises
+them as type-2 routes with their IP and the VRF's L3VNI and router MAC, and
+installs remote hosts as `/32` and `/128` routes through the L3VNI SVI.
+Those host routes win over the connected subnet, so routed traffic to a host
+behind another VTEP leaves through the L3VNI and is never bridged over the
+L2VNI. The prefix lengths give the connected subnet, so a silent local host is
+resolved on the SVI. The VNet VRF needs an `l3vni` on the same transport, and
+`advertise_all_vni` must be set in the BGP EVPN configuration (see
+[VRFs](#vrfs)).
+
+The gateway MAC is shared by every gateway of the segment, routers and
+hypervisors: hosts keep the gateway's ARP or ND entry when they move between
+VTEPs. Set `gateway.mac` to the MAC the hypervisors use on that segment, it
+defaults to `02:cb` followed by the VNI and `01`. Because every VTEP owns that
+MAC and the gateway IPs, they must not cross the fabric: the
+`bridge routier_anycast` table drops at the SVD frames from the gateway MAC in
+both directions, frames to it, and ARP requests and neighbor solicitations for
+the gateway IPs in both directions, including those delivered to the SVI. The
+gateway itself is never advertised in EVPN (`advertise_svi_ip` and
+`advertise_default_gateway` stay off).
+
+Validation refuses a routed gateway without `vrf`, with a VRF whose `l3vni`
+uses another transport, with an IP that is the subnet address, a host prefix
+or overlaps another gateway IP, a mix of IPs with and without prefix length,
+and a MAC that is the MAC of an interface selected with `mac(...)`. Apply
+refuses a gateway MAC that another link of the router already carries.
+`addresses` stays optional and must be other addresses of a gateway subnet with
+the same prefix length; they share the gateway MAC. `vnet.gateway` keeps the
+same shape (`ips`, `mac`) in both forms, so a generator that renders it, for
+example from the gateway addresses of an IPAM with their prefix length, owns
+only that section.
+
+Switching a VNet to or from a routed gateway replaces its device (the bridge
+becomes a VLAN device or back), which briefly interrupts the segment on that
+router. Limitations: a host behind another VTEP that has never sent a frame is
+unreachable from this router until it speaks, because the router's ARP request
+leaves from the gateway MAC and stays on the site; the ARP and ND drops at the
+SVD match the gateway IPs in every VLAN of the transport, so two segments of
+different VRFs on one transport must not reuse a routed gateway IP for a
+gateway that lives elsewhere.
+
+#### Local gateway
+
+Bare IPs keep the gateway on this site without routing through the VRF's
+L3VNI:
 
 ```yaml
   servers:
@@ -368,7 +452,10 @@ gateway at the transport port, so the gateway never crosses the fabric and EVPN
 never advertises it. The VNet bridge and the gateway answer ARP only for their
 own addresses (`arp_ignore=1`), and the gateway uses loose reverse path
 filtering because replies leave through the bridge. Hand the gateway address
-to hosts as their router, for example in the DHCP subnet `gateway`.
+to hosts as their router, for example in the DHCP subnet `gateway`. Without an
+SVI on the transport bridge, FRR keeps the VNI in the default tenant VRF, so
+traffic routed to a host behind another VTEP would be bridged and dropped: use
+the routed form for symmetric IRB.
 
 For an underlay MTU of 1500, use an overlay MTU of 1450 with IPv4 VTEPs or
 1430 with IPv6 VTEPs. IPv6 VTEPs also require compatible FRR versions on all

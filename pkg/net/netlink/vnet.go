@@ -4,10 +4,12 @@ package netlink
 
 import (
 	"fmt"
+	"net"
 
 	"github.com/ChevalRouting/routier/pkg/config"
 	"github.com/rs/zerolog/log"
 	vnl "github.com/vishvananda/netlink"
+	"golang.org/x/sys/unix"
 )
 
 func addVNetLinks(cfg *config.Config, out map[string]linkSpec) {
@@ -44,18 +46,21 @@ func addVNetLinks(cfg *config.Config, out map[string]linkSpec) {
 			members = append(members, iface.Bridge.MemberDevices...)
 		}
 
-		out[iface.Device] = linkSpec{kind: kindBridge, device: iface.Device, mtu: mtu, members: members, vrf: iface.VRF, preserveUnmanaged: true}
-
+		bridge := config.VNetBridgeName(name, iface)
+		out[bridge] = linkSpec{kind: kindBridge, device: bridge, mtu: mtu, members: members, vrf: iface.VRF, preserveUnmanaged: true}
 		if iface.Bridge != nil {
-			spec := out[iface.Device]
+			spec := out[bridge]
 			spec.stp = iface.Bridge.STP
-			out[iface.Device] = spec
+			out[bridge] = spec
 		}
 
 		transport := out[parent.Device]
 		transport.members = append(transport.members, access)
 		out[parent.Device] = transport
-		if iface.VNet.Gateway != nil {
+		switch {
+		case config.VNetIRB(iface.VNet):
+			out[iface.Device] = linkSpec{kind: kindVLAN, device: iface.Device, parent: parent.Device, vlanID: iface.VNet.VLAN, mac: config.VNetGatewayMAC(iface.VNet), mtu: mtu, vrf: iface.VRF}
+		case iface.VNet.Gateway != nil:
 			gateway := config.VNetLinkName(name, "g")
 			out[gateway] = linkSpec{kind: kindMacvlan, device: gateway, parent: iface.Device, mac: config.VNetGatewayMAC(iface.VNet), mtu: mtu, vrf: iface.VRF}
 		}
@@ -150,6 +155,7 @@ func reconcileVNetMappings(cfg *config.Config, actual map[string]vnl.Link, dryRu
 		}
 
 		want := map[uint16]uint32{}
+		var gateways []gatewayFDB
 		for vname, vn := range cfg.Interfaces {
 			if vn.Type != "vnet" || vn.Select != name || vn.VNet == nil {
 				continue
@@ -164,6 +170,19 @@ func reconcileVNetMappings(cfg *config.Config, actual map[string]vnl.Link, dryRu
 
 			if err := configureVNetAccess(access, vid); err != nil {
 				return fmt.Errorf("vnet %s access: %w", vname, err)
+			}
+
+			if config.VNetIRB(vn.VNet) {
+				if err := vnl.BridgeVlanAdd(br, vid, false, false, true, false); err != nil {
+					return fmt.Errorf("vnet %s svi vlan %d: %w", vname, vid, err)
+				}
+
+				mac, err := net.ParseMAC(config.VNetGatewayMAC(vn.VNet))
+				if err != nil {
+					return fmt.Errorf("vnet %s gateway mac: %w", vname, err)
+				}
+
+				gateways = append(gateways, gatewayFDB{mac: mac, vlan: vid})
 			}
 		}
 
@@ -182,9 +201,93 @@ func reconcileVNetMappings(cfg *config.Config, actual map[string]vnl.Link, dryRu
 		if err := reconcileVNITunnels(vx, want); err != nil {
 			return fmt.Errorf("vxlan-bridge %s mappings: %w", name, err)
 		}
+
+		if err := checkGatewayMACs(cfg, gateways, actual); err != nil {
+			return fmt.Errorf("vxlan-bridge %s: %w", name, err)
+		}
+
+		if err := reconcileGatewayFDB(br, want, gateways); err != nil {
+			return fmt.Errorf("vxlan-bridge %s gateway fdb: %w", name, err)
+		}
 	}
 
 	return nil
+}
+
+type gatewayFDB struct {
+	mac  net.HardwareAddr
+	vlan uint16
+}
+
+func checkGatewayMACs(cfg *config.Config, gateways []gatewayFDB, actual map[string]vnl.Link) error {
+	svis := map[string]bool{}
+	for _, iface := range cfg.Interfaces {
+		if iface.Type == "vnet" && config.VNetIRB(iface.VNet) {
+			svis[iface.Device] = true
+		}
+	}
+
+	for _, gw := range gateways {
+		for name, link := range actual {
+			if !svis[name] && link.Attrs().HardwareAddr.String() == gw.mac.String() {
+				return fmt.Errorf("gateway mac %s of vlan %d is already the mac of %s", gw.mac, gw.vlan, name)
+			}
+		}
+	}
+
+	return nil
+}
+
+func reconcileGatewayFDB(br vnl.Link, vlans map[uint16]uint32, gateways []gatewayFDB) error {
+	entries, err := vnl.NeighList(br.Attrs().Index, unix.AF_BRIDGE)
+	if err != nil {
+		return err
+	}
+
+	want := map[string]bool{}
+	for _, gw := range gateways {
+		want[fmt.Sprintf("%s/%d", gw.mac, gw.vlan)] = true
+	}
+
+	have := map[string]bool{}
+	for _, entry := range entries {
+		if _, owned := vlans[uint16(entry.Vlan)]; !owned || !isGatewayFDBEntry(br, entry) {
+			continue
+		}
+
+		key := fmt.Sprintf("%s/%d", entry.HardwareAddr, entry.Vlan)
+		if want[key] {
+			have[key] = true
+			continue
+		}
+
+		stale := vnl.Neigh{LinkIndex: br.Attrs().Index, Family: unix.AF_BRIDGE, Flags: vnl.NTF_SELF, HardwareAddr: entry.HardwareAddr, Vlan: entry.Vlan}
+		if err := vnl.NeighDel(&stale); err != nil {
+			return err
+		}
+	}
+
+	for _, gw := range gateways {
+		if have[fmt.Sprintf("%s/%d", gw.mac, gw.vlan)] {
+			continue
+		}
+
+		entry := vnl.Neigh{LinkIndex: br.Attrs().Index, Family: unix.AF_BRIDGE, State: vnl.NUD_PERMANENT, Flags: vnl.NTF_SELF, HardwareAddr: gw.mac, Vlan: int(gw.vlan)}
+		if err := vnl.NeighSet(&entry); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func isGatewayFDBEntry(br vnl.Link, entry vnl.Neigh) bool {
+	mac := entry.HardwareAddr
+	if entry.LinkIndex != br.Attrs().Index || entry.Vlan == 0 || len(mac) != 6 || mac[0]&1 == 1 || entry.State&vnl.NUD_PERMANENT == 0 {
+		return false
+	}
+
+	return mac.String() != br.Attrs().HardwareAddr.String()
 }
 
 func configureVNetAccess(link vnl.Link, vid uint16) error {
@@ -268,6 +371,9 @@ func validateVNetOwnership(cfg *config.Config, actual map[string]vnl.Link) error
 
 		if iface.Type == "vnet" {
 			roles = []string{"a", "b"}
+			if config.VNetIRB(iface.VNet) {
+				roles = append(roles, "l")
+			}
 		}
 
 		for _, role := range roles {

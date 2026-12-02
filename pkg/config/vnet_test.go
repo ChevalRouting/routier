@@ -106,14 +106,91 @@ func TestVNetGateway(t *testing.T) {
 		t.Fatalf("default gateway mac %s", mac)
 	}
 
-	cfg.Interfaces["servers"].VNet.Gateway = &VNetGateway{IPs: []string{"10.20.0.254/24", "224.0.0.1"}, MAC: "01:00:5e:00:00:01"}
+	cfg.Interfaces["servers"].VNet.Gateway = &VNetGateway{IPs: []string{"10.20.0.253", "224.0.0.1"}, MAC: "01:00:5e:00:00:01"}
 	errs := Validate(cfg, false)
-	if !hasErr(errs, `"10.20.0.254/24" is not a host address`) || !hasErr(errs, `"224.0.0.1" is not a host address`) || !hasErr(errs, "must be a unicast ethernet address") {
+	if !hasErr(errs, `"224.0.0.1" is not a host address`) || !hasErr(errs, "must be a unicast ethernet address") {
 		t.Fatal(errs)
+	}
+
+	cfg.Interfaces["servers"].VNet.Gateway = &VNetGateway{IPs: []string{"10.20.0.254/24", "fd20::1"}}
+	if !hasErr(Validate(cfg, false), "every ip with a prefix length or none of them") {
+		t.Fatal("mixed gateway forms were accepted")
 	}
 
 	cfg.Interfaces["servers"].VNet.Gateway = &VNetGateway{}
 	if !hasErr(Validate(cfg, false), "at least one ip") {
 		t.Fatal("a gateway without addresses was accepted")
+	}
+}
+
+func testIRBConfig() *Config {
+	cfg := testVNetConfig()
+	cfg.VRFs = map[string]*VRFConfig{"infra": {Table: 100, L3VNI: &VRFL3VNI{VNI: 5000, Transport: "fabric", VLAN: 3999}}}
+	servers := cfg.Interfaces["servers"]
+	servers.VRF = "infra"
+	servers.Addresses = nil
+	servers.VNet.Gateway = &VNetGateway{IPs: []string{"10.20.0.1/24", "fd20::1/64"}, MAC: "02:00:00:0a:bc:01"}
+	return cfg
+}
+
+func TestVNetIRBGateway(t *testing.T) {
+	cfg := testIRBConfig()
+	if errs := Validate(cfg, false); len(errs) != 0 {
+		t.Fatal(errs)
+	}
+
+	servers := cfg.Interfaces["servers"]
+	if !VNetIRB(servers.VNet) || VNetBridgeName("servers", servers) != VNetLinkName("servers", "l") {
+		t.Fatal("prefixed gateway ips must route through an svi")
+	}
+
+	servers.Addresses = []string{"10.20.0.2/24", "fd20::2/64"}
+	if errs := Validate(cfg, false); len(errs) != 0 {
+		t.Fatal(errs)
+	}
+
+	servers.VNet.Gateway.IPs = []string{"10.20.0.1", "fd20::1"}
+	if VNetIRB(servers.VNet) || VNetBridgeName("servers", servers) != servers.Device {
+		t.Fatal("host gateway ips must keep the bridge as the vnet device")
+	}
+}
+
+func TestVNetIRBGatewayRefusals(t *testing.T) {
+	cases := map[string]func(*Config){
+		"set vrf": func(cfg *Config) { cfg.Interfaces["servers"].VRF = "" },
+		"needs an l3vni on transport fabric": func(cfg *Config) {
+			cfg.VRFs["infra"].L3VNI = nil
+		},
+		`"10.20.0.0/24" is not a host address inside its subnet`: func(cfg *Config) {
+			cfg.Interfaces["servers"].VNet.Gateway.IPs = []string{"10.20.0.0/24"}
+		},
+		`"10.20.0.1/32" is not a host address inside its subnet`: func(cfg *Config) {
+			cfg.Interfaces["servers"].VNet.Gateway.IPs = []string{"10.20.0.1/32"}
+		},
+		`overlaps`: func(cfg *Config) {
+			cfg.Interfaces["servers"].VNet.Gateway.IPs = []string{"10.20.0.1/24", "10.20.0.129/25"}
+		},
+		`"10.30.0.2/24" is not another address in a gateway subnet`: func(cfg *Config) {
+			cfg.Interfaces["servers"].Addresses = []string{"10.30.0.2/24"}
+		},
+		`"10.20.0.1/24" is not another address in a gateway subnet`: func(cfg *Config) {
+			cfg.Interfaces["servers"].Addresses = []string{"10.20.0.1/24"}
+		},
+		`"10.20.0.2/16" is not another address in a gateway subnet`: func(cfg *Config) {
+			cfg.Interfaces["servers"].Addresses = []string{"10.20.0.2/16"}
+		},
+		"static addresses only": func(cfg *Config) {
+			cfg.Interfaces["servers"].Addresses = []string{"dhcp"}
+		},
+		"mac 02:00:00:0a:bc:01 is the mac of interface uplink": func(cfg *Config) {
+			cfg.Interfaces["uplink"] = &Interface{Select: "mac(BC:24:11:C6:96:BC)"}
+		},
+	}
+	for want, mutate := range cases {
+		cfg := testIRBConfig()
+		mutate(cfg)
+		if errs := Validate(cfg, false); !hasErr(errs, want) {
+			t.Fatalf("missing %q in %v", want, errs)
+		}
 	}
 }

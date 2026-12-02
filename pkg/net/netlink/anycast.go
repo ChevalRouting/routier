@@ -95,6 +95,12 @@ func keepAnycastGatewaysLocal(cfg *config.Config, root string, dryRun bool) {
 			continue
 		}
 
+		if config.VNetIRB(iface.VNet) {
+			bridge := config.VNetBridgeName(name, iface)
+			ensureSysctl(cfg, root, "net.ipv4.conf."+bridge+".arp_ignore", "1", "leave ARP for the gateway to the svi", dryRun)
+			continue
+		}
+
 		gateway := config.VNetLinkName(name, "g")
 		for _, dev := range []string{iface.Device, gateway} {
 			ensureSysctl(cfg, root, "net.ipv4.conf."+dev+".arp_ignore", "1", "answer ARP only for the addresses of the interface", dryRun)

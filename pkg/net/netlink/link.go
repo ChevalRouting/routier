@@ -593,6 +593,10 @@ func ensureVRF(spec linkSpec, actual map[string]vnl.Link, dryRun bool) error {
 }
 
 func ensureBridge(spec linkSpec, actual map[string]vnl.Link, all []vnl.Link, dryRun bool) error {
+	if err := replaceManagedKind(spec, kindBridge, actual, dryRun); err != nil {
+		return err
+	}
+
 	bridgeLink, exists := actual[spec.device]
 	if !exists {
 		if dryRun {
@@ -970,9 +974,13 @@ func ensureVLAN(spec linkSpec, actual map[string]vnl.Link, dryRun bool) error {
 		return fmt.Errorf("parent %s not found for vlan %s", spec.parent, spec.device)
 	}
 
+	if err := replaceManagedKind(spec, kindVLAN, actual, dryRun); err != nil {
+		return err
+	}
+
 	if existing, exists := actual[spec.device]; exists {
 		if !vlanMoved(existing, parent, spec.vlanID) {
-			return nil
+			return keepVLANMAC(existing, spec.mac, dryRun)
 		}
 
 		if dryRun {
@@ -998,6 +1006,14 @@ func ensureVLAN(spec linkSpec, actual map[string]vnl.Link, dryRun bool) error {
 		LinkAttrs: vnl.LinkAttrs{Name: spec.device, ParentIndex: parent.Attrs().Index},
 		VlanId:    spec.vlanID,
 	}
+	if spec.mac != "" {
+		mac, err := net.ParseMAC(spec.mac)
+		if err != nil {
+			return err
+		}
+
+		vl.HardwareAddr = mac
+	}
 
 	if err := linkAdd(vl); err != nil {
 		return fmt.Errorf("create vlan %s: %w", spec.device, err)
@@ -1010,6 +1026,40 @@ func ensureVLAN(spec linkSpec, actual map[string]vnl.Link, dryRun bool) error {
 
 	_ = linkSetAlias(created, managedAlias)
 	actual[spec.device] = created
+	return nil
+}
+
+func keepVLANMAC(link vnl.Link, want string, dryRun bool) error {
+	if want == "" {
+		return nil
+	}
+
+	mac, err := net.ParseMAC(want)
+	if err != nil {
+		return err
+	}
+
+	return keepMAC(link, mac, dryRun)
+}
+
+func replaceManagedKind(spec linkSpec, kind linkKind, actual map[string]vnl.Link, dryRun bool) error {
+	existing, exists := actual[spec.device]
+	if !exists || linkKindOf(existing) == kind || isPhysical(existing) || existing.Attrs().Alias != managedAlias {
+		return nil
+	}
+
+	if dryRun {
+		log.Info().Str("link", spec.device).Msg("would replace link of another kind")
+		delete(actual, spec.device)
+		return nil
+	}
+
+	log.Info().Str("link", spec.device).Msg("replace link of another kind")
+	if err := linkDel(existing); err != nil {
+		return fmt.Errorf("delete %s: %w", spec.device, err)
+	}
+
+	delete(actual, spec.device)
 	return nil
 }
 

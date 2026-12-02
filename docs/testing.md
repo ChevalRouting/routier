@@ -112,6 +112,28 @@ docker compose -f dev/docker-compose.yml run --rm --no-deps \
   '
 ```
 
+## EVPN with FRR
+
+The netlink tests create links in their own network namespace and skip
+without `CAP_SYS_ADMIN`. With `ROUTIER_TEST_FRR=1` they also run FRR:
+`TestVNetLifecycle` checks that zebra discovers a VNet's VNI and advertises a
+VM MAC, and `TestVNetIRBWithFRR` builds two VTEPs from routier configurations
+with a routed anycast gateway, each with its own `mgmtd`, `zebra` and `bgpd`
+and a host behind it. It checks that the VNI is in the VNet VRF with the SVI,
+that local ARP and ND are learned and advertised as type-2 routes with their
+IP, that remote hosts are installed as `/32` and `/128` routes through the
+L3VNI, that routed traffic crosses the L3VNI, and that only the local gateway
+answers ARP. It needs a privileged container with FRR, nftables, iproute2 and
+iputils:
+
+```sh
+docker run --rm --privileged -v "$PWD":/workspace -w /workspace golang:1.25-alpine sh -c '
+  apk add --no-cache frr nftables iproute2 iputils iputils-arping &&
+  addgroup root frrvty &&
+  CGO_ENABLED=0 ROUTIER_TEST_FRR=1 go test ./pkg/net/netlink/ -run "VNet|L3VNI" -v
+'
+```
+
 ## Link benchmark
 
 `task bench` measures TCP and UDP throughput between routers, loopback to

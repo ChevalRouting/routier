@@ -21,7 +21,10 @@ func reconcileAddrs(cfg *config.Config, dryRun bool) error {
 	noDAD := map[string]bool{}
 	for name, iface := range cfg.Interfaces {
 		addWant(iface.Device, iface.Addresses)
-		if iface.Type == "vnet" && iface.VNet != nil && iface.VNet.Gateway != nil {
+		if iface.Type == "vnet" && config.VNetIRB(iface.VNet) {
+			addWant(iface.Device, iface.VNet.Gateway.IPs)
+			noDAD[iface.Device] = true
+		} else if iface.Type == "vnet" && iface.VNet != nil && iface.VNet.Gateway != nil {
 			gateway := config.VNetLinkName(name, "g")
 			addWant(gateway, gatewayAddrs(iface.VNet.Gateway))
 			noDAD[gateway] = true
