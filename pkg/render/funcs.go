@@ -1584,23 +1584,6 @@ func nftDefines(data *TemplateData, cfg *config.Config) string {
 		emitPrefixSet(&b, "dns_listen", dnsListenAddresses(cfg))
 	}
 
-	if cfg.Routing != nil && cfg.Routing.Anycast != nil {
-		for _, svc := range cfg.Routing.Anycast.Services {
-			for _, ip := range svc.AnycastIPs {
-				p := parseHostIP(ip)
-				if p == nil {
-					continue
-				}
-
-				if p.To4() != nil {
-					meV4 = append(meV4, p.String())
-				} else {
-					meV6 = append(meV6, p.String())
-				}
-			}
-		}
-	}
-
 	if len(meV4) > 0 {
 		_, _ = fmt.Fprintf(&b, "define me = %s\n", nftSet(meV4))
 	}
@@ -1644,25 +1627,6 @@ func nftDefines(data *TemplateData, cfg *config.Config) string {
 			_, _ = fmt.Fprintf(&b, "define ospf_interfaces = %s\n", nftSet(ospfIfs))
 		}
 
-		if rt.Anycast != nil {
-			var allIPs, allEndpoints []string
-			for _, svc := range rt.Anycast.Services {
-				san := sanitizeNftName(svc.Name)
-				emitIPSet("anycast_"+san, svc.AnycastIPs)
-
-				endpoints := make([]string, 0, len(svc.Endpoints))
-				for _, e := range svc.Endpoints {
-					endpoints = append(endpoints, e.IP)
-				}
-
-				emitIPSet("anycast_"+san+"_endpoints", endpoints)
-				allIPs = append(allIPs, svc.AnycastIPs...)
-				allEndpoints = append(allEndpoints, endpoints...)
-			}
-
-			emitIPSet("anycast_ips", allIPs)
-			emitIPSet("anycast_endpoints", allEndpoints)
-		}
 	}
 
 	friendNames := make([]string, 0, len(data.Friends))

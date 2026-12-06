@@ -354,7 +354,7 @@ func applyRoutingDeltaJSON(baseR, liveR, modR json.RawMessage) json.RawMessage {
 		live["bgp"] = merged
 	}
 
-	for _, f := range []string{"ospf", "ospf6", "anycast", "radvd", "pbr", "bfd", "vrfs"} {
+	for _, f := range []string{"ospf", "ospf6", "radvd", "pbr", "bfd", "vrfs"} {
 		if string(base[f]) != string(mod[f]) {
 			if v, ok := mod[f]; ok {
 				live[f] = v

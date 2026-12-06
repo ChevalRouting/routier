@@ -189,47 +189,6 @@ type BondstatStatus struct {
 	XmitHashPolicy   *string          `json:"xmit_hash_policy,omitempty"`
 }
 
-// ConfigAnycastConfig defines model for config.AnycastConfig.
-type ConfigAnycastConfig struct {
-	Services *[]ConfigAnycastService `json:"services,omitempty"`
-}
-
-// ConfigAnycastDNSCheck defines model for config.AnycastDNSCheck.
-type ConfigAnycastDNSCheck struct {
-	Expected *string `json:"expected,omitempty"`
-	Query    *string `json:"query,omitempty"`
-	Resolver *string `json:"resolver,omitempty"`
-	Timeout  *int    `json:"timeout,omitempty"`
-	Type     *string `json:"type,omitempty"`
-}
-
-// ConfigAnycastEndpoint defines model for config.AnycastEndpoint.
-type ConfigAnycastEndpoint struct {
-	Distance  *int                    `json:"distance,omitempty"`
-	DnsCheck  *ConfigAnycastDNSCheck  `json:"dns_check,omitempty"`
-	HttpCheck *ConfigAnycastHTTPCheck `json:"http_check,omitempty"`
-	Interface *string                 `json:"interface,omitempty"`
-	Ip        string                  `json:"ip"`
-}
-
-// ConfigAnycastHTTPCheck defines model for config.AnycastHTTPCheck.
-type ConfigAnycastHTTPCheck struct {
-	Body         *string            `json:"body,omitempty"`
-	ExpectedCode *int               `json:"expected_code,omitempty"`
-	Headers      *map[string]string `json:"headers,omitempty"`
-	Timeout      *int               `json:"timeout,omitempty"`
-	Url          *string            `json:"url,omitempty"`
-	Verb         *string            `json:"verb,omitempty"`
-}
-
-// ConfigAnycastService defines model for config.AnycastService.
-type ConfigAnycastService struct {
-	Active     *bool                    `json:"active,omitempty"`
-	AnycastIps *[]string                `json:"anycast_ips,omitempty"`
-	Endpoints  *[]ConfigAnycastEndpoint `json:"endpoints,omitempty"`
-	Name       string                   `json:"name"`
-}
-
 // ConfigBFD defines model for config.BFD.
 type ConfigBFD struct {
 	Profiles *[]ConfigBFDProfile `json:"profiles,omitempty"`
@@ -949,15 +908,14 @@ type ConfigRouteMapEntry struct {
 
 // ConfigRouting defines model for config.Routing.
 type ConfigRouting struct {
-	Anycast *ConfigAnycastConfig         `json:"anycast,omitempty"`
-	Bfd     *ConfigBFD                   `json:"bfd,omitempty"`
-	Bgp     *ConfigBGP                   `json:"bgp,omitempty"`
-	Ospf    *ConfigOSPF                  `json:"ospf,omitempty"`
-	Ospf6   *ConfigOSPF6                 `json:"ospf6,omitempty"`
-	Pbr     *ConfigPBR                   `json:"pbr,omitempty"`
-	Radvd   *ConfigRADVDConfig           `json:"radvd,omitempty"`
-	Static  *[]ConfigStaticRoute         `json:"static,omitempty"`
-	Vrfs    *map[string]ConfigVRFRouting `json:"vrfs,omitempty"`
+	Bfd    *ConfigBFD                   `json:"bfd,omitempty"`
+	Bgp    *ConfigBGP                   `json:"bgp,omitempty"`
+	Ospf   *ConfigOSPF                  `json:"ospf,omitempty"`
+	Ospf6  *ConfigOSPF6                 `json:"ospf6,omitempty"`
+	Pbr    *ConfigPBR                   `json:"pbr,omitempty"`
+	Radvd  *ConfigRADVDConfig           `json:"radvd,omitempty"`
+	Static *[]ConfigStaticRoute         `json:"static,omitempty"`
+	Vrfs   *map[string]ConfigVRFRouting `json:"vrfs,omitempty"`
 }
 
 // ConfigRuleMatch defines model for config.RuleMatch.

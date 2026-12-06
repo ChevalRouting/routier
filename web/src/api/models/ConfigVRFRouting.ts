@@ -13,13 +13,6 @@
  */
 
 import { mapValues } from '../runtime';
-import type { ConfigInterconnectMember } from './ConfigInterconnectMember';
-import {
-    ConfigInterconnectMemberFromJSON,
-    ConfigInterconnectMemberFromJSONTyped,
-    ConfigInterconnectMemberToJSON,
-    ConfigInterconnectMemberToJSONTyped,
-} from './ConfigInterconnectMember';
 import type { ConfigOSPF } from './ConfigOSPF';
 import {
     ConfigOSPFFromJSON,
@@ -63,12 +56,6 @@ export interface ConfigVRFRouting {
     bgp?: ConfigBGP;
     /**
      * 
-     * @type {{ [key: string]: ConfigInterconnectMember; }}
-     * @memberof ConfigVRFRouting
-     */
-    interconnect?: { [key: string]: ConfigInterconnectMember; };
-    /**
-     * 
      * @type {ConfigOSPF}
      * @memberof ConfigVRFRouting
      */
@@ -105,7 +92,6 @@ export function ConfigVRFRoutingFromJSONTyped(json: any, ignoreDiscriminator: bo
     return {
         
         'bgp': json['bgp'] == null ? undefined : ConfigBGPFromJSON(json['bgp']),
-        'interconnect': json['interconnect'] == null ? undefined : (mapValues(json['interconnect'], ConfigInterconnectMemberFromJSON)),
         'ospf': json['ospf'] == null ? undefined : ConfigOSPFFromJSON(json['ospf']),
         'ospf6': json['ospf6'] == null ? undefined : ConfigOSPF6FromJSON(json['ospf6']),
         '_static': json['static'] == null ? undefined : ((json['static'] as Array<any>).map(ConfigStaticRouteFromJSON)),
@@ -124,7 +110,6 @@ export function ConfigVRFRoutingToJSONTyped(value?: ConfigVRFRouting | null, ign
     return {
         
         'bgp': ConfigBGPToJSON(value['bgp']),
-        'interconnect': value['interconnect'] == null ? undefined : (mapValues(value['interconnect'], ConfigInterconnectMemberToJSON)),
         'ospf': ConfigOSPFToJSON(value['ospf']),
         'ospf6': ConfigOSPF6ToJSON(value['ospf6']),
         'static': value['_static'] == null ? undefined : ((value['_static'] as Array<any>).map(ConfigStaticRouteToJSON)),

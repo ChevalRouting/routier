@@ -38,11 +38,6 @@ models/BindZoneRecord.ts
 models/BindZoneView.ts
 models/BondstatSlave.ts
 models/BondstatStatus.ts
-models/ConfigAnycastConfig.ts
-models/ConfigAnycastDNSCheck.ts
-models/ConfigAnycastEndpoint.ts
-models/ConfigAnycastHTTPCheck.ts
-models/ConfigAnycastService.ts
 models/ConfigBFD.ts
 models/ConfigBFDProfile.ts
 models/ConfigBGP.ts
@@ -79,7 +74,6 @@ models/ConfigFriendSync.ts
 models/ConfigGAIConfig.ts
 models/ConfigGAIEntry.ts
 models/ConfigHA.ts
-models/ConfigInterconnectMember.ts
 models/ConfigInterface.ts
 models/ConfigKeaControlAgent.ts
 models/ConfigKeaReservation.ts

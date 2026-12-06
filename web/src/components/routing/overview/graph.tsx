@@ -135,12 +135,10 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
     })
   }
 
-  const services = routing.anycast?.services ?? []
-  const leftSlots: Array<'bgp' | 'ospf' | 'ospf6' | 'anycast'> = []
+  const leftSlots: Array<'bgp' | 'ospf' | 'ospf6'> = []
   if (routing.bgp)       leftSlots.push('bgp')
   if (routing.ospf)      leftSlots.push('ospf')
   if (routing.ospf6)     leftSlots.push('ospf6')
-  if (services.length)   leftSlots.push('anycast')
 
   const LEFT_HUB_X  = RX - 300
   const LEFT_LEAF_X = RX - 550
@@ -293,47 +291,6 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
         })
         connect(`${nid}:${areaId}`, nbrPos, areaPos, { animated: true, style: { stroke: stateColor } })
       })
-    })
-  }
-
-  if (services.length > 0) {
-    const anyIdx = leftSlots.indexOf('anycast')
-    const anycastPos = { x: LEFT_HUB_X, y: leftHubY(anyIdx) }
-    push({
-      id: 'anycast',
-      type: 'group',
-      data: { label: 'Anycast', style: 'anycast', selected: sel('anycast'), nodeTitle: 'Anycast' },
-      position: anycastPos,
-      style: { ...S.anycast, outline: sel('anycast') ? '2px solid white' : 'none', outlineOffset: 2, cursor: 'pointer' },
-    })
-    connect('anycast:router', anycastPos, routerPos, { label: 'anycast', style: { stroke: TOPO.anycast }, labelStyle: { fill: TOPO.anycast, fontSize: 10 } })
-
-    const svcSpacing = 95
-    const svcStartY = anycastPos.y - ((services.length - 1) * svcSpacing) / 2
-    services.forEach((svc, i) => {
-      const id = `anycast-${i}`
-      const svcPos = { x: LEFT_LEAF_X, y: svcStartY + i * svcSpacing }
-      push({
-        id,
-        type: 'group',
-        data: {
-          label: (
-            <div className="text-center leading-tight">
-              <div className="font-bold">{svc.name}</div>
-              <div className="opacity-80 text-[length:var(--text-caption)]">{svc.active ? '● active' : '○ inactive'}</div>
-              {(svc.anycast_ips ?? []).map((ip) => (
-                <div key={ip} className="font-mono opacity-70 text-[length:var(--text-caption)]">{ip}</div>
-              ))}
-            </div>
-          ),
-          style: 'anycast',
-          selected: sel(id),
-          nodeTitle: svc.name,
-        },
-        position: svcPos,
-        style: { ...S.anycast, outline: sel(id) ? '2px solid white' : 'none', outlineOffset: 2 },
-      })
-      connect(`${id}:anycast`, svcPos, anycastPos, { style: { stroke: TOPO.anycast, opacity: 0.6 } })
     })
   }
 
@@ -546,7 +503,6 @@ export const PROTO_FILTER: Record<string, string[]> = {
   ospf:    ['ospf'],
   ospf6:   ['ospf6'],
   static:  ['routier', 'static'],
-  anycast: [],
   vrf:     [],
 }
 
@@ -556,7 +512,6 @@ export function protoForNode(id: string): string | null {
   if (id === 'ospf6'   || id.startsWith('ospf6-'))                            return 'ospf6'
   if (id === 'ospf'    || id.startsWith('ospf-') || id.startsWith('ospfn-')) return 'ospf'
   if (id === 'static'  || id.startsWith('route-'))                            return 'static'
-  if (id === 'anycast' || id.startsWith('anycast-'))                          return 'anycast'
   if (id === 'vrrp'    || id.startsWith('vrrp-'))                             return 'vrrp'
   if (id === 'vrf'     || id.startsWith('vrf-'))                              return 'vrf'
   return null

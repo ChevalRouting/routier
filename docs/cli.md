@@ -102,7 +102,6 @@ See [tools.md](tools.md).
 | `routier prune-stats --db` | delete stats history past the 30-day window and reclaim space |
 | `routier watchdog` | apply-confirmation watchdog |
 | `routier boot` / `routier firstboot` | boot-time setup |
-| `routier anycast run [config]` | run one anycast health check cycle and update BGP routes |
 | `routier update [--json]` | refresh package indexes and list available upgrades |
 | `routier upgrade [--yes] [--reboot]` | upgrade all packages, syncing the bootloader |
 | `routier upgrade --release X.Y [--packages dir] [--dry-run]` | move to the next Alpine release: preflight, backup, repositories rewrite, `apk upgrade --available`, reboot required ([details](installation.md#alpine-release-upgrade)) |

@@ -55,7 +55,6 @@ func newRootCommand() *cobra.Command {
 		newCollectStatsCommand(),
 		newCollectProbesCommand(),
 		newPruneStatsCommand(),
-		newAnycastCommand(),
 		newVRRPNotifyCommand(),
 		newVRRPSyncCommand(),
 		newBackupsCommand(),

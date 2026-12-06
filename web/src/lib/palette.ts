@@ -18,7 +18,6 @@ export const TOPO = {
   static: '#248a3d',
   ospf: '#af52de',
   ospf6: '#00a39b',
-  anycast: '#c93400',
   tunnel: '#0071a4',
   wireguard: '#5856d6',
   vrrp: '#d30f45',
@@ -76,7 +75,7 @@ export const OSPF_STATE_COLOR: Record<string, string> = {
 }
 
 const TOPO_PREFIXES: [string, keyof typeof TOPO][] = [
-  ['bgp', 'bgp'], ['static', 'static'], ['ospf6', 'ospf6'], ['ospf', 'ospf'], ['anycast', 'anycast'],
+  ['bgp', 'bgp'], ['static', 'static'], ['ospf6', 'ospf6'], ['ospf', 'ospf'],
   ['tunnel', 'tunnel'], ['wg', 'wireguard'], ['vrrp', 'vrrp'], ['vrf', 'vrf'],
 ]
 

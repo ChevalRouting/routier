@@ -4,8 +4,6 @@
 * * * * * root /usr/bin/routier vrrp-sync 2>&1 | logger -t routier-vrrp
 * * * * * root sleep 30 && /usr/bin/routier vrrp-sync 2>&1 | logger -t routier-vrrp
 
-* * * * * root /usr/bin/routier anycast run /etc/routier/config.yml 2>&1 | logger -t routier-anycast
-
 */5 * * * * root /usr/bin/routier collect-stats 2>&1 | logger -t routier-stats
 * * * * * root /usr/bin/routier collect-probes 2>&1 | logger -t routier-probes
 

@@ -28,7 +28,6 @@ const Firewall = lazy(() => import('@/pages/Firewall'))
 const UserDetail = lazy(() => import('@/pages/UserDetail'))
 const Settings = lazy(() => import('@/pages/Settings'))
 const ConfigBrowser = lazy(() => import('@/pages/ConfigBrowser'))
-const Anycast = lazy(() => import('@/pages/Anycast'))
 const Dhcp = lazy(() => import('@/pages/Dhcp'))
 const Dns = lazy(() => import('@/pages/Dns'))
 const Certificates = lazy(() => import('@/pages/Certificates'))
@@ -92,7 +91,6 @@ export default function App() {
           <Route path="/switches/:name" element={<SwitchDetail />} />
           <Route path="/routing" element={<Routing />} />
           <Route path="/vpn" element={<Vpn />} />
-          <Route path="/anycast" element={<Anycast />} />
           <Route path="/dhcp" element={<Dhcp />} />
           <Route path="/dns" element={<Dns />} />
           <Route path="/ha" element={<HA />} />

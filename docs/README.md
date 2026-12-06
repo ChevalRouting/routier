@@ -72,7 +72,7 @@ backups in one place.
 | Page | Purpose |
 |------|---------|
 | [interfaces.md](interfaces.md) | interfaces, VLANs, bridges, VRFs |
-| [routing.md](routing.md) | static routes, BGP, OSPF, BFD, PBR, anycast, router advertisements |
+| [routing.md](routing.md) | static routes, BGP, OSPF, BFD, PBR, router advertisements |
 | [ha.md](ha.md) | high availability: VRRP failover and conntrackd state replication |
 | [firewall.md](firewall.md) | the routier-owned nftables table, automatic allows, variables |
 | [wireguard.md](wireguard.md) | WireGuard interfaces and peers |

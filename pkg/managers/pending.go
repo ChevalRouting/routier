@@ -10,10 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ChevalRouting/routier/pkg/config"
 	"github.com/ChevalRouting/routier/pkg/host/takeover"
 	"github.com/ChevalRouting/routier/pkg/state/applylog"
-	anyk "github.com/m-vinc/anyk"
 	"github.com/rs/zerolog/log"
 )
 
@@ -154,7 +152,7 @@ func ConfirmPending() (string, error) {
 		return "", err
 	}
 
-	id, source := state.SnapID, state.Source
+	id := state.SnapID
 	if err := persistPending(state); err != nil {
 		release()
 		return id, err
@@ -173,27 +171,7 @@ func ConfirmPending() (string, error) {
 
 	takeover.EnsureOnConfirm()
 
-	if !strings.HasPrefix(source, "macro:") {
-		runAnycast()
-	}
-
 	return id, nil
-}
-
-func runAnycast() {
-	cfg, err := config.Load(LastAppliedPath)
-	if err != nil ||
-		cfg.Routing == nil ||
-		cfg.Routing.Anycast == nil ||
-		len(cfg.Routing.Anycast.Services) == 0 ||
-		cfg.Routing.BGP == nil {
-		return
-	}
-
-	ctx := log.Logger.WithContext(context.Background())
-	if err := anyk.Run(ctx, cfg.Routing.BGP.ASN, toAnykServices(cfg.Routing.Anycast.Services)); err != nil {
-		log.Warn().Err(err).Msg("anycast run failed, next cron cycle will retry")
-	}
 }
 
 func RunWatchdog() error {

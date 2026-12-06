@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Network, EthernetPort, Route, Lock, Radio, Shield,
+  LayoutDashboard, Network, EthernetPort, Route, Lock, Shield,
   Settings2, Activity, HeartPulse, Megaphone,
   BookOpen, Workflow, Terminal, Boxes, Handshake,
   Cable, Calculator, Globe, KeyRound, Users, Cog, Gauge,
@@ -35,7 +35,6 @@ export const navGroups: NavGroup[] = [
       { to: '/switches', label: 'Switches', icon: EthernetPort },
       { to: '/routing', label: 'Routing', icon: Route },
       { to: '/vpn', label: 'VPN', icon: Lock },
-      { to: '/anycast', label: 'Anycast', icon: Radio },
       { to: '/dhcp', label: 'DHCP', icon: Cable },
       { to: '/dns', label: 'DNS', icon: Globe },
       { to: '/ha', label: 'HA', icon: HeartPulse },

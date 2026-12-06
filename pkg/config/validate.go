@@ -778,10 +778,6 @@ func validateRouting(cfg *Config, add addfunc) {
 		validateOSPF6(r.OSPF6, "routing.ospf6", add)
 	}
 
-	if r.Anycast != nil {
-		validateAnycast(r.Anycast, r.BGP, add)
-	}
-
 	if r.RADVD != nil {
 		validateRADVD(r.RADVD, cfg.Interfaces, add)
 	}
@@ -1342,54 +1338,6 @@ func validateOSPF6(ospf6 *OSPF6, path string, add addfunc) {
 	for name := range ospf6.Interfaces {
 		if strings.TrimSpace(name) == "" {
 			add("%s.interfaces: interface name is required", path)
-		}
-	}
-}
-
-func validateAnycast(anycast *AnycastConfig, bgp *BGP, add addfunc) {
-	if bgp == nil || bgp.ASN == 0 || bgp.RouterID == "" {
-		add("routing.anycast: requires routing.bgp with valid asn and router_id")
-	}
-
-	for i, s := range anycast.Services {
-		if s.Name == "" {
-			add("routing.anycast.services[%d]: name is required", i)
-		}
-
-		if len(s.AnycastIPs) == 0 {
-			add("routing.anycast.services[%d]: at least one anycast_ip is required", i)
-		}
-
-		for j, ip := range s.AnycastIPs {
-			if !isValidIPOrCIDR(ip) {
-				add("routing.anycast.services[%d].anycast_ips[%d]: %q is not a valid IP or CIDR", i, j, ip)
-			}
-		}
-
-		for j, e := range s.Endpoints {
-			if e.IP == "" {
-				add("routing.anycast.services[%d].endpoints[%d]: ip is required", i, j)
-			} else if !isValidIP(e.IP) {
-				add("routing.anycast.services[%d].endpoints[%d]: ip %q is not a valid IP", i, j, e.IP)
-			}
-
-			if e.HTTPCheck == nil && e.DNSCheck == nil {
-				add("routing.anycast.services[%d].endpoints[%d]: http_check or dns_check is required", i, j)
-			}
-
-			if e.HTTPCheck != nil && e.DNSCheck != nil {
-				add("routing.anycast.services[%d].endpoints[%d]: http_check and dns_check are mutually exclusive", i, j)
-			}
-
-			if e.HTTPCheck != nil && e.HTTPCheck.ExpectedCode != 0 {
-				if e.HTTPCheck.ExpectedCode < 100 || e.HTTPCheck.ExpectedCode > 599 {
-					add("routing.anycast.services[%d].endpoints[%d].http_check: expected_code must be a valid HTTP status (100-599)", i, j)
-				}
-			}
-
-			if e.DNSCheck != nil && e.DNSCheck.Resolver != "" && !isValidIP(e.DNSCheck.Resolver) {
-				add("routing.anycast.services[%d].endpoints[%d].dns_check: resolver %q is not a valid IP", i, j, e.DNSCheck.Resolver)
-			}
 		}
 	}
 }

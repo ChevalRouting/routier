@@ -225,7 +225,6 @@ export default function Routing() {
     if (ospfEnabled) payload.ospf = ospf
     if (ospf6Enabled) payload.ospf6 = ospf6
     if (radvd) payload.radvd = radvd
-    if (data?.anycast) payload.anycast = data.anycast
     if (
       Object.keys(pbr.nexthop_groups ?? {}).length > 0 ||
       Object.keys(pbr.maps ?? {}).length > 0 ||

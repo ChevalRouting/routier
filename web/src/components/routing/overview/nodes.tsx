@@ -15,7 +15,6 @@ export const S: Record<string, React.CSSProperties> = {
   static:    { background: TOPO.static, color: ON_COLOR, border: 'none', borderRadius: 6, padding: '6px 14px', fontSize: 11, width: 'max-content' },
   ospf:      { background: TOPO.ospf, color: ON_COLOR, border: 'none', borderRadius: 6, padding: '6px 14px', fontSize: 11, width: 'max-content' },
   ospf6:     { background: TOPO.ospf6, color: ON_COLOR, border: 'none', borderRadius: 6, padding: '6px 14px', fontSize: 11, width: 'max-content' },
-  anycast:   { background: TOPO.anycast, color: ON_COLOR, border: 'none', borderRadius: 6, padding: '6px 14px', fontSize: 11, width: 'max-content' },
   tunnel:    { background: TOPO.tunnel, color: ON_COLOR, border: 'none', borderRadius: 6, padding: '6px 14px', fontSize: 11, width: 'max-content' },
   wireguard: { background: TOPO.wireguard, color: ON_COLOR, border: 'none', borderRadius: 6, padding: '6px 14px', fontSize: 11, width: 'max-content' },
   vrrp:      { background: TOPO.vrrp, color: ON_COLOR, border: 'none', borderRadius: 6, padding: '6px 14px', fontSize: 11, width: 'max-content' },

@@ -18,7 +18,6 @@ import (
 	"github.com/ChevalRouting/routier/pkg/state/failures"
 	"github.com/ChevalRouting/routier/pkg/svc"
 	"github.com/ChevalRouting/routier/pkg/types"
-	anyk "github.com/m-vinc/anyk"
 	"github.com/rs/zerolog/log"
 	"gopkg.in/yaml.v3"
 )
@@ -238,47 +237,6 @@ func applyConfig(ctx context.Context, cfg *config.Config, outputs []render.Outpu
 	}
 
 	return snapID, changed, armed, nil
-}
-
-func toAnykServices(services []config.AnycastService) []anyk.AnykService {
-	out := make([]anyk.AnykService, len(services))
-	for i, svc := range services {
-		eps := make([]anyk.AnykEndpoint, len(svc.Endpoints))
-		for j, ep := range svc.Endpoints {
-			ae := anyk.AnykEndpoint{IP: ep.IP, Distance: ep.Distance}
-			if ep.HTTPCheck != nil {
-				ae.HTTPCheck = &anyk.AnykHTTPCheck{
-					Verb:         ep.HTTPCheck.Verb,
-					URL:          ep.HTTPCheck.URL,
-					ExpectedCode: ep.HTTPCheck.ExpectedCode,
-					Headers:      ep.HTTPCheck.Headers,
-					Body:         ep.HTTPCheck.Body,
-					Timeout:      ep.HTTPCheck.Timeout,
-				}
-			}
-
-			if ep.DNSCheck != nil {
-				ae.DNSCheck = &anyk.AnykDNSCheck{
-					Resolver: ep.DNSCheck.Resolver,
-					Type:     ep.DNSCheck.Type,
-					Query:    ep.DNSCheck.Query,
-					Expected: ep.DNSCheck.Expected,
-					Timeout:  ep.DNSCheck.Timeout,
-				}
-			}
-
-			eps[j] = ae
-		}
-
-		out[i] = anyk.AnykService{
-			Name:       svc.Name,
-			Active:     svc.Active,
-			AnycastIPs: svc.AnycastIPs,
-			Endpoints:  eps,
-		}
-	}
-
-	return out
 }
 
 func preserveApplyFailure(rec *applylog.Recorder, source, snapID string, cfg *config.Config, outputs []render.Output, cause error) error {

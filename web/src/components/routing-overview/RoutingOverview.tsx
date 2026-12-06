@@ -207,7 +207,6 @@ export default function RoutingOverview() {
         bgp: '/routing',
         ospf: '/routing',
         static: '/routing',
-        anycast: '/routing',
       }
       const proto = protoForNode(node.id)
       if (proto && dest[proto]) navigate(dest[proto])
@@ -225,7 +224,6 @@ export default function RoutingOverview() {
     routing?.bgp != null ||
     routing?.ospf != null ||
     routing?.ospf6 != null ||
-    (routing?.anycast?.services?.length ?? 0) > 0 ||
     tunnelCount > 0 ||
     wgCount > 0 ||
     vrfCount > 0 ||
@@ -256,7 +254,6 @@ export default function RoutingOverview() {
         ? `${selectedNodeTitle}, Routes`
         : ''
 
-  const anycastServices = routing?.anycast?.services ?? []
   const wgPeers = Object.values(wireguardData ?? {}).reduce((s, w) => s + (w.peers?.length ?? 0), 0)
   const ospfNeighbors = statsData?.ospf?.neighbors?.length ?? 0
   const stats: StatItem[] = [
@@ -265,7 +262,6 @@ export default function RoutingOverview() {
     ...(routing?.ospf6 ? [{ key: 'ospf6', label: 'OSPFv3 Areas', value: routing.ospf6.areas?.length ?? 0, caption: routing.ospf6.router_id ? `ID ${routing.ospf6.router_id}` : undefined }] : []),
     ...((routing?.static?.length ?? 0) > 0 ? [{ key: 'static', label: 'Static Routes', value: routing!.static!.length, caption: 'Kernel-managed (proto routier)' }] : []),
     ...(kernelRoutes.length > 0 ? [{ key: 'default', label: 'Default Routes', value: kernelRoutes.length }] : []),
-    ...(anycastServices.length > 0 ? [{ key: 'anycast', label: 'Anycast Services', value: anycastServices.length, caption: `${anycastServices.filter((a) => a.active).length} active` }] : []),
     ...(vrfCount > 0 ? [{ key: 'vrfs', label: 'VRFs', value: vrfCount, caption: `${Object.values(routing?.vrfs ?? {}).filter((v) => v.bgp || v.ospf || v.ospf6).length} with routing protocols` }] : []),
     ...(tunnelCount > 0 ? [{ key: 'tunnels', label: 'Tunnels', value: tunnelCount }] : []),
     ...(wgCount > 0 ? [{ key: 'wireguard', label: 'WireGuard Interfaces', value: wgCount, caption: plural(wgPeers, 'peer') }] : []),

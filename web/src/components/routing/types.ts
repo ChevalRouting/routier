@@ -230,7 +230,6 @@ export interface RoutingConfig {
   ospf?: OSPFConfig
   ospf6?: OSPF6Config
   radvd?: RADVDConfig
-  anycast?: unknown
   vrfs?: Record<string, VRFRouting>
   pbr?: PBRConfig
   bfd?: BFDConfig

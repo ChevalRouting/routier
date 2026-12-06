@@ -462,15 +462,14 @@ type VLAN struct {
 }
 
 type Routing struct {
-	Static  []StaticRoute          `yaml:"static,omitempty"  json:"static,omitempty" validate:"optional"`
-	BGP     *BGP                   `yaml:"bgp,omitempty"     json:"bgp,omitempty" validate:"optional"`
-	OSPF    *OSPF                  `yaml:"ospf,omitempty"    json:"ospf,omitempty" validate:"optional"`
-	OSPF6   *OSPF6                 `yaml:"ospf6,omitempty"   json:"ospf6,omitempty" validate:"optional"`
-	Anycast *AnycastConfig         `yaml:"anycast,omitempty" json:"anycast,omitempty" validate:"optional"`
-	RADVD   *RADVDConfig           `yaml:"radvd,omitempty"   json:"radvd,omitempty" validate:"optional"`
-	PBR     *PBR                   `yaml:"pbr,omitempty"     json:"pbr,omitempty" validate:"optional"`
-	BFD     *BFD                   `yaml:"bfd,omitempty"     json:"bfd,omitempty" validate:"optional"`
-	VRFs    map[string]*VRFRouting `yaml:"vrfs,omitempty"    json:"vrfs,omitempty" validate:"optional"`
+	Static []StaticRoute          `yaml:"static,omitempty"  json:"static,omitempty" validate:"optional"`
+	BGP    *BGP                   `yaml:"bgp,omitempty"     json:"bgp,omitempty" validate:"optional"`
+	OSPF   *OSPF                  `yaml:"ospf,omitempty"    json:"ospf,omitempty" validate:"optional"`
+	OSPF6  *OSPF6                 `yaml:"ospf6,omitempty"   json:"ospf6,omitempty" validate:"optional"`
+	RADVD  *RADVDConfig           `yaml:"radvd,omitempty"   json:"radvd,omitempty" validate:"optional"`
+	PBR    *PBR                   `yaml:"pbr,omitempty"     json:"pbr,omitempty" validate:"optional"`
+	BFD    *BFD                   `yaml:"bfd,omitempty"     json:"bfd,omitempty" validate:"optional"`
+	VRFs   map[string]*VRFRouting `yaml:"vrfs,omitempty"    json:"vrfs,omitempty" validate:"optional"`
 }
 
 type HA struct {
@@ -625,42 +624,6 @@ type Tunnel struct {
 	Addresses []string `yaml:"addresses,omitempty" json:"addresses,omitempty" validate:"optional"`
 	MTU       int      `yaml:"mtu,omitempty"       json:"mtu,omitempty" validate:"optional"`
 	Friend    string   `yaml:"friend,omitempty"    json:"friend,omitempty" validate:"optional"`
-}
-
-type AnycastConfig struct {
-	Services []AnycastService `yaml:"services,omitempty" json:"services,omitempty" validate:"optional"`
-}
-
-type AnycastService struct {
-	Name       string            `yaml:"name"                  json:"name"`
-	Active     bool              `yaml:"active,omitempty"      json:"active,omitempty" validate:"optional"`
-	AnycastIPs []string          `yaml:"anycast_ips,omitempty" json:"anycast_ips,omitempty" validate:"optional"`
-	Endpoints  []AnycastEndpoint `yaml:"endpoints,omitempty"   json:"endpoints,omitempty" validate:"optional"`
-}
-
-type AnycastEndpoint struct {
-	IP        string            `yaml:"ip"                   json:"ip"`
-	Interface string            `yaml:"interface,omitempty"  json:"interface,omitempty" validate:"optional"`
-	Distance  int               `yaml:"distance,omitempty"   json:"distance,omitempty" validate:"optional"`
-	HTTPCheck *AnycastHTTPCheck `yaml:"http_check,omitempty" json:"http_check,omitempty" validate:"optional"`
-	DNSCheck  *AnycastDNSCheck  `yaml:"dns_check,omitempty"  json:"dns_check,omitempty" validate:"optional"`
-}
-
-type AnycastHTTPCheck struct {
-	Verb         string            `yaml:"verb,omitempty"          json:"verb,omitempty" validate:"optional"`
-	URL          string            `yaml:"url,omitempty"           json:"url,omitempty" validate:"optional"`
-	ExpectedCode int               `yaml:"expected_code,omitempty" json:"expected_code,omitempty" validate:"optional"`
-	Headers      map[string]string `yaml:"headers,omitempty"       json:"headers,omitempty" validate:"optional"`
-	Body         string            `yaml:"body,omitempty"          json:"body,omitempty" validate:"optional"`
-	Timeout      int               `yaml:"timeout,omitempty"       json:"timeout,omitempty" validate:"optional"`
-}
-
-type AnycastDNSCheck struct {
-	Resolver string `yaml:"resolver,omitempty" json:"resolver,omitempty" validate:"optional"`
-	Type     string `yaml:"type,omitempty"     json:"type,omitempty" validate:"optional"`
-	Query    string `yaml:"query,omitempty"    json:"query,omitempty" validate:"optional"`
-	Expected string `yaml:"expected,omitempty" json:"expected,omitempty" validate:"optional"`
-	Timeout  int    `yaml:"timeout,omitempty"  json:"timeout,omitempty" validate:"optional"`
 }
 
 type StaticRoute struct {

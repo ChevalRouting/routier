@@ -284,115 +284,6 @@ const docTemplate = `{
                 ],
                 "type": "object"
             },
-            "config.AnycastConfig": {
-                "properties": {
-                    "services": {
-                        "items": {
-                            "$ref": "#/components/schemas/config.AnycastService"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    }
-                },
-                "type": "object"
-            },
-            "config.AnycastDNSCheck": {
-                "properties": {
-                    "expected": {
-                        "type": "string"
-                    },
-                    "query": {
-                        "type": "string"
-                    },
-                    "resolver": {
-                        "type": "string"
-                    },
-                    "timeout": {
-                        "type": "integer"
-                    },
-                    "type": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "config.AnycastEndpoint": {
-                "properties": {
-                    "distance": {
-                        "type": "integer"
-                    },
-                    "dns_check": {
-                        "$ref": "#/components/schemas/config.AnycastDNSCheck"
-                    },
-                    "http_check": {
-                        "$ref": "#/components/schemas/config.AnycastHTTPCheck"
-                    },
-                    "interface": {
-                        "type": "string"
-                    },
-                    "ip": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "ip"
-                ],
-                "type": "object"
-            },
-            "config.AnycastHTTPCheck": {
-                "properties": {
-                    "body": {
-                        "type": "string"
-                    },
-                    "expected_code": {
-                        "type": "integer"
-                    },
-                    "headers": {
-                        "additionalProperties": {
-                            "type": "string"
-                        },
-                        "type": "object"
-                    },
-                    "timeout": {
-                        "type": "integer"
-                    },
-                    "url": {
-                        "type": "string"
-                    },
-                    "verb": {
-                        "type": "string"
-                    }
-                },
-                "type": "object"
-            },
-            "config.AnycastService": {
-                "properties": {
-                    "active": {
-                        "type": "boolean"
-                    },
-                    "anycast_ips": {
-                        "items": {
-                            "type": "string"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "endpoints": {
-                        "items": {
-                            "$ref": "#/components/schemas/config.AnycastEndpoint"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "name": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "name"
-                ],
-                "type": "object"
-            },
             "config.BFD": {
                 "properties": {
                     "profiles": {
@@ -2650,9 +2541,6 @@ const docTemplate = `{
             },
             "config.Routing": {
                 "properties": {
-                    "anycast": {
-                        "$ref": "#/components/schemas/config.AnycastConfig"
-                    },
                     "bfd": {
                         "$ref": "#/components/schemas/config.BFD"
                     },

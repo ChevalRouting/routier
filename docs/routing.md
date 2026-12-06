@@ -1,7 +1,7 @@
 # Routing
 
 The `routing` section covers static routes and the dynamic protocols rendered
-into FRR (BGP, OSPF, OSPF6), plus BFD, policy-based routing, anycast, and IPv6
+into FRR (BGP, OSPF, OSPF6), plus BFD, policy-based routing, and IPv6
 router advertisements.
 
 ## Static routes
@@ -431,10 +431,9 @@ routing:
           ipv4-unicast: { import_vrf: [default], import_vrf_route_map: ONLY-DEFAULT }
 ```
 
-## Anycast and RADVD
+## RADVD
 
-- `routing.anycast` - advertise anycast prefixes (works with BGP).
-- `routing.radvd` - IPv6 router advertisements per interface.
+`routing.radvd` sends IPv6 router advertisements per interface.
 
 `nat64_prefixes` advertises the NAT64 prefix (PREF64, RFC 8781) so IPv6-only
 hosts running CLAT, or 464XLAT clients such as Android and iOS, learn where to

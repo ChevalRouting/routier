@@ -69,13 +69,6 @@ import {
     ConfigOSPF6ToJSON,
     ConfigOSPF6ToJSONTyped,
 } from './ConfigOSPF6';
-import type { ConfigAnycastConfig } from './ConfigAnycastConfig';
-import {
-    ConfigAnycastConfigFromJSON,
-    ConfigAnycastConfigFromJSONTyped,
-    ConfigAnycastConfigToJSON,
-    ConfigAnycastConfigToJSONTyped,
-} from './ConfigAnycastConfig';
 
 /**
  * 
@@ -83,12 +76,6 @@ import {
  * @interface ConfigRouting
  */
 export interface ConfigRouting {
-    /**
-     * 
-     * @type {ConfigAnycastConfig}
-     * @memberof ConfigRouting
-     */
-    anycast?: ConfigAnycastConfig;
     /**
      * 
      * @type {ConfigBFD}
@@ -156,7 +143,6 @@ export function ConfigRoutingFromJSONTyped(json: any, ignoreDiscriminator: boole
     }
     return {
         
-        'anycast': json['anycast'] == null ? undefined : ConfigAnycastConfigFromJSON(json['anycast']),
         'bfd': json['bfd'] == null ? undefined : ConfigBFDFromJSON(json['bfd']),
         'bgp': json['bgp'] == null ? undefined : ConfigBGPFromJSON(json['bgp']),
         'ospf': json['ospf'] == null ? undefined : ConfigOSPFFromJSON(json['ospf']),
@@ -179,7 +165,6 @@ export function ConfigRoutingToJSONTyped(value?: ConfigRouting | null, ignoreDis
 
     return {
         
-        'anycast': ConfigAnycastConfigToJSON(value['anycast']),
         'bfd': ConfigBFDToJSON(value['bfd']),
         'bgp': ConfigBGPToJSON(value['bgp']),
         'ospf': ConfigOSPFToJSON(value['ospf']),
