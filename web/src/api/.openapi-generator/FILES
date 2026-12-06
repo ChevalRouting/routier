@@ -54,6 +54,7 @@ models/ConfigDHCPDDNS.ts
 models/ConfigDHCPHA.ts
 models/ConfigDHCPHAPeer.ts
 models/ConfigDNS.ts
+models/ConfigDNSAddressRewrite.ts
 models/ConfigDNSCache.ts
 models/ConfigDNSForward.ts
 models/ConfigDNSRecord.ts
@@ -61,6 +62,7 @@ models/ConfigDNSSOA.ts
 models/ConfigDNSServer.ts
 models/ConfigDNSTransferKey.ts
 models/ConfigDNSView.ts
+models/ConfigDNSViewOverride.ts
 models/ConfigDNSZone.ts
 models/ConfigExporterConfig.ts
 models/ConfigFlowCollector.ts

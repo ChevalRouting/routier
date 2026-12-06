@@ -381,15 +381,125 @@ View fields: `name`, `match_from` (client ACL, `any` when omitted), `recursion`
 Two BIND rules to know:
 
 - **Views are all-or-nothing.** If any view exists, every zone must live inside
-  one; BIND rejects a config that mixes top-level zones with views. Routier
-  renders top-level `zones` when there are no views, and view-scoped zones when
-  there are, so do not mix them.
+  one; BIND rejects a config that mixes top-level zones with views. With
+  view-scoped zones only, as above, Routier renders exactly the views you
+  declare. Declaring top-level `zones` alongside `views` switches to
+  inheritance, described below.
 - **Order matters.** The first view whose `match_from` matches the client wins,
   so put the most specific view first and the catch-all last.
 
-Zone files are rendered per zone regardless of which view holds them, so two
-views serving the same zone name need two differently-named zones or distinct
-records; a single zone name rendered twice would collide on its file path.
+Zone files of view-scoped zones are rendered per zone name, so two views serving
+the same zone name need two differently-named zones; a single zone name
+rendered twice would collide on its file path. Use inheritance to serve one
+zone with different records per client group.
+
+### Views that inherit the top-level zones
+
+When `zones` stay top-level and `views` are declared too, every view inherits
+the top-level zones and forward entries. Routier renders a view named
+`default` that holds the top-level zones exactly as without views, and serves
+every client that matches none of the declared views. A declared view can
+change the answers its clients get in two ways:
+
+- `exclude_addresses` drops `A` and `AAAA` records whose address falls in one
+  of the listed prefixes.
+- `rewrite_addresses` replaces `A` and `AAAA` answers whose address falls in
+  `prefix` with `addresses`, for example to send clients that cannot reach an
+  internal service address to the public front end of that service.
+- `overrides` replaces records: each override record replaces the whole RRset
+  of the same name and type in the named top-level zone, and adds it when the
+  name has none.
+
+When several of these match, an override wins over any address rule, and among
+address rules the longest matching prefix wins: a `rewrite_addresses` prefix
+inside an `exclude_addresses` prefix rewrites that range and excludes the rest.
+
+```yaml
+dns:
+  server:
+    enabled: true
+    listen: [0.0.0.0, "::"]
+    allow_from: [192.168.0.0/24, "2001:db8:1::/64", 10.0.0.0/8]
+    upstreams: [1.1.1.1]
+    zones:
+      - name: example.net
+        nameservers: [ns1.example.net.]
+        soa: { email: hostmaster@example.net }
+        secondaries: [10.0.0.2]
+        records:
+          - { name: ns1, type: A,    value: 10.0.0.1 }
+          - { name: ns1, type: AAAA, value: "fd00:1::1" }
+          - { name: api, type: AAAA, value: "fd00:1:23::5" }
+    views:
+      - name: lan
+        match_from: [192.168.0.0/24, "2001:db8:1::/64"]
+        exclude_addresses: ["fc00::/7"]
+        rewrite_addresses:
+          - prefix: "fd00:1:23::/64"
+            addresses: ["2001:db8:9::38"]
+        overrides:
+          - zone: example.net
+            records:
+              - { name: ns1, type: AAAA, value: "2001:db8:1::1" }
+```
+
+Clients in `192.168.0.0/24` get `ns1.example.net` at `2001:db8:1::1`, `api` at
+`2001:db8:9::38`, and no other unique local address; everyone else, the
+secondary at `10.0.0.2` included, gets the zone as declared.
+
+How it renders:
+
+- An `acl routier_view_<name>` per declared view. The `default` view matches
+  `!routier_view_<name>; ... any;`, so it comes first in `named.conf` and still
+  only catches the clients left over. BIND requires a zone to be defined before
+  another view can share it.
+- Every declared view shares the top-level zones, and the zones DHCP updates,
+  with `in-view "default"`: one zone in memory, one file, one serial, and
+  dynamic updates seen by every view. Transfers and notifications to
+  secondaries come from the `default` view only, so the secondaries must not
+  match a declared view.
+- A view with `exclude_addresses` or `overrides` gets a response policy zone,
+  `routier.rpz`, in `/etc/bind/zones/views/<view>/`. Each excluded prefix
+  becomes an `rpz-ip` trigger that turns an answer containing such an address
+  into an empty answer for that type, and each rewritten prefix an `rpz-ip`
+  trigger whose local data are the replacement addresses. BIND applies name
+  triggers before address triggers and picks the longest matching address
+  trigger, which gives the precedence above. A name with overrides, or with
+  an RRset whose addresses fall under different rules (kept, excluded or
+  rewritten), becomes a name trigger carrying the name's records with the
+  overrides and address rules applied, since an address trigger would replace
+  the whole RRset. The policy zone answers no queries itself and is never
+  transferred.
+- Each declared view inherits the top-level `forward` entries; its own entries
+  win for the same domain. `recursion` and `upstreams` work as in any view.
+
+Response policies apply to recursive queries, which is what stub resolvers and
+forwarders send. A query with recursion disabled (`dig +norec`) gets the zone
+as declared. The rewrites are computed from the configured records: a name
+trigger replaces every record of that name, so records added to the same name
+by DHCP updates are hidden in that view, while `rpz-ip` triggers, excluded and
+rewritten prefixes alike, also catch dynamic and recursive answers.
+
+Rules checked by validation:
+
+- A declared view needs an explicit `match_from` without `any`, and a name made
+  of letters, digits, `-` and `_`. `default` is reserved.
+- A view with `exclude_addresses` or `overrides` must recurse.
+- `overrides` name a top-level primary zone. A view may still declare zones of
+  its own, as long as they are not top-level zones.
+- `rewrite_addresses` replacements are in the family of their prefix and lie
+  outside every excluded or rewritten prefix of the view. A prefix appears
+  once across `exclude_addresses` and `rewrite_addresses`, and none covers a
+  whole address family.
+- An override record cannot fall inside an excluded or rewritten prefix, and
+  a rewritten name cannot end up with a `CNAME` beside other records.
+
+The zones API and the routier OpenTofu provider keep editing the top-level
+zones; the views follow on the next apply. Once views exist BIND resolves
+`rndc` zone commands per view, so apply, `routier dns reload <zone>`, the zone
+reload API and DHCP zone merges name the `default` view, and the policy zone
+is reloaded in its own view. Inheritance also works in a VRF resolver,
+including one with `mirror_zones`.
 
 ## Private and internal domains
 

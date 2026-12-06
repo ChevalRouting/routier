@@ -27,6 +27,20 @@ import {
     ConfigDNSForwardToJSON,
     ConfigDNSForwardToJSONTyped,
 } from './ConfigDNSForward';
+import type { ConfigDNSAddressRewrite } from './ConfigDNSAddressRewrite';
+import {
+    ConfigDNSAddressRewriteFromJSON,
+    ConfigDNSAddressRewriteFromJSONTyped,
+    ConfigDNSAddressRewriteToJSON,
+    ConfigDNSAddressRewriteToJSONTyped,
+} from './ConfigDNSAddressRewrite';
+import type { ConfigDNSViewOverride } from './ConfigDNSViewOverride';
+import {
+    ConfigDNSViewOverrideFromJSON,
+    ConfigDNSViewOverrideFromJSONTyped,
+    ConfigDNSViewOverrideToJSON,
+    ConfigDNSViewOverrideToJSONTyped,
+} from './ConfigDNSViewOverride';
 
 /**
  * 
@@ -34,6 +48,12 @@ import {
  * @interface ConfigDNSView
  */
 export interface ConfigDNSView {
+    /**
+     * 
+     * @type {Array<string>}
+     * @memberof ConfigDNSView
+     */
+    exclude_addresses?: Array<string>;
     /**
      * 
      * @type {Array<string>}
@@ -60,10 +80,22 @@ export interface ConfigDNSView {
     name: string;
     /**
      * 
+     * @type {Array<ConfigDNSViewOverride>}
+     * @memberof ConfigDNSView
+     */
+    overrides?: Array<ConfigDNSViewOverride>;
+    /**
+     * 
      * @type {boolean}
      * @memberof ConfigDNSView
      */
     recursion?: boolean;
+    /**
+     * 
+     * @type {Array<ConfigDNSAddressRewrite>}
+     * @memberof ConfigDNSView
+     */
+    rewrite_addresses?: Array<ConfigDNSAddressRewrite>;
     /**
      * 
      * @type {Array<string>}
@@ -96,11 +128,14 @@ export function ConfigDNSViewFromJSONTyped(json: any, ignoreDiscriminator: boole
     }
     return {
         
+        'exclude_addresses': json['exclude_addresses'] == null ? undefined : json['exclude_addresses'],
         'extra': json['extra'] == null ? undefined : json['extra'],
         'forward': json['forward'] == null ? undefined : ((json['forward'] as Array<any>).map(ConfigDNSForwardFromJSON)),
         'match_from': json['match_from'] == null ? undefined : json['match_from'],
         'name': json['name'],
+        'overrides': json['overrides'] == null ? undefined : ((json['overrides'] as Array<any>).map(ConfigDNSViewOverrideFromJSON)),
         'recursion': json['recursion'] == null ? undefined : json['recursion'],
+        'rewrite_addresses': json['rewrite_addresses'] == null ? undefined : ((json['rewrite_addresses'] as Array<any>).map(ConfigDNSAddressRewriteFromJSON)),
         'upstreams': json['upstreams'] == null ? undefined : json['upstreams'],
         'zones': json['zones'] == null ? undefined : ((json['zones'] as Array<any>).map(ConfigDNSZoneFromJSON)),
     };
@@ -117,11 +152,14 @@ export function ConfigDNSViewToJSONTyped(value?: ConfigDNSView | null, ignoreDis
 
     return {
         
+        'exclude_addresses': value['exclude_addresses'],
         'extra': value['extra'],
         'forward': value['forward'] == null ? undefined : ((value['forward'] as Array<any>).map(ConfigDNSForwardToJSON)),
         'match_from': value['match_from'],
         'name': value['name'],
+        'overrides': value['overrides'] == null ? undefined : ((value['overrides'] as Array<any>).map(ConfigDNSViewOverrideToJSON)),
         'recursion': value['recursion'],
+        'rewrite_addresses': value['rewrite_addresses'] == null ? undefined : ((value['rewrite_addresses'] as Array<any>).map(ConfigDNSAddressRewriteToJSON)),
         'upstreams': value['upstreams'],
         'zones': value['zones'] == null ? undefined : ((value['zones'] as Array<any>).map(ConfigDNSZoneToJSON)),
     };

@@ -858,6 +858,20 @@ type DNSView struct {
 	Forward   []DNSForward `yaml:"forward,omitempty"    json:"forward,omitempty" validate:"optional"`
 	Zones     []DNSZone    `yaml:"zones,omitempty"      json:"zones,omitempty" validate:"optional"`
 	Extra     []string     `yaml:"extra,omitempty"      json:"extra,omitempty" validate:"optional"`
+
+	ExcludeAddresses []string            `yaml:"exclude_addresses,omitempty" json:"exclude_addresses,omitempty" validate:"optional" extensions:"x-description=Prefixes whose A and AAAA records are left out of the answers this view gives."`
+	Overrides        []DNSViewOverride   `yaml:"overrides,omitempty"         json:"overrides,omitempty" validate:"optional" extensions:"x-description=Records that replace the RRsets of the same name and type in an inherited top-level zone."`
+	RewriteAddresses []DNSAddressRewrite `yaml:"rewrite_addresses,omitempty" json:"rewrite_addresses,omitempty" validate:"optional" extensions:"x-description=Prefixes whose A and AAAA answers this view replaces with other addresses."`
+}
+
+type DNSAddressRewrite struct {
+	Prefix    string   `yaml:"prefix"    json:"prefix"`
+	Addresses []string `yaml:"addresses" json:"addresses"`
+}
+
+type DNSViewOverride struct {
+	Zone    string      `yaml:"zone"    json:"zone"`
+	Records []DNSRecord `yaml:"records" json:"records"`
 }
 
 func (v *DNSView) Recurses(def bool) bool {

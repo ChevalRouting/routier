@@ -6,6 +6,7 @@ import (
 
 	"github.com/ChevalRouting/routier/pkg/config"
 	"github.com/ChevalRouting/routier/pkg/daemon/bind"
+	"github.com/ChevalRouting/routier/pkg/render"
 	"github.com/ChevalRouting/routier/pkg/types"
 	"github.com/go-chi/chi/v5"
 	"github.com/rs/zerolog/log"
@@ -78,7 +79,7 @@ func Zone(w http.ResponseWriter, r *http.Request) {
 // @Security BearerAuth
 // @Router /api/dns/zones/{name}/reload [post]
 func ReloadZone(w http.ResponseWriter, r *http.Request) {
-	_, s, err := serverFor(r)
+	cfg, s, err := serverFor(r)
 	if err != nil {
 		types.Error(log.Logger, w, err)
 		return
@@ -98,7 +99,7 @@ func ReloadZone(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := client.ReloadZone(input.Name); err != nil {
+	if err := client.ReloadZone(input.Name, render.DNSZoneView(cfg)); err != nil {
 		types.Error(log.Logger, w, types.Wrap(http.StatusBadGateway, err, "failed to reload the zone"))
 		return
 	}

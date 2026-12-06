@@ -33,6 +33,7 @@ func validateDNSVRFs(cfg *Config, server *DNSServer, add addfunc) {
 
 		local := *cfg
 		local.DNS = &DNS{Server: DNSVRFServer(cfg, name)}
+		local.DHCP = nil
 		validateDNSServer(&local, dnsVRFErrors(name, add))
 		for _, listen := range instance.Listen {
 			addresses, err := ResolveListen(cfg, listen)

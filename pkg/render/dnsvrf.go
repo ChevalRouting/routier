@@ -79,7 +79,7 @@ func renderDNSVRF(cfg *config.Config, name, raw string) ([]Output, error) {
 
 func DNSVRFZone(cfg *config.Config, output Output) (*config.Config, string, bool) {
 	parts := strings.Split(output.Name, "/")
-	if len(parts) != 6 || parts[0] != "bind" || parts[1] != "vrfs" || parts[3] != "bind" || parts[4] != "zones" {
+	if len(parts) < 6 || parts[0] != "bind" || parts[1] != "vrfs" || parts[3] != "bind" || parts[4] != "zones" {
 		return nil, "", false
 	}
 

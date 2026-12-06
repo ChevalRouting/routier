@@ -404,6 +404,12 @@ type ConfigDNS struct {
 	Server      *ConfigDNSServer `json:"server,omitempty"`
 }
 
+// ConfigDNSAddressRewrite defines model for config.DNSAddressRewrite.
+type ConfigDNSAddressRewrite struct {
+	Addresses []string `json:"addresses"`
+	Prefix    string   `json:"prefix"`
+}
+
 // ConfigDNSCache defines model for config.DNSCache.
 type ConfigDNSCache struct {
 	Disabled       *bool   `json:"disabled,omitempty"`
@@ -478,13 +484,22 @@ type ConfigDNSTransferKey struct {
 
 // ConfigDNSView defines model for config.DNSView.
 type ConfigDNSView struct {
-	Extra     *[]string           `json:"extra,omitempty"`
-	Forward   *[]ConfigDNSForward `json:"forward,omitempty"`
-	MatchFrom *[]string           `json:"match_from,omitempty"`
-	Name      string              `json:"name"`
-	Recursion *bool               `json:"recursion,omitempty"`
-	Upstreams *[]string           `json:"upstreams,omitempty"`
-	Zones     *[]ConfigDNSZone    `json:"zones,omitempty"`
+	ExcludeAddresses *[]string                  `json:"exclude_addresses,omitempty"`
+	Extra            *[]string                  `json:"extra,omitempty"`
+	Forward          *[]ConfigDNSForward        `json:"forward,omitempty"`
+	MatchFrom        *[]string                  `json:"match_from,omitempty"`
+	Name             string                     `json:"name"`
+	Overrides        *[]ConfigDNSViewOverride   `json:"overrides,omitempty"`
+	Recursion        *bool                      `json:"recursion,omitempty"`
+	RewriteAddresses *[]ConfigDNSAddressRewrite `json:"rewrite_addresses,omitempty"`
+	Upstreams        *[]string                  `json:"upstreams,omitempty"`
+	Zones            *[]ConfigDNSZone           `json:"zones,omitempty"`
+}
+
+// ConfigDNSViewOverride defines model for config.DNSViewOverride.
+type ConfigDNSViewOverride struct {
+	Records []ConfigDNSRecord `json:"records"`
+	Zone    string            `json:"zone"`
 }
 
 // ConfigDNSZone defines model for config.DNSZone.

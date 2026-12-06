@@ -996,6 +996,25 @@ const docTemplate = `{
                 },
                 "type": "object"
             },
+            "config.DNSAddressRewrite": {
+                "properties": {
+                    "addresses": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "prefix": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "addresses",
+                    "prefix"
+                ],
+                "type": "object"
+            },
             "config.DNSCache": {
                 "properties": {
                     "disabled": {
@@ -1231,6 +1250,14 @@ const docTemplate = `{
             },
             "config.DNSView": {
                 "properties": {
+                    "exclude_addresses": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false,
+                        "x-description": "Prefixes whose A and AAAA records are left out of the answers this view gives."
+                    },
                     "extra": {
                         "items": {
                             "type": "string"
@@ -1255,8 +1282,24 @@ const docTemplate = `{
                     "name": {
                         "type": "string"
                     },
+                    "overrides": {
+                        "items": {
+                            "$ref": "#/components/schemas/config.DNSViewOverride"
+                        },
+                        "type": "array",
+                        "uniqueItems": false,
+                        "x-description": "Records that replace the RRsets of the same name and type in an inherited top-level zone."
+                    },
                     "recursion": {
                         "type": "boolean"
+                    },
+                    "rewrite_addresses": {
+                        "items": {
+                            "$ref": "#/components/schemas/config.DNSAddressRewrite"
+                        },
+                        "type": "array",
+                        "uniqueItems": false,
+                        "x-description": "Prefixes whose A and AAAA answers this view replaces with other addresses."
                     },
                     "upstreams": {
                         "items": {
@@ -1275,6 +1318,25 @@ const docTemplate = `{
                 },
                 "required": [
                     "name"
+                ],
+                "type": "object"
+            },
+            "config.DNSViewOverride": {
+                "properties": {
+                    "records": {
+                        "items": {
+                            "$ref": "#/components/schemas/config.DNSRecord"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "zone": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "records",
+                    "zone"
                 ],
                 "type": "object"
             },

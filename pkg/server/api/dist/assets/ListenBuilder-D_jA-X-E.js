@@ -1,0 +1,1 @@
+import{j as r}from"./vendor-xyflow-Q30hg8-J.js";import{ae as s}from"./index-DufrfTZY.js";function n({value:e,options:t,onChange:o}){return r.jsx(s,{values:e,onChange:o,suggestions:t,placeholder:"iface(eth0)",mono:!0})}export{n as L};

@@ -1880,14 +1880,13 @@ func validateDNSViews(s *DNSServer, add addfunc) {
 		return
 	}
 
-	if len(s.Zones) > 0 {
-		add("dns.server: views and top-level zones are mutually exclusive; " +
-			"BIND requires every zone to live inside a view once any view exists")
+	if len(s.Forward) > 0 && !s.InheritsZones() {
+		add("dns.server: move forward entries into a view, or keep the zones top-level so every view inherits them")
 	}
 
-	if len(s.Forward) > 0 {
-		add("dns.server: move forward entries into a view; " +
-			"BIND requires every zone to live inside a view once any view exists")
+	top := map[string]string{}
+	for i, zone := range s.Zones {
+		top[NormalizeDNSName(zone.Name)] = fmt.Sprintf("dns.server.zones[%d]", i)
 	}
 
 	names := map[string]string{}
@@ -1916,12 +1915,30 @@ func validateDNSViews(s *DNSServer, add addfunc) {
 			validateDNSUpstream(up, fmt.Sprintf("%s.upstreams[%d]", path, j), add)
 		}
 
-		if len(v.Zones) == 0 && len(v.Forward) == 0 {
+		if s.InheritsZones() {
+			validateDNSInheritedView(s, i, add)
+		} else {
+			validateDNSViewInheritance(v, i, add)
+		}
+
+		if len(v.Zones) == 0 && len(v.Forward) == 0 && !s.InheritsZones() {
 			add("%s: a view needs at least one zone or forward entry", path)
 		}
 
 		zones := validateDNSZones(v.Zones, path, add)
+		for name, at := range top {
+			if _, ok := zones[name]; !ok {
+				zones[name] = at
+			}
+		}
+
 		validateDNSForwards(v.Forward, path, zones, add)
+	}
+}
+
+func validateDNSViewInheritance(v DNSView, index int, add addfunc) {
+	if len(v.Overrides) > 0 || len(v.ExcludeAddresses) > 0 {
+		add("dns.server.views[%d]: overrides and exclude_addresses apply to inherited top-level zones; declare the zones top-level", index)
 	}
 }
 

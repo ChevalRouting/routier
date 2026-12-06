@@ -67,7 +67,7 @@ func newDNSCommand() *cobra.Command {
 		newDNSZonesCommand(&configPath),
 		newDNSQueryCommand(),
 		newDNSFlushCommand(),
-		newDNSReloadCommand(),
+		newDNSReloadCommand(&configPath),
 	)
 
 	return cmd
@@ -111,12 +111,14 @@ func newDNSFlushCommand() *cobra.Command {
 	}
 }
 
-func newDNSReloadCommand() *cobra.Command {
+func newDNSReloadCommand(configPath *string) *cobra.Command {
 	return &cobra.Command{
 		Use:   "reload [zone]",
 		Short: "reload the resolver config, or one authoritative zone",
 		Args:  cobra.MaximumNArgs(1),
-		RunE:  runDNSReload,
+		RunE: func(_ *cobra.Command, args []string) error {
+			return runDNSReload(*configPath, args)
+		},
 	}
 }
 
@@ -193,14 +195,19 @@ func runDNSFlush(_ *cobra.Command, args []string) error {
 	return nil
 }
 
-func runDNSReload(_ *cobra.Command, args []string) error {
+func runDNSReload(configPath string, args []string) error {
 	client, err := namedClient()
 	if err != nil {
 		return err
 	}
 
 	if len(args) == 1 {
-		if err := client.ReloadZone(args[0]); err != nil {
+		view := ""
+		if cfg, _, err := dnsServerConfig(configPath); err == nil {
+			view = render.DNSZoneView(cfg)
+		}
+
+		if err := client.ReloadZone(args[0], view); err != nil {
 			return err
 		}
 

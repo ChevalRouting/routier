@@ -78,6 +78,10 @@ func Reload(actions []Action, dryRun bool, warnings *[]string) error {
 	return nil
 }
 
+type namedZone struct {
+	name string
+}
+
 type reloadConfig struct {
 	Sysctl      bool
 	Nftables    bool
@@ -95,7 +99,7 @@ type reloadConfig struct {
 	KeaDDNS     bool
 	Named       bool
 
-	NamedZones []string
+	NamedZones []namedZone
 }
 
 var reconcileNetworkLinks = netlink.ReconcileLinksWithVPN
@@ -212,7 +216,7 @@ func parseReloadConfig(names []string) reloadConfig {
 		}
 
 		if strings.HasPrefix(n, render.NamedZoneName) {
-			rc.NamedZones = append(rc.NamedZones, render.ZoneOriginFromName(n))
+			rc.NamedZones = append(rc.NamedZones, namedZone{name: n})
 		}
 	}
 
@@ -508,14 +512,48 @@ func pruneNamedZones(cfg *config.Config) {
 			continue
 		}
 
-		path := filepath.Join(render.NamedZoneDir, e.Name())
-		if err := os.Remove(path); err != nil {
-			log.Warn().Err(err).Str("file", path).Msg("named: remove stale zone file")
+		removeStaleZone(filepath.Join(render.NamedZoneDir, e.Name()))
+	}
+
+	pruneNamedViewZones(cfg)
+}
+
+func pruneNamedViewZones(cfg *config.Config) {
+	root := filepath.Join(render.NamedZoneDir, "views")
+	views, err := os.ReadDir(root)
+	if err != nil {
+		return
+	}
+
+	keep := render.DNSViewZoneFiles(cfg)
+	for _, view := range views {
+		if !view.IsDir() {
 			continue
 		}
 
-		log.Info().Str("file", path).Msg("named: removed stale zone file")
+		dir := filepath.Join(root, view.Name())
+		files, err := os.ReadDir(dir)
+		if err != nil {
+			continue
+		}
+
+		for _, file := range files {
+			if !file.IsDir() && strings.HasSuffix(file.Name(), ".zone") && !keep["views/"+view.Name()+"/"+file.Name()] {
+				removeStaleZone(filepath.Join(dir, file.Name()))
+			}
+		}
+
+		_ = os.Remove(dir)
 	}
+}
+
+func removeStaleZone(path string) {
+	if err := os.Remove(path); err != nil {
+		log.Warn().Err(err).Str("file", path).Msg("named: remove stale zone file")
+		return
+	}
+
+	log.Info().Str("file", path).Msg("named: removed stale zone file")
 }
 
 func applyNamed(rc reloadConfig, cfg *config.Config) error {
@@ -537,8 +575,9 @@ func applyNamed(rc reloadConfig, cfg *config.Config) error {
 
 	client, cerr := bind.LoadLocal()
 
-	var plainZones []string
-	for _, zone := range rc.NamedZones {
+	var plainZones []namedZone
+	for _, output := range rc.NamedZones {
+		zone := render.ZoneOriginFromName(output.name)
 		if render.DDNSManagedZone(cfg, zone) {
 			if cerr == nil {
 				if err := syncDDNSZone(client, cfg, zone); err != nil {
@@ -549,20 +588,21 @@ func applyNamed(rc reloadConfig, cfg *config.Config) error {
 			continue
 		}
 
-		plainZones = append(plainZones, zone)
+		plainZones = append(plainZones, output)
 	}
 
 	if !rc.Named && len(plainZones) > 0 && cerr == nil {
 		reloaded := true
-		for _, zone := range plainZones {
-			if err := client.ReloadZone(zone); err != nil {
-				log.Warn().Err(err).Str("zone", zone).Msg("named: zone reload failed")
+		for _, output := range plainZones {
+			zone, view := render.ZoneOriginFromName(output.name), render.NamedZoneView(cfg, output.name)
+			if err := client.ReloadZone(zone, view); err != nil {
+				log.Warn().Err(err).Str("zone", zone).Str("view", view).Msg("named: zone reload failed")
 				reloaded = false
 
 				break
 			}
 
-			log.Info().Str("zone", zone).Msg("named: zone reloaded")
+			log.Info().Str("zone", zone).Str("view", view).Msg("named: zone reloaded")
 		}
 
 		if reloaded {
@@ -605,12 +645,13 @@ func syncNamedQueryLog(client *bind.Client, cfg *config.Config) {
 func syncDDNSZone(client *bind.Client, cfg *config.Config, zone string) error {
 	path := filepath.Join(render.NamedZoneDir, render.ZoneFileName(zone))
 
-	if err := client.Freeze(zone); err != nil {
+	view := render.DNSZoneView(cfg)
+	if err := client.Freeze(zone, view); err != nil {
 		return fmt.Errorf("freeze %s: %w", zone, err)
 	}
 
 	thawed := false
-	thaw := func() { thawZoneOnce(client, zone, &thawed) }
+	thaw := func() { thawZoneOnce(client, zone, view, &thawed) }
 	defer thaw()
 
 	frozen, err := readNoFollow(path)
@@ -1056,13 +1097,13 @@ func inDefaultRunlevel(name string) bool {
 	return false
 }
 
-func thawZoneOnce(client *bind.Client, zone string, thawed *bool) {
+func thawZoneOnce(client *bind.Client, zone, view string, thawed *bool) {
 	if *thawed {
 		return
 	}
 
 	*thawed = true
-	if err := client.Thaw(zone); err != nil {
+	if err := client.Thaw(zone, view); err != nil {
 		log.Warn().Err(err).Str("zone", zone).Msg("named: thaw failed")
 	}
 }

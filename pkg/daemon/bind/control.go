@@ -66,22 +66,30 @@ func (c *Client) QueryLog(on bool) error {
 	return err
 }
 
-func (c *Client) ReloadZone(zone string) error {
-	_, err := c.rndc("reload", zone)
+func (c *Client) ReloadZone(zone, view string) error {
+	_, err := c.rndc(zoneCommand("reload", zone, view)...)
 
 	return err
 }
 
-func (c *Client) Freeze(zone string) error {
-	_, err := c.rndc("freeze", zone)
+func (c *Client) Freeze(zone, view string) error {
+	_, err := c.rndc(zoneCommand("freeze", zone, view)...)
 
 	return err
 }
 
-func (c *Client) Thaw(zone string) error {
-	_, err := c.rndc("thaw", zone)
+func (c *Client) Thaw(zone, view string) error {
+	_, err := c.rndc(zoneCommand("thaw", zone, view)...)
 
 	return err
+}
+
+func zoneCommand(command, zone, view string) []string {
+	if view == "" {
+		return []string{command, zone}
+	}
+
+	return []string{command, zone, "IN", view}
 }
 
 func (c *Client) FlushAll() error {

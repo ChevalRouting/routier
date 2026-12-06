@@ -155,12 +155,9 @@ func templateFuncs(data TemplateData) template.FuncMap {
 
 			return s != nil && s.Recurses()
 		},
-		"bindViewRecursion": func(v *config.DNSView) bool {
-			s := dnsServer(cfg)
-
-			return v.Recurses(s != nil && s.Recurses())
-		},
-		"bindPort": func() int { return bindPort(cfg) },
+		"bindViews":    func() []bindView { return bindViews(cfg) },
+		"bindViewACLs": func() []bindACL { return bindViewACLs(cfg) },
+		"bindPort":     func() int { return bindPort(cfg) },
 		"bindValidateExcept": func() []string {
 			return dnsInsecureDomains(cfg)
 		},

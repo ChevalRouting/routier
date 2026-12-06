@@ -34,9 +34,9 @@ const (
 )
 
 func ZoneOriginFromName(name string) string {
-	base := strings.TrimPrefix(name, namedZonePfx)
+	_, origin := ZoneViewFromName(name)
 
-	return strings.TrimSuffix(strings.TrimSuffix(base, namedZoneSufx), ".")
+	return origin
 }
 
 const (
@@ -776,7 +776,7 @@ func renderDNSZones(cfg *config.Config) ([]Output, error) {
 				return nil, fmt.Errorf("DDNS zone %q must be a primary zone", z.Name)
 			}
 
-			if len(s.Views) > 0 {
+			if len(s.Views) > 0 && !s.InheritsZones() {
 				return nil, fmt.Errorf("DDNS zones in DNS views are not supported")
 			}
 
@@ -800,7 +800,7 @@ func renderDNSZones(cfg *config.Config) ([]Output, error) {
 		})
 	}
 
-	return out, nil
+	return append(out, renderDNSViewPolicies(s)...), nil
 }
 
 func ipStringLess(addrs []string, i, j int) bool {

@@ -115,7 +115,7 @@ func TestBindRndcArgvIncludesKeyAndControlChannel(t *testing.T) {
 	})
 	defer restore()
 
-	if err := bind.New("").ReloadZone("home.arpa"); err != nil {
+	if err := bind.New("").ReloadZone("home.arpa", ""); err != nil {
 		t.Fatalf("reload zone: %v", err)
 	}
 
@@ -124,6 +124,18 @@ func TestBindRndcArgvIncludesKeyAndControlChannel(t *testing.T) {
 		if !strings.Contains(joined, want) {
 			t.Errorf("rndc argv missing %q, got: %s", want, joined)
 		}
+	}
+
+	if !strings.HasSuffix(joined, "reload home.arpa") {
+		t.Errorf("rndc argv names a view without one: %s", joined)
+	}
+
+	if err := bind.New("").ReloadZone("home.arpa", "lan"); err != nil {
+		t.Fatalf("reload zone in view: %v", err)
+	}
+
+	if joined := strings.Join(got, " "); !strings.HasSuffix(joined, "reload home.arpa IN lan") {
+		t.Errorf("rndc argv for a view: %s", joined)
 	}
 }
 
