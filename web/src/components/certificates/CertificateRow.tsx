@@ -35,7 +35,7 @@ export function CertificateRow({ certificate, acme, renewing, onRenew }: Certifi
       <div className="flex items-center gap-2">
         <StatusChip intent={chip.intent} label={chip.label} />
         {onRenew && certificate.source === 'acme' && (
-          <Button variant="outline" size="sm" onClick={handleRenew} disabled={renewing}>{renewing ? 'Renewing…' : 'Renew'}</Button>
+          <Button size="sm" onClick={handleRenew} busy={renewing}>Renew</Button>
         )}
       </div>
     </Row>

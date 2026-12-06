@@ -41,7 +41,7 @@ export function PortStatus({ ports, live, definition, pending }: PortStatusShape
 
   if (ports.length > 1) {
     return (
-      <div className="divide-y divide-border rounded-md border border-border px-3 text-xs">
+      <div className="divide-y divide-separator rounded-[var(--radius-card)] bg-card px-4 text-sm [box-shadow:var(--card-shadow)]">
         {ports.map((name) => <PortSummary key={name} name={name} port={byName.get(name)} />)}
       </div>
     )
@@ -50,7 +50,7 @@ export function PortStatus({ ports, live, definition, pending }: PortStatusShape
   const port = byName.get(ports[0])
 
   return (
-    <dl className="divide-y divide-border rounded-md border border-border px-3 text-xs">
+    <dl className="divide-y divide-separator rounded-[var(--radius-card)] bg-card px-4 text-sm [box-shadow:var(--card-shadow)]">
       {port ? (
         <>
           {port.label && <StatusRow label="Name on Switch"><span className="font-mono">{port.label}</span></StatusRow>}

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Button, ChoiceRow, ComboRow, EntryRow, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet } from 'cheval-ui'
+import { Button, ChoiceRow, EntryRow, PreferencesGroup, Sheet } from 'cheval-ui'
 import type { TypesSwitchCandidate as SwitchCandidate, TypesSwitchModel as SwitchModel } from '@/api'
 import { api } from '@/lib/client'
 import type { SwitchDefinition } from '@/lib/switches'
@@ -69,31 +69,36 @@ export function EnrollSheet({ candidate, models, interfaces, taken, onEnroll, on
   }
 
   return (
-    <Sheet open onClose={onClose} title={candidate ? `Manage ${candidate.name || candidate.chassis_id}` : 'Add a switch'}>
+    <Sheet
+      open
+      onClose={onClose}
+      title={candidate ? `Manage ${candidate.name || candidate.chassis_id}` : 'Add a switch'}
+      footer={(
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="suggested" onClick={handleEnroll} disabled={!ready} busy={busy}>Add to Draft</Button>
+        </>
+      )}
+    >
       <div className="space-y-5">
         <PreferencesGroup title="Switch" description={candidate?.sys_descr}>
-          <ComboRow title="Model">
-            <Select value={modelId} onValueChange={handleModel}>
-              <SelectTrigger><SelectValue placeholder="Select a model" /></SelectTrigger>
-              <SelectContent>
-                {models.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </ComboRow>
+          <ChoiceRow
+            title="Model"
+            value={modelId}
+            choices={[...(modelId ? [] : [{ value: '', label: 'Select a model', disabled: true }]), ...models.map((m) => ({ value: m.id, label: m.name }))]}
+            onChange={handleModel}
+          />
           <EntryRow title="Name" value={name} onChange={(e) => setName(e.target.value)} error={nameTaken ? 'A switch already uses this name' : null} className="font-mono" />
           <EntryRow title="Management Address" value={host} onChange={(e) => setHost(e.target.value)} className="font-mono" />
           <ChoiceRow title="Protocol" value={scheme} choices={SCHEMES} onChange={(value) => setScheme(value as 'https' | 'http')} help="Use HTTP only when the switch has no HTTPS service, on a trusted network" />
         </PreferencesGroup>
         <PreferencesGroup title="Uplink">
-          <ComboRow title="Routier Interface">
-            <Select value={iface} onValueChange={setIface}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_INTERFACE}>Not set</SelectItem>
-                {interfaces.map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </ComboRow>
+          <ChoiceRow
+            title="Routier Interface"
+            value={iface}
+            choices={[{ value: NO_INTERFACE, label: 'Not set' }, ...interfaces.map((option) => ({ value: option, label: option }))]}
+            onChange={setIface}
+          />
           <EntryRow title="Switch Uplink Port" value={uplink} onChange={(e) => setUplink(e.target.value)} help="Port of the switch facing this routier" className="font-mono" />
         </PreferencesGroup>
         {model && (
@@ -101,10 +106,6 @@ export function EnrollSheet({ candidate, models, interfaces, taken, onEnroll, on
             <CredentialFields fields={model.credentials} values={credentials} onChange={(key, value) => setCredentials((current) => ({ ...current, [key]: value }))} />
           </PreferencesGroup>
         )}
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleEnroll} disabled={!ready || busy}>{busy ? 'Saving…' : 'Add to Draft'}</Button>
-        </div>
       </div>
     </Sheet>
   )

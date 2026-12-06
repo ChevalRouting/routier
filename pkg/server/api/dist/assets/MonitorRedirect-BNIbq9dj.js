@@ -1,1 +1,0 @@
-import{j as s}from"./vendor-xyflow-DpMGC-J5.js";import{n as r}from"./index-Dpmi_9Er.js";import{u as e,f as a}from"./vendor-react-BZBiy9zo.js";const n={dhcp:"/dhcp",dns:"/dns",nics:r("system")};function p(){const[t]=e(),o=t.get("tab")??t.get("monitor")??"";return s.jsx(a,{to:n[o]??r(o),replace:!0})}export{p as default};

@@ -66,29 +66,27 @@ export default function Anycast() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Anycast" action={
-        <div className="flex items-center gap-2">
-          <DraftControls isDirty={isDirty} saving={saving} onClick={() => routing && save(routing)} onCancel={handleCancel} />
-          <ReloadButton onClick={handleClick} />
-        </div>
-      } />
+      <DraftControls isDirty={isDirty} saving={saving} onClick={() => routing && save(routing)} onCancel={handleCancel} />
+      <PageHeader
+        title="Anycast"
+        action={
+          <div className="flex items-center gap-2">
+            <ReloadButton onClick={handleClick} />
+            <Button variant="suggested" onClick={handleAddNew}><Plus className="h-4 w-4" />Add Service…</Button>
+          </div>
+        }
+        compactAction={<Button variant="ghost" size="icon" onClick={handleAddNew} aria-label="Add Service…" title="Add Service…"><Plus className="h-6 w-6 text-primary" /></Button>}
+      />
 
       {services.length === 0 ? (
         <EmptyState
           className="max-w-2xl mx-auto"
           icon={<Radio />}
           title="No Anycast Services"
-          action={<Button variant="outline" size="sm" onClick={handleAddNew} className="gap-2"><Plus className="h-4 w-4" />Add Service…</Button>}
+          action={<Button onClick={handleAddNew}>Add Service…</Button>}
         />
       ) : (
-        <PreferencesGroup
-          title="Services"
-          header={
-            <Button variant="outline" size="sm" onClick={handleAddNew} className="gap-1.5">
-              <Plus className="h-4 w-4" />Add Service…
-            </Button>
-          }
-        >
+        <PreferencesGroup title="Services">
           {pageItems.map((svc, localIdx) => {
             const idx = page * pageSize + localIdx
             return (
@@ -110,13 +108,17 @@ export default function Anycast() {
         onClose={handleCloseSheet}
         dirty={isAdding ? undefined : false}
         title={sheetTitle}
+        footer={isAdding ? (
+          <>
+            <Button onClick={handleCloseSheet}>Cancel</Button>
+            <Button variant="suggested" onClick={handleCommitNew}>Add Service</Button>
+          </>
+        ) : undefined}
       >
         {openIdx !== null && (isAdding ? formDraft : openSvc) && (
           <ServiceForm
             service={isAdding ? formDraft! : openSvc!}
             onChange={isAdding ? setFormDraft : (u) => updateServices(services.map((s, i) => i === openIdx ? u : s))}
-            onAdd={isAdding ? handleCommitNew : undefined}
-            onDone={handleCloseSheet}
           />
         )}
       </Sheet>

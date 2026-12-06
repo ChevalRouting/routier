@@ -1,9 +1,6 @@
 import { onActivate } from '@/lib/utils'
-import { HwField, IfaceCardProps } from '@/components/interfaces/shared'
-import { Badge, Button } from 'cheval-ui'
-import {
-  Trash2
-} from 'lucide-react'
+import { HwField, IfaceActions, IfaceCardProps } from '@/components/interfaces/shared'
+import { Badge } from 'cheval-ui'
 
 export function IfaceCard({ name, iface, nic, hasVrrp, onEdit, onDelete }: IfaceCardProps) {
   const isVlan = iface.type === 'vlan'
@@ -17,7 +14,7 @@ export function IfaceCard({ name, iface, nic, hasVrrp, onEdit, onDelete }: Iface
   const speed = nic?.speed ? `${nic.speed} Mbps${nic.duplex ? ` ${nic.duplex}` : ''}` : ''
 
   return (
-    <div role="button" tabIndex={0} onClick={onEdit} onKeyDown={onActivate(onEdit)} className="flex cursor-pointer flex-col gap-3 rounded-lg bg-card p-4 shadow-[var(--card-shadow)] transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <div role="button" tabIndex={0} onClick={onEdit} onKeyDown={onActivate(onEdit)} className="flex cursor-pointer flex-col gap-3 rounded-[var(--radius-card)] bg-card p-4 shadow-[var(--card-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <div className="flex items-center gap-2">
         {up !== undefined && (
           <span className={`h-2 w-2 shrink-0 rounded-full ${up ? 'bg-success' : 'bg-muted-foreground'}`} title={up ? 'Link Up' : 'Link Down'} />
@@ -29,10 +26,9 @@ export function IfaceCard({ name, iface, nic, hasVrrp, onEdit, onDelete }: Iface
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <Badge variant="secondary" className="font-mono">{iface.type || 'physical'}</Badge>
           {iface.vrf && <Badge variant="secondary" className="font-mono">vrf:{iface.vrf}</Badge>}
-          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
-            onClick={(e) => { e.stopPropagation(); onDelete() }} aria-label="Remove Interface" title="Remove Interface">
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          <span className="contents" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+            <IfaceActions name={name} onDelete={onDelete} />
+          </span>
         </div>
       </div>
 

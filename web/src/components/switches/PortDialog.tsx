@@ -22,6 +22,8 @@ type PortEditorShape = {
   definition: SwitchDefinition
   state: SwitchState | undefined
   vlans: VLANOption[]
+  pending: string[]
+  title: React.ReactNode
   onChange: (definition: SwitchDefinition) => void
   onCancel: () => void
 }
@@ -37,7 +39,7 @@ function releaseNotice({ name, remaining, recreated }: ReleasedBond): string {
   return `${name} is ${recreated ? 'recreated' : 'removed'} on apply${back}.`
 }
 
-function PortEditor({ ports, definition, state, vlans, onChange, onCancel }: PortEditorShape) {
+function PortEditor({ ports, definition, state, vlans, pending, title, onChange, onCancel }: PortEditorShape) {
   const context: PortEditContext = { ports, definition, state }
   const [edit, setEdit] = useState<PortEdit>(() => initialEdit(context))
   const error = editError(edit, context, vlans.length)
@@ -51,7 +53,19 @@ function PortEditor({ ports, definition, state, vlans, onChange, onCancel }: Por
   }
 
   return (
-    <div className="space-y-4">
+    <Dialog
+      open
+      onClose={onCancel}
+      title={title}
+      size="lg"
+      footer={(
+        <>
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button variant="suggested" onClick={handleSave} disabled={!!error}>Update Draft</Button>
+        </>
+      )}
+    >
+      <PortStatus ports={ports} live={state?.ports ?? []} definition={definition} pending={pending} />
       <PreferencesGroup>
         <ChoiceRow title="Role" value={edit.role} choices={ROLES} onChange={(role) => update({ role: role as PortRole })} />
       </PreferencesGroup>
@@ -71,26 +85,20 @@ function PortEditor({ ports, definition, state, vlans, onChange, onCancel }: Por
       )}
       {edit.role === 'unmanaged' && <p className="text-sm text-muted-foreground">The ports leave the configuration and keep their current settings on the switch</p>}
       {released.map((bond) => <NoticeBanner key={bond.name} intent="warning">{releaseNotice(bond)}</NoticeBanner>)}
-      <div className="flex items-center justify-end gap-2">
-        {error && <span className="mr-auto text-xs text-muted-foreground">{error}</span>}
-        <Button variant="outline" onClick={onCancel}>Cancel</Button>
-        <Button onClick={handleSave} disabled={!!error}>Update Draft</Button>
-      </div>
-    </div>
+      {error && <p className="text-sm text-muted-foreground">{error}</p>}
+    </Dialog>
   )
 }
 
 export function PortDialog({ ports, definition, state, vlans, pending, onChange, onClose }: PortDialogShape) {
+  const title = <span className="font-mono">{ports.length === 1 ? ports[0] : `${ports.length} ports`}</span>
+  if (definition) {
+    return <PortEditor ports={ports} definition={definition} state={state} vlans={vlans} pending={pending} title={title} onChange={onChange} onCancel={onClose} />
+  }
   return (
-    <Dialog open onClose={onClose} title={<span className="font-mono">{ports.length === 1 ? ports[0] : `${ports.length} ports`}</span>} className="max-w-2xl">
-      <div className="max-h-[70dvh] space-y-4 overflow-y-auto">
-        <PortStatus ports={ports} live={state?.ports ?? []} definition={definition} pending={pending} />
-        {definition ? (
-          <PortEditor ports={ports} definition={definition} state={state} vlans={vlans} onChange={onChange} onCancel={onClose} />
-        ) : (
-          <p className="text-sm text-muted-foreground">This switch is removed in the draft; its ports cannot be configured</p>
-        )}
-      </div>
+    <Dialog open onClose={onClose} title={title} size="lg">
+      <PortStatus ports={ports} live={state?.ports ?? []} definition={definition} pending={pending} />
+      <p className="text-sm text-muted-foreground">This switch is removed in the draft; its ports cannot be configured</p>
     </Dialog>
   )
 }

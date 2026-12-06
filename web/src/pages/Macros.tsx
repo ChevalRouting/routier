@@ -3,8 +3,8 @@ import { ApplyDialog } from '@/components/macros/ApplyDialog'
 import { api } from '@/lib/client'
 import { useDataVersion } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
-import { AlertDialog, Badge, Button, EmptyState, PageHeader, ReloadButton, Spinner } from 'cheval-ui'
-import { Boxes, Play, Trash2 } from 'lucide-react'
+import { AlertDialog, Badge, Button, EmptyState, MenuButton, PageHeader, ReloadButton, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type MenuSections } from 'cheval-ui'
+import { Boxes, CloudOff, Ellipsis, Play, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -30,6 +30,11 @@ export default function Macros() {
     }
   }
 
+  const menuFor = (m: MacroInfo): MenuSections => [
+    [{ key: 'apply', label: 'Apply…', icon: Play, onSelect: () => setApplyTarget(m) }],
+    [{ key: 'delete', label: 'Delete…', icon: Trash2, destructive: true, onSelect: () => setDeleteTarget(m) }],
+  ]
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -38,7 +43,7 @@ export default function Macros() {
       />
 
       {isLoading && <Spinner />}
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <EmptyState icon={<CloudOff />} title="Could Not Load Macros" message={error} action={<Button onClick={() => void reload()}>Retry</Button>} />}
 
       {!isLoading && !error && macros !== null && (
         macros.length === 0
@@ -51,49 +56,41 @@ export default function Macros() {
             />
           )
           : (
-            <div className="space-y-2">
-              {macros.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center gap-3 px-4 py-3 rounded-lg bg-card shadow-[var(--card-shadow)]"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-sm">{m.name}</span>
-                      {(m.sections ?? []).map((s) => (
-                        <Badge key={s} variant="secondary" className="font-mono">{s}</Badge>
-                      ))}
-                    </div>
-                    {m.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{m.description}</p>
-                    )}
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Created by {m.created_by} · {new Date(m.created_at).toLocaleDateString()}
-                      {m.apply_count > 0 && ` · Applied ${m.apply_count}×`}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-1.5 h-7 text-xs"
-                      onClick={() => setApplyTarget(m)}
-                    >
-                      <Play className="h-3 w-3" />
-                      Apply…
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
-                      onClick={() => setDeleteTarget(m)}
-                     aria-label="Delete Macro" title="Delete Macro">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <Table inset>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead priority={2}>Sections</TableHead>
+                  <TableHead priority={3}>Created</TableHead>
+                  <TableHead priority={4}>Applied</TableHead>
+                  <TableHead className="w-[1%]"><span className="sr-only">Actions</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {macros.map((m) => (
+                  <TableRow key={m.id} openLabel={`Apply ${m.name}`} onClick={() => setApplyTarget(m)} rowMenu={menuFor(m)}>
+                    <TableCell data-title>
+                      <div className="font-medium">{m.name}</div>
+                      {m.description && <div className="text-xs text-muted-foreground">{m.description}</div>}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {(m.sections ?? []).map((s) => (
+                          <Badge key={s} variant="secondary" className="font-mono">{s}</Badge>
+                        ))}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{m.created_by} · {new Date(m.created_at).toLocaleDateString()}</TableCell>
+                    <TableCell className="text-muted-foreground tabular-nums">{m.apply_count > 0 ? `${m.apply_count}×` : '-'}</TableCell>
+                    <TableCell className="w-[1%] whitespace-nowrap text-right">
+                      <MenuButton label={`Actions for ${m.name}`} tooltip="Actions" sections={menuFor(m)} align="end">
+                        <Ellipsis className="h-4 w-4" aria-hidden="true" />
+                      </MenuButton>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )
       )}
 
@@ -112,7 +109,8 @@ export default function Macros() {
           onConfirm={handleDelete}
           title={`Delete "${deleteTarget.name}"?`}
           description="Applied configs are not affected"
-          confirmLabel={deleting ? 'Deleting…' : 'Delete'}
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
           destructive
           busy={deleting}
         />

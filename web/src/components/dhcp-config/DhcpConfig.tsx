@@ -8,16 +8,18 @@ import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
-import { NoticeBanner, Spinner, Switch } from 'cheval-ui'
+import { Button, NoticeBanner, PreferencesGroup, Spinner, SwitchRow } from 'cheval-ui'
+import { Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-type DhcpConfigShape = { section: DhcpTab; onActionChange?: (a: React.ReactNode) => void }
+type DhcpConfigShape = { section: DhcpTab; onActionChange?: (action: React.ReactNode, compact?: React.ReactNode) => void }
 
 export function DhcpConfig({ section: tab, onActionChange }: DhcpConfigShape) {
   const { data, isLoading, reload } = useFetch<DhcpConfigData | null>(() => api.apiConfigSectionGet({ section: 'dhcp' }) as Promise<DhcpConfigData | null>)
   const { data: ifaces } = useFetch<Record<string, IfaceData>>(() => api.apiConfigSectionGet({ section: 'interfaces' }) as Promise<Record<string, IfaceData>>)
   const [cfg, setCfg] = useState<DhcpConfigData>({})
   const [initialized, setInitialized] = useState(false)
+  const [adding, setAdding] = useState(false)
   const { isDirty, markDirty, save, saving, reset } = usePageSave('dhcp')
   useDataRefresh(() => setInitialized(false))
 
@@ -39,22 +41,22 @@ export function DhcpConfig({ section: tab, onActionChange }: DhcpConfigShape) {
   const update = (next: DhcpConfigData) => { setCfg(next); markDirty() }
   const set = <K extends keyof DhcpConfigData>(k: K, v: DhcpConfigData[K]) => update({ ...cfg, [k]: v })
 
-  useEffect(() => {
-    const handleCancel = () => { setInitialized(false); reset(); reload(true) }
+  const hasSubnets = [...(cfg.subnets4 ?? []), ...(cfg.subnets6 ?? [])].some((s) => s.subnet)
 
+  useEffect(() => {
+    if (tab !== 'reservations') {
+      onActionChange?.(null)
+      return
+    }
+    const handleAdd = () => setAdding(true)
     onActionChange?.(
-      <div className="flex items-center gap-3">
-        <DraftControls isDirty={isDirty} saving={saving} onClick={() => save(cfg)} onCancel={handleCancel} />
-        <Switch
-          aria-label="DHCP Server"
-          title="DHCP Server"
-          checked={!!cfg.enabled}
-          onCheckedChange={(v) => { setCfg({ ...cfg, enabled: v || undefined }); markDirty() }}
-        />
-      </div>
+      <Button variant="suggested" onClick={handleAdd} disabled={!hasSubnets}><Plus className="h-4 w-4" />Add Reservation…</Button>,
+      <Button variant="ghost" size="icon" onClick={handleAdd} disabled={!hasSubnets} aria-label="Add Reservation…" title="Add Reservation…"><Plus className="h-6 w-6 text-primary" /></Button>
     )
     return () => onActionChange?.(null)
-  }, [isDirty, saving, cfg, data, onActionChange, save, reset, reload, markDirty])
+  }, [tab, hasSubnets, onActionChange])
+
+  const handleCancel = () => { setInitialized(false); reset(); reload(true) }
 
   if (isLoading) return <Spinner />
 
@@ -62,15 +64,19 @@ export function DhcpConfig({ section: tab, onActionChange }: DhcpConfigShape) {
 
   return (
     <div className="space-y-6">
+      <DraftControls isDirty={isDirty} saving={saving} onClick={() => save(cfg)} onCancel={handleCancel} />
       {tab === 'subnets' && (
         <div className="space-y-6">
+          <PreferencesGroup>
+            <SwitchRow title="DHCP Server" checked={!!cfg.enabled} onCheckedChange={(v) => set('enabled', v || undefined)} />
+          </PreferencesGroup>
           {remote && <NoticeBanner intent="info">Served by the remote control agent at {cfg.control_agent?.url}, local subnets are ignored</NoticeBanner>}
           <SubnetList v6={false} subnets={cfg.subnets4 ?? []} networks={networks} ifaceNames={ifaceNames} onChange={(s) => set('subnets4', s.length ? s : undefined)} />
           <SubnetList v6={true} subnets={cfg.subnets6 ?? []} networks={networks} ifaceNames={ifaceNames} onChange={(s) => set('subnets6', s.length ? s : undefined)} />
         </div>
       )}
 
-      {tab === 'reservations' && <ReservationsTab cfg={cfg} onChange={update} />}
+      {tab === 'reservations' && <ReservationsTab cfg={cfg} onChange={update} adding={adding} onAddingChange={setAdding} />}
 
       {tab === 'ddns' && <DdnsTab cfg={cfg} onChange={update} />}
 

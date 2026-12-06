@@ -8,7 +8,7 @@ import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
 import { checkPort } from '@/lib/validate'
-import { EntryRow, NoticeBanner, PreferencesGroup, Row, Segmented, Spinner, TagInput } from 'cheval-ui'
+import { ComboRow, EntryRow, NoticeBanner, PreferencesGroup, Row, Segmented, Spinner, TagInput } from 'cheval-ui'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -155,11 +155,10 @@ export function CertificateSettings({ onStateChange }: CertificateSettingsShape)
     <div className="max-w-3xl space-y-6">
       {status.latest?.error && <NoticeBanner intent="danger">{status.latest.error}</NoticeBanner>}
 
-      <PreferencesGroup title="Certificate" description="Served by the web UI and API">
+      <PreferencesGroup title="Certificate" description={mode === 'self-signed' ? 'Served by the web UI and API. Generated in /var/lib/routier; browsers warn until it is trusted' : 'Served by the web UI and API'}>
         <Row title="Source">
           <Segmented value={mode} onChange={edit(setMode)} options={MODE_OPTIONS} />
         </Row>
-        {mode === 'self-signed' && <Row subtitle="Generated in /var/lib/routier; browsers warn until it is trusted" />}
         {mode === 'files' && (
           <>
             <PemField
@@ -192,10 +191,9 @@ export function CertificateSettings({ onStateChange }: CertificateSettingsShape)
             className="font-mono"
           />
           <EntryRow title="Contact Email" type="email" value={email} onChange={(e) => edit(setEmail)(e.target.value)} />
-          <div className="flex min-w-0 flex-col gap-1.5 px-4 py-3">
-            <span className="text-sm font-medium">Domains</span>
-            <TagInput values={domains} mono placeholder="router.example.com" validate={validDomain} onChange={edit(setDomains)} />
-          </div>
+          <ComboRow title="Domains">
+            <TagInput label="Domains" values={domains} mono placeholder="router.example.com" validate={validDomain} onChange={edit(setDomains)} />
+          </ComboRow>
           <EntryRow
             title="Challenge Port"
             value={httpPort}

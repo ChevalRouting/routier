@@ -3,7 +3,7 @@ import { api } from '@/lib/client'
 import { getToken } from '@/lib/utils'
 import { TerminalPane } from 'cheval-ui/terminal'
 import { useEffect, useRef, useState } from 'react'
-import { Dialog } from 'cheval-ui'
+import { Button, Dialog } from 'cheval-ui'
 
 export function ApplyStreamModal({ open, onClose }: ApplyStreamModalProps) {
   const [phase, setPhase] = useState<Phase>('streaming')
@@ -84,6 +84,9 @@ export function ApplyStreamModal({ open, onClose }: ApplyStreamModalProps) {
       .catch(() => setPhase(armed(phaseRef.current) ? phaseRef.current : 'reconnected'))
   }
 
+  const closable = phase === 'kept' || phase === 'done' || phase === 'rolledback' || phase === 'failed'
+  const keepable = armed(phase)
+
   return (
     <Dialog
       open={open}
@@ -91,7 +94,13 @@ export function ApplyStreamModal({ open, onClose }: ApplyStreamModalProps) {
       title="Applying Configuration"
       size="xl"
       flush
-      footer={<StatusBar phase={phase} remaining={remaining} onKeep={keepChanges} onClose={onClose} />}
+      footer={(
+        <>
+          <StatusBar phase={phase} remaining={remaining} />
+          {closable && <Button onClick={onClose}>Close</Button>}
+          {keepable && <Button variant="suggested" onClick={keepChanges}>Keep Changes</Button>}
+        </>
+      )}
     >
       <div className="h-80">
         <TerminalPane wsPath="/api/ws/exec?name=reapply" token={getToken() ?? undefined} className="h-full" onClose={handleClose} quiet />

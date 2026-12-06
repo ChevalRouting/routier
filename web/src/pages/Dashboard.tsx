@@ -5,29 +5,14 @@ import { PowerControls } from '@/components/system/PowerControls'
 import { SystemOverview } from '@/components/SystemOverview'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Card, CardContent, CardHeader, CardTitle, cn, PageHeader } from 'cheval-ui'
-import { Activity, GitBranch, Handshake, Lock, Network, Server, Shield, Users } from 'lucide-react'
+import { Button, EmptyState, PageHeader, Spinner, StatStrip, useMediaQuery, type StatItem } from 'cheval-ui'
+import { Activity, CloudOff, GitBranch, Handshake, Lock, Network, Server, Shield, Users } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { plural } from '@/lib/utils'
 
 type RoutingShape = { bgp?: BgpShape }
 
 type BgpShape = { asn?: number; neighbors?: unknown[] }
-
-type SkeletonBoxShape = { className?: string }
-
-type StatCardShape = {
-  to?: string
-  title: string
-  icon: React.ComponentType<IconShape>
-  value: React.ReactNode
-  sub?: string
-  linkable?: boolean
-  className?: string
-}
-
-type IconShape = { className?: string }
 
 type VPNShape = { wireguard?: Record<string, unknown> }
 
@@ -44,65 +29,14 @@ interface Config {
   friends?: unknown[]
 }
 
-function SkeletonBox({ className }: SkeletonBoxShape) {
-  return <div className={`rounded-md bg-muted ${className ?? ''}`} />
-}
-
-function DashboardSkeleton() {
-  return (
-    <div className="space-y-5">
-      <PageHeader title="Dashboard" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="rounded-xl bg-card p-5 min-h-28 shadow-[var(--card-shadow)]">
-            <div className="flex items-center justify-between mb-3">
-              <SkeletonBox className="h-3 w-20" />
-              <SkeletonBox className="h-4 w-4" />
-            </div>
-            <SkeletonBox className="h-7 w-14 mb-1.5" />
-            <SkeletonBox className="h-3 w-12" />
-          </div>
-        ))}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {[0, 1].map((i) => (
-          <div key={i} className="rounded-xl bg-card p-5 h-28 shadow-[var(--card-shadow)]">
-            <SkeletonBox className="h-3 w-8 mb-3" />
-            <SkeletonBox className="h-8 w-20 mb-1.5" />
-            <SkeletonBox className="h-3 w-32" />
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function StatCard({
-  to, title, icon: Icon, value, sub, linkable = false, className,
-}: StatCardShape) {
-  const inner = (
-    <Card className={`min-h-28 ${linkable ? 'hover:bg-muted/50 transition-colors cursor-pointer' : ''}`}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
-        <div className="flex items-center min-h-8 text-2xl font-bold truncate">{value}</div>
-        <p className="text-xs text-muted-foreground min-h-4">{sub}</p>
-      </CardContent>
-    </Card>
-  )
-  if (to) return <Link to={to} className={cn('block', className)}>{inner}</Link>
-  return <div className={className}>{inner}</div>
-}
-
 export default function Dashboard() {
-  const { data: config, isLoading, error } = useFetch<Config>(() => api.apiConfigGet() as unknown as Promise<Config>)
+  const { data: config, isLoading, error, reload } = useFetch<Config>(() => api.apiConfigGet() as unknown as Promise<Config>)
   const { data: friendStats } = useFetch<FriendStatus[]>(() => api.apiFriendsStatusGet())
   const [reapplyOpen, setReapplyOpen] = useState(false)
+  const phone = useMediaQuery('(max-width: 767px)')
 
-  if (isLoading) return <DashboardSkeleton />
-  if (error) return <div className="text-sm text-danger">Failed to load: {error}</div>
+  if (isLoading) return <Spinner />
+  if (error) return <EmptyState icon={<CloudOff />} title="Could Not Load the Dashboard" message={error} action={<Button onClick={() => void reload()}>Retry</Button>} />
 
   const ifaceCount = Object.keys(config?.interfaces ?? {}).length
   const tunnelCount = Object.values(config?.interfaces ?? {}).filter((iface) => iface.type === 'tunnel').length
@@ -114,48 +48,32 @@ export default function Dashboard() {
   const friendsAlive = (friendStats ?? []).filter((f) => f.reachable).length
   const bgpCfg = config?.routing?.bgp
 
+  const stats: StatItem[] = [
+    { key: 'hostname', label: 'Hostname', icon: Server, to: '/hostname', value: config?.hostname || <span className="text-base font-normal text-muted-foreground">not set</span> },
+    { key: 'interfaces', label: 'Interfaces', icon: Network, to: '/interfaces', value: ifaceCount, caption: 'configured' },
+    { key: 'tunnels', label: 'Tunnels', icon: GitBranch, to: '/interfaces', value: tunnelCount, caption: 'configured' },
+    { key: 'wireguard', label: 'WireGuard', icon: Lock, to: '/vpn', value: wgCount, caption: 'interfaces' },
+    { key: 'users', label: 'Users', icon: Users, to: '/users', value: userCount, caption: 'accounts' },
+    { key: 'services', label: 'Services', icon: Server, to: '/services', value: svcCount, caption: 'managed' },
+    { key: 'firewall', label: 'Firewall Rules', icon: Shield, to: '/firewall', value: extraRules, caption: 'extra rules' },
+    ...(friendCount > 0 ? [{ key: 'friends', label: 'Friends', icon: Handshake, to: '/friends', value: `${friendsAlive} / ${friendCount}`, caption: 'alive' }] : []),
+    {
+      key: 'routing',
+      label: 'Routing',
+      icon: Activity,
+      to: bgpCfg ? '/routing?routing=bgp&routing.bgp=neighbors' : '/routing',
+      value: bgpCfg ? `BGP AS${bgpCfg.asn}` : <span className="text-base font-normal text-muted-foreground">no routing</span>,
+      caption: bgpCfg ? plural(bgpCfg.neighbors?.length ?? 0, 'neighbor') : undefined,
+    },
+  ]
+
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Dashboard" action={<PowerControls onReapply={() => setReapplyOpen(true)} />} />
 
       <ApplyStreamModal open={reapplyOpen} onClose={() => setReapplyOpen(false)} />
 
-      <div className="order-2 md:order-none grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard to="/hostname" title="Hostname" icon={Server} linkable
-          value={config?.hostname || <span className="text-muted-foreground text-base font-normal">not set</span>}
-        />
-        <StatCard to="/interfaces" title="Interfaces" icon={Network} linkable className="hidden md:block"
-          value={ifaceCount} sub="configured"
-        />
-        <StatCard to="/interfaces" title="Tunnels" icon={GitBranch} linkable className="hidden md:block"
-          value={tunnelCount} sub="configured"
-        />
-        <StatCard to="/vpn" title="WireGuard" icon={Lock} linkable className="hidden md:block"
-          value={wgCount} sub="interfaces"
-        />
-        <StatCard to="/users" title="Users" icon={Users} linkable className="hidden md:block"
-          value={userCount} sub="accounts"
-        />
-        <StatCard to="/services" title="Services" icon={Server} linkable className="hidden md:block"
-          value={svcCount} sub="managed"
-        />
-        <StatCard to="/firewall" title="Firewall Rules" icon={Shield} linkable className="hidden md:block"
-          value={extraRules} sub="extra rules"
-        />
-        {friendCount > 0 && (
-          <StatCard to="/friends" title="Friends" icon={Handshake} linkable className="hidden md:block"
-            value={`${friendsAlive} / ${friendCount}`} sub="alive"
-          />
-        )}
-        <StatCard to={bgpCfg ? '/routing?routing=bgp&routing.bgp=neighbors' : '/routing'} title="Routing" icon={Activity} linkable className="hidden md:block"
-          value={
-            bgpCfg
-              ? <span className="text-sm font-medium">BGP AS{bgpCfg.asn}</span>
-              : <span className="text-muted-foreground text-base font-normal">no routing</span>
-          }
-          sub={bgpCfg ? plural(bgpCfg.neighbors?.length ?? 0, 'neighbor') : undefined}
-        />
-      </div>
+      <StatStrip className="order-2 md:order-none" items={phone ? stats.slice(0, 1) : stats} />
 
       <div className="order-1 md:order-none">
         <SystemOverview trafficHref="/traffic" />

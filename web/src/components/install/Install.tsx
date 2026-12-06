@@ -7,7 +7,7 @@ import { StepNav } from '@/components/onboarding/shared'
 import { AutocompleteInput, type AutocompleteOption } from '@/components/ui/AutocompleteInput'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { AlertDialog, Button, EntryRow, LoginScreen, PreferencesGroup, Row, Spinner } from 'cheval-ui'
+import { AlertDialog, Button, ComboRow, EntryRow, LoginScreen, PreferencesGroup, Row, Spinner } from 'cheval-ui'
 import { HardDriveDownload, MonitorPlay, Terminal } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
@@ -138,7 +138,7 @@ export default function Install() {
               <>
                 <ConsoleHint />
                 <div className="flex justify-end">
-                  <Button onClick={() => setStep('system')} disabled={!selectedDisk}>Next</Button>
+                  <Button variant="suggested" onClick={() => setStep('system')} disabled={!selectedDisk}>Next</Button>
                 </div>
               </>
             ) : (
@@ -151,8 +151,7 @@ export default function Install() {
           <>
             <PreferencesGroup title="System">
               <EntryRow title="Hostname" value={hostname} onChange={(e) => setHostname(e.target.value)} className="font-mono" error={hostnameError} />
-              <div className="space-y-1.5 px-4 py-2.5">
-                <p className="text-sm font-medium">Timezone</p>
+              <ComboRow title="Timezone" error={timezoneError}>
                 <AutocompleteInput
                   value={timezone}
                   options={zoneOptions}
@@ -161,15 +160,14 @@ export default function Install() {
                   emptyMessage="No matching timezone"
                   inputProps={{ 'aria-label': 'Timezone' }}
                 />
-                {timezoneError && <p className="text-xs text-destructive">{timezoneError}</p>}
-              </div>
+              </ComboRow>
             </PreferencesGroup>
             <PreferencesGroup title="Admin Password" description="Used to sign in as routier on the installed system">
               <EntryRow title="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} error={passwordError} />
               <EntryRow title="Confirm Password" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} error={confirmError} />
             </PreferencesGroup>
             <div className="flex justify-between">
-              <Button variant="outline" onClick={() => setStep('disk')}>Back</Button>
+              <Button onClick={() => setStep('disk')}>Back</Button>
               <Button variant="destructive" onClick={() => setConfirming(true)} disabled={!systemValid}>Erase and Install</Button>
             </div>
           </>

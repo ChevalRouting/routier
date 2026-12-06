@@ -14,7 +14,7 @@ import {
   type DnsServerData, type IfaceData,
 } from '@/pages/DnsConfig'
 import { PageHeader, SectionNav, Spinner, useTabState } from 'cheval-ui'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 type DnsPageShape2 = { vrrp?: VrrpShape2[] }
 
@@ -34,6 +34,12 @@ export default function DnsPage() {
   const [section, setSection] = useTabState<string>('dns', 'overview')
   const deepLinked = useHasParam('dns')
   const { isDirty, markDirty, save, saving, reset } = usePageSave('dns_server')
+  const [zoneAction, setZoneAction] = useState<React.ReactNode>(null)
+  const [zoneCompact, setZoneCompact] = useState<React.ReactNode>(null)
+  const handleZoneAction = useCallback((next: React.ReactNode, compact?: React.ReactNode) => {
+    setZoneAction(next)
+    setZoneCompact(compact ?? null)
+  }, [])
   useDataRefresh(() => setInitialized(false))
 
   useEffect(() => {
@@ -72,9 +78,11 @@ export default function DnsPage() {
 
   return (
     <div className="space-y-6">
+      <DraftControls isDirty={isDirty} saving={saving} onClick={() => save(cfg)} onCancel={handleCancel} />
       <PageHeader
         title="DNS"
-        action={<DraftControls isDirty={isDirty} saving={saving} onClick={() => save(cfg)} onCancel={handleCancel} />}
+        action={active === 'zones' ? zoneAction ?? undefined : undefined}
+        compactAction={active === 'zones' ? zoneCompact ?? undefined : undefined}
       />
       <SectionNav items={items} active={active} onChange={setSection} initiallyEntered={deepLinked}>
         {active === 'overview' && <DnsPanel />}
@@ -82,7 +90,7 @@ export default function DnsPage() {
         {active === 'ddns' && <DdnsPanel />}
         {active === 'resolver' && <div className="max-w-3xl"><ResolverSettings cfg={cfg} set={set} ifaces={ifaces ?? {}} ifaceNames={ifaceNames} vrrpIfaces={vrrpIfaces} /></div>}
         {active === 'cache' && <div className="max-w-3xl"><CacheSettings cfg={cfg} set={set} /></div>}
-        {active === 'zones' && <ZoneList zones={zones} onChange={(z) => set('zones', z.length ? z : undefined)} />}
+        {active === 'zones' && <ZoneList zones={zones} onChange={(z) => set('zones', z.length ? z : undefined)} onActionChange={handleZoneAction} />}
       </SectionNav>
     </div>
   )

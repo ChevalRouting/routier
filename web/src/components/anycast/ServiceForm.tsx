@@ -1,12 +1,12 @@
 import { EndpointEditor } from '@/components/anycast/EndpointEditor'
 import { AnycastService, Endpoint, ServiceFormProps, emptyEndpoint } from '@/components/anycast/shared'
 import { checkIPOrCIDR } from '@/lib/validate'
-import { Button, EntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { Button, ComboRow, EntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 import {
   Plus
 } from 'lucide-react'
 
-export function ServiceForm({ service, onChange, onAdd, onDone }: ServiceFormProps) {
+export function ServiceForm({ service, onChange }: ServiceFormProps) {
   const set = <K extends keyof AnycastService>(key: K, val: AnycastService[K]) =>
     onChange({ ...service, [key]: val })
 
@@ -38,23 +38,21 @@ export function ServiceForm({ service, onChange, onAdd, onDone }: ServiceFormPro
           checked={service.active ?? false}
           onCheckedChange={(v) => set('active', v)}
         />
-      </PreferencesGroup>
-
-      <PreferencesGroup title="Anycast IPs">
-        <div className="px-4 py-3">
+        <ComboRow title="Anycast IPs">
           <TagInput
+            label="Anycast IPs"
             values={service.anycast_ips ?? []}
             onChange={(v) => set('anycast_ips', v)}
             placeholder="192.0.2.1/32"
             validate={checkIPOrCIDR}
             mono
           />
-        </div>
+        </ComboRow>
       </PreferencesGroup>
 
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">Endpoints</h2>
-        <Button type="button" variant="outline" size="sm" onClick={addEndpoint} className="gap-1.5">
+        <Button type="button" onClick={addEndpoint}>
           <Plus className="h-4 w-4" />Add Endpoint
         </Button>
       </div>
@@ -67,11 +65,6 @@ export function ServiceForm({ service, onChange, onAdd, onDone }: ServiceFormPro
           onDelete={() => deleteEndpoint(idx)}
         />
       ))}
-
-      <div className="flex justify-end gap-2 pt-2">
-        <Button variant="outline" onClick={onDone}>{onAdd ? 'Cancel' : 'Close'}</Button>
-        {onAdd && <Button onClick={onAdd}>Add Service</Button>}
-      </div>
     </>
   )
 }

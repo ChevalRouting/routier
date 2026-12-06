@@ -1,11 +1,17 @@
-import { Card, CardContent, CopyButton, Input, Label, Table, TableBody, TableCell, TableRow } from 'cheval-ui'
+import { CopyButton, EntryRow, NoticeBanner, Table, TableBody, TableCell, TableRow } from 'cheval-ui'
 import { useEffect, useState } from 'react'
 
 type BinaryRowShape = { bits: string; prefix: number; is4: boolean }
 
 type ResultTableShape = { rows: CalcRow[]; prefix: number; is4: boolean }
 
-type ToolInputShape = { label: string; hint?: string }
+type ToolInputShape = {
+  label: string
+  hint?: string
+  value: string
+  placeholder?: string
+  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void
+}
 
 type ErrorNoteShape = { message: string }
 
@@ -60,43 +66,33 @@ export interface CalcRow {
 
 export function ResultTable({ rows, prefix, is4 }: ResultTableShape) {
   return (
-    <Card>
-      <CardContent className="overflow-x-auto p-0">
-        <Table className="w-full text-sm">
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.label} className="border-b border-border last:border-0">
-                <TableCell className="py-2 pl-4 pr-3 align-top font-medium text-muted-foreground w-28 whitespace-nowrap">{row.label}</TableCell>
-                <TableCell className="py-2 pr-3 align-top font-mono whitespace-nowrap">
-                  <span className="inline-flex items-center gap-1.5">
-                    {row.value}
-                    <CopyButton text={row.value} />
-                  </span>
-                </TableCell>
-                <TableCell className="hidden py-2 pr-4 align-top sm:table-cell">
-                  {row.bits && <BinaryRow bits={row.bits} prefix={prefix} is4={is4} />}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+    <Table inset cards={false}>
+      <TableBody>
+        {rows.map((row) => (
+          <TableRow key={row.label}>
+            <TableCell className="w-28 whitespace-nowrap align-top font-medium text-muted-foreground">{row.label}</TableCell>
+            <TableCell className="whitespace-nowrap align-top font-mono">
+              <span className="inline-flex items-center gap-1.5">
+                {row.value}
+                <CopyButton text={row.value} />
+              </span>
+            </TableCell>
+            <TableCell className="hidden align-top sm:table-cell">
+              {row.bits && <BinaryRow bits={row.bits} prefix={prefix} is4={is4} />}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 
-export function ToolInput({ label, hint, ...props }: ToolInputShape & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <div className="space-y-1.5">
-      <Label className="text-xs">{label}</Label>
-      <Input className="font-mono" spellCheck={false} autoComplete="off" {...props} />
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-    </div>
-  )
+export function ToolInput({ label, hint, value, onChange, placeholder }: ToolInputShape) {
+  return <EntryRow title={label} help={hint} value={value} onChange={onChange} placeholder={placeholder} className="font-mono" spellCheck={false} autoComplete="off" />
 }
 
 export function ErrorNote({ message }: ErrorNoteShape) {
-  return <p className="text-sm text-danger">{message}</p>
+  return <NoticeBanner intent="danger">{message}</NoticeBanner>
 }
 
 export const TABS: TABSShape[] = [

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertDialog, BackLink, Button, NoticeBanner, PageHeader, PreferencesGroup, Row, Spinner, SwitchFaceplate, ReloadButton } from 'cheval-ui'
-import { ListChecks, Settings2, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { AlertDialog, Button, MenuButton, NoticeBanner, PageHeader, PreferencesGroup, Row, Spinner, StatusChip, SwitchFaceplate, ReloadButton, type MenuSections } from 'cheval-ui'
+import { Ellipsis, ListChecks, Settings2, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { DraftControls } from '@/components/DraftControls'
 import { api } from '@/lib/client'
 import { faceplatePorts, pendingPorts, vlanOptions, type InterfacesShape, type SwitchDefinition } from '@/lib/switches'
@@ -78,27 +78,44 @@ export function SwitchDetailView({ name }: SwitchDetailViewShape) {
 
   if (draft.isLoading || !models.hasData) return <Spinner />
 
+  const removeItem = { key: 'remove', label: 'Remove…', icon: Trash2, destructive: true, disabled: !definition, onSelect: () => setOverlay('remove') }
+  const moreMenu: MenuSections = [[removeItem]]
+  const compactMenu: MenuSections = [
+    [
+      { key: 'plan', label: 'Sync From Device', icon: ListChecks, disabled: !definition || draft.isDirty, onSelect: () => setOverlay('plan') },
+      { key: 'settings', label: 'Settings', icon: Settings2, disabled: !definition, onSelect: () => setOverlay('settings') },
+    ],
+    [removeItem],
+  ]
+
   const actions = (
     <div className="flex flex-wrap items-center gap-1">
-      <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setOverlay('plan')} disabled={!definition || draft.isDirty} title={draft.isDirty ? 'Save the Draft First' : undefined}>
-        <ListChecks className="h-3.5 w-3.5" />Sync From Device
+      <Button variant="ghost" onClick={() => setOverlay('plan')} disabled={!definition || draft.isDirty} title={draft.isDirty ? 'Save the Draft First' : undefined}>
+        <ListChecks className="h-4 w-4" />Sync From Device
       </Button>
-      <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setOverlay('settings')} disabled={!definition}>
-        <Settings2 className="h-3.5 w-3.5" />Settings
+      <Button variant="ghost" onClick={() => setOverlay('settings')} disabled={!definition}>
+        <Settings2 className="h-4 w-4" />Settings
       </Button>
-      <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setOverlay('remove')} disabled={!definition}>
-        <Trash2 className="h-3.5 w-3.5" />Remove…
-      </Button>
+      <MenuButton label="More Actions" tooltip="More Actions" sections={moreMenu} align="end">
+        <Ellipsis className="h-4 w-4" aria-hidden="true" />
+      </MenuButton>
     </div>
+  )
+
+  const compactAction = (
+    <MenuButton label="Actions" tooltip="Actions" sections={compactMenu} align="end">
+      <Ellipsis className="h-5 w-5 text-primary" aria-hidden="true" />
+    </MenuButton>
   )
 
   return (
     <div className="space-y-6">
-      <BackLink to="/switches" className="max-md:hidden">Switches</BackLink>
       <PageHeader
         title={name}
         description={[model?.name, definition?.host ?? current?.host].filter(Boolean).join(' · ')}
+        back={{ to: '/switches', label: 'Switches' }}
         action={actions}
+        compactAction={compactAction}
       />
       <DraftControls isDirty={draft.isDirty} saving={draft.saving} onClick={draft.saveDraft} onCancel={draft.discard} />
       {!definition && <NoticeBanner intent="warning">This switch is removed in the draft; apply to stop managing it</NoticeBanner>}
@@ -120,9 +137,9 @@ export function SwitchDetailView({ name }: SwitchDetailViewShape) {
           {selected.length > 0 && overlay === null && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="font-mono">{selected.join(', ')}</span>
-              <Button size="sm" variant="ghost" onClick={() => setSelected([])}>Clear</Button>
-              <Button size="sm" className="gap-1.5" onClick={() => setOverlay('ports')}>
-                <SlidersHorizontal className="h-3.5 w-3.5" />Configure…
+              <Button variant="ghost" onClick={() => setSelected([])}>Clear</Button>
+              <Button variant="suggested" onClick={() => setOverlay('ports')}>
+                <SlidersHorizontal className="h-4 w-4" />Configure…
               </Button>
             </div>
           )}
@@ -135,7 +152,7 @@ export function SwitchDetailView({ name }: SwitchDetailViewShape) {
             <ReloadButton onClick={handleRefresh} loading={refreshing} label="Read Switch" />
           }
         >
-          <Row title="State"><span className="text-sm first-letter:uppercase">{health.label}</span></Row>
+          <Row title="State"><StatusChip intent={health.intent} label={health.label} /></Row>
           {state?.facts.version && <Row title="Firmware"><span className="font-mono text-sm">{state.facts.version}</span></Row>}
           {state?.facts.serial && <Row title="Serial"><span className="font-mono text-sm">{state.facts.serial}</span></Row>}
           {current.read_at ? <Row title="Last Read"><span className="text-sm tabular-nums">{new Date(current.read_at * 1000).toLocaleString()}</span></Row> : null}

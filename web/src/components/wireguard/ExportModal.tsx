@@ -126,10 +126,10 @@ export function ExportModal({ peer, serverPubKey, serverPort, serverAddresses: _
       onClose={onClose}
       title="Export Peer Config"
       description={<>{peer.name ? `“${peer.name}”` : 'Unnamed peer'} on interface <span className="font-mono">{ifaceName}</span></>}
-      className="max-w-2xl"
+      size="lg"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>Cancel</Button>
           <Button variant="suggested" onClick={downloadConf}>Download</Button>
         </>
       }
@@ -138,9 +138,7 @@ export function ExportModal({ peer, serverPubKey, serverPort, serverAddresses: _
         <PreferencesGroup
           title="Client Key Pair"
           header={(
-            <Button variant="outline" size="sm" onClick={generateClientKeys} disabled={generating}>
-              {generating ? 'Generating…' : 'Generate New Keys'}
-            </Button>
+            <Button onClick={generateClientKeys} busy={generating}>Generate New Keys</Button>
           )}
           description={keysChanged ? 'Downloading saves the new key pair to this peer' : undefined}
         >

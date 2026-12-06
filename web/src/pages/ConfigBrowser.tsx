@@ -103,8 +103,8 @@ export default function ConfigBrowser() {
     <div className="space-y-6">
       <PageHeader title="Config Browser" action={
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented value={view} onChange={selectView} options={[{ value: 'tree', label: 'Tree' }, { value: 'yaml', label: 'YAML' }]} />
-          <Button variant="outline" onClick={handleCopy} className="gap-2">
+          <Segmented label="View" value={view} onChange={selectView} options={[{ value: 'tree', label: 'Tree' }, { value: 'yaml', label: 'YAML' }]} />
+          <Button onClick={handleCopy}>
             {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
             {copied ? 'Copied' : 'Copy YAML'}
           </Button>
@@ -114,12 +114,12 @@ export default function ConfigBrowser() {
 
       {view === 'yaml' ? (
         <Card>
-          <div className="flex items-center justify-between border-b px-4 py-2">
+          <div className="flex items-center justify-between border-b border-separator px-4 py-2">
             <span className="text-xs text-muted-foreground">{editing ? 'Editing config.yml, saving stages the change' : 'config.yml'}</span>
             {editing ? (
               <DraftControls isDirty={draft !== yamlText} saving={saving} onClick={saveEdit} onCancel={cancelEdit} />
             ) : (
-              <Button variant="outline" size="sm" onClick={startEdit} className="gap-1.5">
+              <Button size="sm" onClick={startEdit}>
                 <Pencil className="h-3.5 w-3.5" />Edit
               </Button>
             )}

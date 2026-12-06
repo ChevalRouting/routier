@@ -68,7 +68,17 @@ export function SwitchSettingsSheet({ name, definition, model, onChange, onCrede
   }
 
   return (
-    <Sheet open onClose={onClose} title={`${name} settings`}>
+    <Sheet
+      open
+      onClose={onClose}
+      title={`${name} settings`}
+      footer={(
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="suggested" onClick={handleSave} disabled={!host.trim()} busy={busy}>Update Draft</Button>
+        </>
+      )}
+    >
       <div className="space-y-5">
         <PreferencesGroup title="Connection">
           <EntryRow title="Management Address" value={host} onChange={(e) => setHost(e.target.value)} className="font-mono" />
@@ -85,10 +95,6 @@ export function SwitchSettingsSheet({ name, definition, model, onChange, onCrede
             <CredentialFields fields={model.credentials} values={credentials} onChange={handleCredential} />
           </PreferencesGroup>
         )}
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSave} disabled={!host.trim() || busy}>{busy ? 'Saving…' : 'Update Draft'}</Button>
-        </div>
       </div>
     </Sheet>
   )

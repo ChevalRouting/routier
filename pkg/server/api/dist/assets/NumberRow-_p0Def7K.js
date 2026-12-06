@@ -1,0 +1,1 @@
+import{j as l}from"./vendor-xyflow-Q30hg8-J.js";import{ab as m}from"./index-B2v2_ORW.js";function x({title:o,subtitle:r,value:e,onChange:t,placeholder:n,min:a=0,max:u}){return l.jsx(m,{optional:!0,title:o,help:r,value:e||null,onValueChange:i=>t(i??void 0),placeholder:n,min:a,max:u})}export{x as N};

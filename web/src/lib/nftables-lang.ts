@@ -57,10 +57,10 @@ const nftLanguage = StreamLanguage.define<unknown>({
 
 const nftHighlightStyle = HighlightStyle.define([
   { tag: t.comment, color: 'hsl(var(--muted-foreground))', fontStyle: 'italic' },
-  { tag: t.keyword, color: 'hsl(var(--primary))', fontWeight: '600' },
-  { tag: t.atom, color: 'hsl(var(--info, var(--primary)))', fontWeight: '600' },
-  { tag: t.string, color: 'hsl(var(--success, var(--primary)))' },
-  { tag: t.variableName, color: 'hsl(var(--warning, var(--primary)))' },
+  { tag: t.keyword, color: 'hsl(var(--primary-label, var(--primary)))', fontWeight: '600' },
+  { tag: t.atom, color: 'hsl(var(--info-label, var(--info)))', fontWeight: '600' },
+  { tag: t.string, color: 'hsl(var(--success-label, var(--success)))' },
+  { tag: t.variableName, color: 'hsl(var(--warning-label, var(--warning)))' },
   { tag: t.number, color: 'hsl(var(--foreground))' },
 ])
 

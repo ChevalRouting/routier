@@ -113,8 +113,6 @@ export interface EndpointEditorProps {
 export interface ServiceFormProps {
   service: AnycastService
   onChange: (s: AnycastService) => void
-  onAdd?: () => void
-  onDone: () => void
 }
 
 export interface ServiceRowProps {

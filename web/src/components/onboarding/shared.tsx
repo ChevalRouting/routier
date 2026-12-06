@@ -8,6 +8,7 @@ type StepNavShape = {
   onNext: () => void
   nextLabel?: string
   nextDisabled?: boolean
+  busy?: boolean
 }
 
 export type Step = 'password' | 'hostname' | 'interfaces' | 'review' | 'confirm'
@@ -26,11 +27,11 @@ export type AddrMode = 'dhcp' | 'static'
 
 export interface IfaceSetting { role: IfaceRole; cidr: string; mode: AddrMode; gateway: string; dns: string[] }
 
-export function StepNav({ onBack, onNext, nextLabel = 'Next', nextDisabled }: StepNavShape) {
+export function StepNav({ onBack, onNext, nextLabel = 'Next', nextDisabled, busy }: StepNavShape) {
   return (
     <div className="flex justify-between">
-      <Button variant="outline" onClick={onBack}>Back</Button>
-      <Button onClick={onNext} disabled={nextDisabled}>{nextLabel}</Button>
+      <Button onClick={onBack}>Back</Button>
+      <Button variant="suggested" onClick={onNext} disabled={nextDisabled} busy={busy}>{nextLabel}</Button>
     </div>
   )
 }

@@ -1,8 +1,7 @@
-import { onActivate } from '@/lib/utils'
 import type { TypesSystemNic as SystemNic } from '@/api'
-import { Badge, Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TableCell, TableRow } from 'cheval-ui'
+import { Badge, Button, MenuButton, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TableCell, TableRow, type MenuSections } from 'cheval-ui'
 import {
-  Trash2, X
+  Ellipsis, Trash2, X
 } from 'lucide-react'
 
 type HwFieldShape = { label: string; value: string; mono?: boolean }
@@ -108,8 +107,6 @@ export interface IfaceFormProps {
   nics: SystemNic[]
   onChange: (updated: Iface) => void
   onNameChange?: (n: string) => void
-  onAdd?: () => void
-  onDone: () => void
 }
 
 export function nicLabel(nic: SystemNic): string {
@@ -181,12 +178,12 @@ export function MemberPicker({ members, nics, extra, onChange }: MemberPickerSha
         </div>
       )}
       <Select value="" onValueChange={(v) => onChange([...members, v])}>
-        <SelectTrigger className="h-8 font-mono text-xs">
+        <SelectTrigger className="font-mono">
           <SelectValue placeholder="Add member…" />
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (
-            <SelectItem key={o.value} value={o.value} className="font-mono text-xs">{o.label}</SelectItem>
+            <SelectItem key={o.value} value={o.value} className="font-mono">{o.label}</SelectItem>
           ))}
         </SelectContent>
       </Select>
@@ -242,31 +239,42 @@ export function HwField({ label, value, mono }: HwFieldShape) {
 
 export const NEW_KEY = '__new__'
 
+export function ifaceMenu(onDelete: () => void): MenuSections {
+  return [[{ key: 'remove', label: 'Remove Interface', icon: Trash2, destructive: true, onSelect: onDelete }]]
+}
+
+type IfaceActionsShape = { name: string; onDelete: () => void }
+
+export function IfaceActions({ name, onDelete }: IfaceActionsShape) {
+  return (
+    <MenuButton label={`Actions for ${name}`} tooltip="Actions" sections={ifaceMenu(onDelete)} align="end">
+      <Ellipsis className="h-4 w-4" aria-hidden="true" />
+    </MenuButton>
+  )
+}
+
 export function IfaceRow({ name, iface, nic, onEdit, onDelete }: IfaceCardProps) {
   const addresses = iface.addresses ?? []
   const up = nic ? nic.operstate === 'up' || !!nic.carrier : undefined
 
   return (
-    <TableRow role="button" tabIndex={0} onClick={onEdit} onKeyDown={onActivate(onEdit)} className="cursor-pointer">
+    <TableRow onClick={onEdit} openLabel={name} rowMenu={ifaceMenu(onDelete)}>
       <TableCell className="font-mono font-medium">
         <span className="inline-flex items-center gap-2">
           {up !== undefined && (
-            <span className={`h-2 w-2 shrink-0 rounded-full ${up ? 'bg-success' : 'bg-muted-foreground'}`} title={up ? 'link up' : 'link down'} />
+            <span className={`h-2 w-2 shrink-0 rounded-full ${up ? 'bg-success' : 'bg-muted-foreground'}`} title={up ? 'Link Up' : 'Link Down'} />
           )}
           {name}
         </span>
       </TableCell>
-      <TableCell className="font-mono text-xs text-muted-foreground">{nic && nic.name !== name ? nic.name : '-'}</TableCell>
+      <TableCell className="font-mono text-muted-foreground">{nic && nic.name !== name ? nic.name : '-'}</TableCell>
       <TableCell><Badge variant="secondary" className="font-mono">{iface.type || 'physical'}</Badge></TableCell>
-      <TableCell className="font-mono text-xs">
+      <TableCell className="font-mono">
         {addresses.length === 0 ? <span className="text-muted-foreground">-</span> : addresses.join(', ')}
       </TableCell>
-      <TableCell className="font-mono text-xs">{iface.vrf || <span className="text-muted-foreground">-</span>}</TableCell>
+      <TableCell className="font-mono">{iface.vrf || <span className="text-muted-foreground">-</span>}</TableCell>
       <TableCell className="w-[1%] whitespace-nowrap text-right">
-        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
-          onClick={(e) => { e.stopPropagation(); onDelete() }} aria-label="Remove Interface" title="Remove Interface">
-          <Trash2 className="h-3.5 w-3.5" />
-        </Button>
+        <IfaceActions name={name} onDelete={onDelete} />
       </TableCell>
     </TableRow>
   )

@@ -1,8 +1,8 @@
 import type { TypesNftValidateResult as NftValidateResult, RenderNftVar as NftVar } from '@/api'
 import { nftAutocomplete, nftErrorHighlight, nftExtensions, nftTheme } from '@/lib/nftables-lang'
 import CodeMirror from '@uiw/react-codemirror'
-import { Badge, Spinner } from 'cheval-ui'
-import { AlertCircle, CheckCircle2, EyeOff } from 'lucide-react'
+import { Badge, NoticeBanner, Spinner, type BadgeProps } from 'cheval-ui'
+import { CheckCircle2, EyeOff } from 'lucide-react'
 import { useMemo } from 'react'
 
 type OWNEDCHAINSShape = { name: string; kind: 'filter' | 'nat'; defPolicy: string }
@@ -77,16 +77,16 @@ export const CT_STATES = ['established,related', 'new', 'invalid', 'established'
 
 export const ADDR_FAMILIES = ['ip', 'ip6']
 
-export const ACTION_COLORS: Record<string, string> = {
-  accept:     'bg-success/15 text-success',
-  drop:       'bg-danger/15 text-danger',
-  reject:     'bg-danger/15 text-danger',
-  masquerade: 'bg-info/15 text-info',
-  dnat:       'bg-info/15 text-info',
-  snat:       'bg-info/15 text-info',
-  log:        'bg-warning/15 text-warning',
-  return:     'bg-muted text-muted-foreground',
-  redirect:   'bg-info/15 text-info',
+export const ACTION_VARIANTS: Record<string, BadgeProps['variant']> = {
+  accept:     'success',
+  drop:       'destructive',
+  reject:     'destructive',
+  masquerade: 'info',
+  dnat:       'info',
+  snat:       'info',
+  log:        'warning',
+  return:     'neutral',
+  redirect:   'info',
 }
 
 export const OWNED_CHAINS: OWNEDCHAINSShape[] = [
@@ -186,7 +186,7 @@ export function CodeArea({ value, onChange, placeholder, height = 180, vars, err
 
   }, [vars, errorKey])
   return (
-    <div className="rounded-md bg-card overflow-hidden shadow-[var(--card-shadow)]">
+    <div className="overflow-hidden rounded-[var(--radius-card)] bg-card shadow-[var(--card-shadow)]">
       <CodeMirror
         value={value}
         onChange={onChange}
@@ -208,17 +208,14 @@ export function CodeArea({ value, onChange, placeholder, height = 180, vars, err
 }
 
 export function RuleSummary({ rule, index }: RuleSummaryShape) {
-  const actionColor = ACTION_COLORS[rule.action] ?? 'bg-muted text-muted-foreground'
   return (
     <div className={`flex min-w-0 flex-1 items-center gap-2 ${rule.disabled ? 'opacity-50' : ''}`}>
       <span className="shrink-0 text-xs text-muted-foreground">#{index + 1}</span>
       <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
         {ruleSummary(rule)}
       </span>
-      {rule.tag && <Badge variant="secondary" className="shrink-0 text-xs">{rule.tag}</Badge>}
-      <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-medium ${actionColor}`}>
-        {rule.action}
-      </span>
+      {rule.tag && <Badge variant="secondary" className="shrink-0">{rule.tag}</Badge>}
+      <Badge variant={ACTION_VARIANTS[rule.action] ?? 'neutral'} className="shrink-0">{rule.action}</Badge>
       {rule.disabled && <EyeOff className="h-3 w-3 shrink-0 text-muted-foreground" />}
     </div>
   )
@@ -247,17 +244,15 @@ export function ValidationStrip({ validating, result }: ValidationStripShape) {
   }
 
   return (
-    <div className="rounded-md border border-danger/40 bg-danger/10 p-3 space-y-1.5">
-      <div className="flex items-center gap-2 text-xs font-medium text-danger">
-        <AlertCircle className="h-3.5 w-3.5" />nft validation failed
-      </div>
-      <ul className="space-y-0.5">
+    <NoticeBanner intent="danger">
+      <p className="font-medium">nft validation failed</p>
+      <ul className="mt-1 space-y-0.5">
         {errors.map((e, i) => (
-          <li key={i} className="font-mono text-xs text-danger/90">
+          <li key={i} className="font-mono text-xs">
             {e.section ? `${e.section} ` : ''}{e.line > 0 ? `line ${e.line}: ` : ''}{e.message}
           </li>
         ))}
       </ul>
-    </div>
+    </NoticeBanner>
   )
 }

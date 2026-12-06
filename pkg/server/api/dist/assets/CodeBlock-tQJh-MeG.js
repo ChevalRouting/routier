@@ -1,1 +1,0 @@
-import{j as t}from"./vendor-xyflow-DpMGC-J5.js";import{r as s}from"./vendor-react-BZBiy9zo.js";import{Q as a}from"./index-Dpmi_9Er.js";const m=s.forwardRef(({className:o,...r},e)=>t.jsx("pre",{ref:e,className:a("m-0 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-xs text-foreground",o),...r}));m.displayName="CodeBlock";export{m as C};

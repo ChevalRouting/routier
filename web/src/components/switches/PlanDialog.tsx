@@ -17,11 +17,11 @@ export function PlanDialog({ name, onClose }: PlanDialogShape) {
   }, [name])
 
   return (
-    <Dialog open onClose={onClose} title={`Device Changes for ${name}`} description="What applying the saved draft would send to the switch" className="max-w-3xl">
+    <Dialog open onClose={onClose} title={`Device Changes for ${name}`} description="What applying the saved draft would send to the switch" size="xl">
       {error && <NoticeBanner intent="danger">{error}</NoticeBanner>}
       {!steps && !error && <Spinner />}
       {steps && (
-        <pre className="max-h-96 overflow-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed">
+        <pre className="overflow-auto rounded-[var(--radius-control)] bg-muted p-3 font-mono text-xs leading-relaxed">
           {steps.join('\n') || 'The switch already matches the draft.'}
         </pre>
       )}

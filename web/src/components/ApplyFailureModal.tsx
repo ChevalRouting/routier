@@ -1,7 +1,7 @@
 import type { TypesArtifactContent, TypesFailureRecord } from '@/api'
 import type { ApplyFailure } from '@/lib/applyFailure'
 import { api, apiRequest } from '@/lib/client'
-import { Button, ComboRow, Dialog, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'cheval-ui'
+import { Button, ChoiceRow, Dialog, NoticeBanner, PreferencesGroup, Spinner } from 'cheval-ui'
 import { useEffect, useState } from 'react'
 
 type ApplyFailureModalShape = { failure: ApplyFailure; onClose: () => void }
@@ -67,11 +67,11 @@ export default function ApplyFailureModal({ failure, onClose }: ApplyFailureModa
       open
       onClose={onClose}
       title="Apply Failure"
-      className="max-w-4xl"
-      footer={<Button variant="outline" onClick={onClose}>Close</Button>}
+      size="2xl"
+      footer={<Button onClick={onClose}>Close</Button>}
     >
       <div className="space-y-4">
-        <div role="alert" className="rounded border border-danger/30 bg-danger/10 p-3 text-sm text-danger">
+        <NoticeBanner intent="danger">
           <p className="whitespace-pre-wrap break-words font-medium">{failure.message}</p>
           {errors.length > 0 && <ul className="mt-2 space-y-1 text-xs">
             {errors.map((error, index) => <li key={index} className="whitespace-pre-wrap break-words">
@@ -80,9 +80,9 @@ export default function ApplyFailureModal({ failure, onClose }: ApplyFailureModa
               {error.message}
             </li>)}
           </ul>}
-        </div>
-        {loading && <p role="status" className="text-sm text-muted-foreground">Loading diagnostics…</p>}
-        {loadError && <p role="alert" className="whitespace-pre-wrap text-sm text-danger">{loadError}</p>}
+        </NoticeBanner>
+        {loading && <Spinner />}
+        {loadError && <NoticeBanner intent="danger"><span className="whitespace-pre-wrap">{loadError}</span></NoticeBanner>}
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">Apply Log</h3>
           {failure.logID && <p className="font-mono text-xs text-muted-foreground">{failure.logID}</p>}
@@ -92,17 +92,15 @@ export default function ApplyFailureModal({ failure, onClose }: ApplyFailureModa
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">Rendered Artifacts</h3>
           {bundle?.artifacts?.length ? <>
-            <ComboRow title="Artifact">
-              <Select value={artifact} onValueChange={setArtifact}>
-                <SelectTrigger className="font-mono text-xs">
-                  <SelectValue placeholder="Select an artifact" />
-                </SelectTrigger>
-                <SelectContent>
-                  {bundle.artifacts.map((dest) => <SelectItem key={dest} value={dest}>{dest}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </ComboRow>
-            {artifactError && <p role="alert" className="text-xs text-danger">{artifactError}</p>}
+            <PreferencesGroup>
+              <ChoiceRow
+                title="Artifact"
+                value={artifact}
+                choices={[...(artifact ? [] : [{ value: '', label: 'Select an artifact', disabled: true }]), ...bundle.artifacts.map((dest) => ({ value: dest, label: dest }))]}
+                onChange={setArtifact}
+              />
+            </PreferencesGroup>
+            {artifactError && <NoticeBanner intent="danger">{artifactError}</NoticeBanner>}
             {content !== null ? <pre className="max-h-80 overflow-auto rounded bg-muted/40 p-3 text-xs">{content.split('\n').map((line, index) =>
               <span key={index} className={`block ${errorLines.has(index + 1) ? 'bg-danger/15 text-danger' : ''}`}><span className="mr-4 inline-block w-8 select-none text-right text-muted-foreground">{index + 1}</span>{line || ' '}</span>)}</pre>
               : !artifactError && <p role="status" className="text-xs text-muted-foreground">Loading artifact…</p>}

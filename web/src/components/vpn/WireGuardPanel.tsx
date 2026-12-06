@@ -11,7 +11,7 @@ import { Lock, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
-type WireGuardPanelShape = { onActionChange?: (a: React.ReactNode) => void }
+type WireGuardPanelShape = { onActionChange?: (action: React.ReactNode, compact?: React.ReactNode) => void }
 
 type VrfShape = { table: number }
 
@@ -36,11 +36,19 @@ export function WireGuardPanel({ onActionChange }: WireGuardPanelShape) {
 
     const handleCancel = () => { setEntries(null); reset(); reload(true) }
 
+    const handleAdd = () => { setFormDraft(emptyWg()); setNewName(''); setOpenSheet(NEW_KEY) }
+
+    const draft = <DraftControls isDirty={isDirty} saving={saving} onClick={() => save(current)} onCancel={handleCancel} />
     onActionChange?.(
       <div className="flex items-center gap-2">
-        <DraftControls isDirty={isDirty} saving={saving} onClick={() => save(current)} onCancel={handleCancel} />
+        {draft}
         <ReloadButton onClick={handleClick} />
-      </div>
+        <Button variant="suggested" onClick={handleAdd}><Plus className="h-4 w-4" />Add Interface…</Button>
+      </div>,
+      <>
+        {draft}
+        <Button variant="ghost" size="icon" onClick={handleAdd} aria-label="Add Interface…" title="Add Interface…"><Plus className="h-6 w-6 text-primary" /></Button>
+      </>
     )
     return () => onActionChange?.(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,17 +86,10 @@ export function WireGuardPanel({ onActionChange }: WireGuardPanelShape) {
           className="max-w-2xl mx-auto"
           icon={<Lock />}
           title="No WireGuard Interfaces"
-          action={<Button variant="outline" size="sm" onClick={handleAddNew} className="gap-2"><Plus className="h-4 w-4" />Add Interface…</Button>}
+          action={<Button onClick={handleAddNew}>Add Interface…</Button>}
         />
       ) : (
-        <PreferencesGroup
-          title="Interfaces"
-          header={
-            <Button variant="outline" size="sm" onClick={handleAddNew} className="gap-1.5">
-              <Plus className="h-4 w-4" />Add Interface…
-            </Button>
-          }
-        >
+        <PreferencesGroup title="Interfaces">
           {pageItems.map((name) => (
             <WgRow
               key={name}
@@ -108,6 +109,12 @@ export function WireGuardPanel({ onActionChange }: WireGuardPanelShape) {
         onClose={handleCloseSheet}
         dirty={openSheet === NEW_KEY ? undefined : false}
         title={openSheet === NEW_KEY ? 'New WireGuard Interface' : (openSheet ?? '')}
+        footer={openSheet === NEW_KEY ? (
+          <>
+            <Button onClick={handleCloseSheet}>Cancel</Button>
+            <Button variant="suggested" onClick={handleCommitNew}>Add Interface</Button>
+          </>
+        ) : undefined}
       >
         {openSheet && (openSheet === NEW_KEY ? formDraft : current[openSheet]) && (
           <WgForm
@@ -117,8 +124,6 @@ export function WireGuardPanel({ onActionChange }: WireGuardPanelShape) {
             vrfNames={vrfNames}
             onChange={openSheet === NEW_KEY ? setFormDraft : (u) => update(openSheet, u)}
             onNameChange={openSheet === NEW_KEY ? setNewName : undefined}
-            onAdd={openSheet === NEW_KEY ? handleCommitNew : undefined}
-            onDone={handleCloseSheet}
           />
         )}
       </Sheet>

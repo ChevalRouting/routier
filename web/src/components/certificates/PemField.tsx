@@ -1,4 +1,4 @@
-import { Textarea } from 'cheval-ui'
+import { TextAreaRow } from 'cheval-ui'
 import type { ReactNode } from 'react'
 
 type PemFieldShape = {
@@ -12,18 +12,16 @@ type PemFieldShape = {
 
 export function PemField({ id, label, value, placeholder, help, onChange }: PemFieldShape) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 px-4 py-3">
-      <label htmlFor={id} className="text-sm font-medium">{label}</label>
-      <Textarea
-        id={id}
-        value={value}
-        rows={5}
-        spellCheck={false}
-        placeholder={placeholder}
-        className="font-mono text-xs"
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {help && <p className="text-xs text-muted-foreground">{help}</p>}
-    </div>
+    <TextAreaRow
+      id={id}
+      title={label}
+      value={value}
+      rows={5}
+      spellCheck={false}
+      placeholder={placeholder}
+      help={help}
+      mono
+      onChange={(event) => onChange(event.target.value)}
+    />
   )
 }

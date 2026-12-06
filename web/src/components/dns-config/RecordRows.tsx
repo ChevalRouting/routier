@@ -1,6 +1,6 @@
 import { DnsRecord, DnsZone, fqdn, ownerFqdn, parseRecordLines, ptrExists, RECORD_TYPES, reverseTarget } from '@/components/dns-config/shared'
-import { Button, Checkbox, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, Label } from 'cheval-ui'
-import { Plus, Search, Trash2 } from 'lucide-react'
+import { Button, Checkbox, Input, Label, PreferencesGroup, SearchInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TextAreaRow } from 'cheval-ui'
+import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { AutoTextarea } from '@/components/ui/AutoTextarea'
 import { plural } from '@/lib/utils'
@@ -222,18 +222,18 @@ export function RecordRows({ records, onChange, zoneName, zones, onZonesChange }
             title="Select all"
             aria-label="Select all records"
           />
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              className="h-8 pl-7 font-mono text-xs"
-              placeholder={`Filter ${records.length} records`}
-              value={filter}
-              onChange={(e) => search(e.target.value)}
-            />
-          </div>
+          <SearchInput
+            className="flex-1"
+            inputClassName="font-mono"
+            aria-label="Filter Records"
+            placeholder={`Filter ${records.length} records`}
+            value={filter}
+            onChange={(e) => search(e.target.value)}
+            onClear={() => search('')}
+          />
           {selected.size > 0 && (
-            <Button variant="destructive" size="sm" onClick={deleteSelected}>
-              <Trash2 className="mr-1 h-3 w-3" /> Delete {selected.size}
+            <Button variant="destructive" onClick={deleteSelected}>
+              <Trash2 className="h-4 w-4" /> Delete {selected.size}
             </Button>
           )}
         </div>
@@ -250,7 +250,7 @@ export function RecordRows({ records, onChange, zoneName, zones, onZonesChange }
             ? 'A CNAME cannot share its name with other records.'
             : null
         return (
-          <div key={g.items[0].i} className="space-y-2 rounded-xl bg-card p-3 [box-shadow:var(--card-shadow)]">
+          <div key={g.items[0].i} className="space-y-2 rounded-[var(--radius-card)] bg-card p-3 [box-shadow:var(--card-shadow)]">
             <div className="flex items-center gap-2">
               <Checkbox
                 className="shrink-0"
@@ -259,31 +259,30 @@ export function RecordRows({ records, onChange, zoneName, zones, onZonesChange }
                 onCheckedChange={() => toggleGroup(g.items)}
               />
               <AutoTextarea
-                className="min-w-0 flex-1 font-mono text-xs sm:w-56 sm:flex-none"
+                className="min-w-0 flex-1 font-mono sm:w-56 sm:flex-none"
                 placeholder="@"
                 value={name}
                 onFocus={() => setEditing(new Set(g.items.map(({ i }) => i)))}
                 onBlur={() => setEditing(new Set())}
                 onChange={(v) => renameGroup(g.items, v)}
               />
-              <span className="hidden text-xs text-muted-foreground sm:inline">{plural(g.items.length, 'record')}</span>
+              <span className="hidden text-muted-foreground sm:inline">{plural(g.items.length, 'record')}</span>
               <div className="hidden flex-1 sm:block" />
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 gap-1 text-xs text-muted-foreground"
                 onClick={() => add([{ name, type: 'A', value: '' }])}
               >
-                <Plus className="h-3 w-3" /> Add Type
+                <Plus className="h-3.5 w-3.5" /> Add Type
               </Button>
             </div>
 
-            {cnameError && <p role="alert" className="text-xs text-danger sm:pl-6">{cnameError}</p>}
+            {cnameError && <p role="alert" className="text-sm text-danger sm:pl-6">{cnameError}</p>}
 
             {g.items.map(({ r, i }) => {
               const rev = reverseInfoFor(r)
               return (
-                <div key={i} className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-2 sm:flex-nowrap sm:border-0 sm:pt-0 sm:pl-6">
+                <div key={i} className="flex flex-wrap items-center gap-2 border-t border-separator pt-2 sm:flex-nowrap sm:border-0 sm:pt-0 sm:pl-6">
                   <Checkbox
                     className="shrink-0"
                     aria-label={`Select ${r.type} record for ${r.name}`}
@@ -291,28 +290,29 @@ export function RecordRows({ records, onChange, zoneName, zones, onZonesChange }
                     onCheckedChange={() => toggle(i)}
                   />
                   <Select value={r.type || 'A'} onValueChange={(v) => set(i, { ...r, type: v })}>
-                    <SelectTrigger className="h-8 w-24 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="w-24" aria-label="Record Type"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {RECORD_TYPES.map((t) => <SelectItem key={t} value={t} className="font-mono text-xs">{t}</SelectItem>)}
+                      {RECORD_TYPES.map((t) => <SelectItem key={t} value={t} className="font-mono">{t}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   {(r.type === 'MX' || r.type === 'SRV') && (
                     <Input
-                      className="h-8 w-20 font-mono text-xs"
+                      className="w-20 font-mono"
+                      aria-label="Priority"
                       placeholder="prio"
                       value={r.priority ?? ''}
                       onChange={(e) => set(i, { ...r, priority: e.target.value ? Number(e.target.value) : undefined })}
                     />
                   )}
                   <AutoTextarea
-                    className="order-last w-full font-mono text-xs sm:order-none sm:w-auto sm:flex-1"
+                    className="order-last w-full font-mono sm:order-none sm:w-auto sm:flex-1"
                     placeholder="value"
                     value={r.value}
                     onChange={(v) => set(i, { ...r, value: v })}
                   />
                   <div className="flex-1 sm:hidden" />
                   {rev && (
-                    <Label className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground" title={`Create Reverse Record in ${rev.zoneName}`}>
+                    <Label className="flex shrink-0 items-center gap-1 text-muted-foreground" title={`Create Reverse Record in ${rev.zoneName}`}>
                       <Checkbox
                         className="shrink-0"
                         aria-label="Create Reverse Record"
@@ -322,7 +322,7 @@ export function RecordRows({ records, onChange, zoneName, zones, onZonesChange }
                       PTR
                     </Label>
                   )}
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { commit(records.map((x, j) => (j === i ? null : x))); setSelected(new Set()) }} aria-label="Remove Record" title="Remove Record">
+                  <Button variant="ghost" size="icon" onClick={() => { commit(records.map((x, j) => (j === i ? null : x))); setSelected(new Set()) }} aria-label="Remove Record" title="Remove Record">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
@@ -333,38 +333,42 @@ export function RecordRows({ records, onChange, zoneName, zones, onZonesChange }
       })}
 
       {q && shown.length === 0 && (
-        <p className="text-xs text-muted-foreground">No records match "{filter}".</p>
+        <p className="text-sm text-muted-foreground">No records match "{filter}".</p>
       )}
 
       <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={() => add([{ name: '@', type: 'A', value: '' }])}>
-          <Plus className="mr-1 h-3 w-3" /> Add Record
+        <Button onClick={() => add([{ name: '@', type: 'A', value: '' }])}>
+          <Plus className="h-4 w-4" /> Add Record
         </Button>
-        <Button variant="outline" size="sm" onClick={() => setPasteOpen((v) => !v)}>
+        <Button onClick={() => setPasteOpen((v) => !v)} aria-expanded={pasteOpen}>
           Paste Records
         </Button>
       </div>
 
       {pasteOpen && (
-        <div className="space-y-2 rounded-md bg-muted/30 p-2">
-          <Textarea
-            className="min-h-[96px] font-mono text-xs"
+        <PreferencesGroup
+          header={(
+            <Button variant="suggested" onClick={append} disabled={parsed.records.length === 0}>
+              Append {parsed.records.length || ''}
+            </Button>
+          )}
+        >
+          <TextAreaRow
+            title="Paste Records"
+            mono
             placeholder={'ns1    A     192.0.2.2\nwww    CNAME @\nmail   MX    10 mail.example.net.'}
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
+            help={(
+              <>
+                One record per line: <code>name [ttl] type value</code>
+                {parsed.errors.length > 0 && (
+                  <span className="text-warning">, {plural(parsed.errors.length, 'line')} not parsed</span>
+                )}
+              </>
+            )}
           />
-          <div className="flex items-center gap-2">
-            <Button size="sm" onClick={append} disabled={parsed.records.length === 0}>
-              Append {parsed.records.length || ''}
-            </Button>
-            <p className="text-xs text-muted-foreground">
-              One record per line: <code>name [ttl] type value</code>
-              {parsed.errors.length > 0 && (
-                <span className="text-warning">, {plural(parsed.errors.length, 'line')} not parsed</span>
-              )}
-            </p>
-          </div>
-        </div>
+        </PreferencesGroup>
       )}
     </div>
   )

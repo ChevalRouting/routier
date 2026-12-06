@@ -93,13 +93,13 @@ export function InterfaceSelect({ value, options, onChange }: InterfaceSelectSha
   const extra = value && !options.includes(value) ? [value] : []
   return (
     <Select value={value || ANY_IFACE} onValueChange={(v) => onChange(v === ANY_IFACE ? undefined : v)}>
-      <SelectTrigger className="h-8 text-xs">
+      <SelectTrigger aria-label="Interface">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ANY_IFACE}>All interfaces</SelectItem>
         {[...options, ...extra].map((o) => (
-          <SelectItem key={o} value={o} className="font-mono text-xs">{o}</SelectItem>
+          <SelectItem key={o} value={o} className="font-mono">{o}</SelectItem>
         ))}
       </SelectContent>
     </Select>
@@ -124,7 +124,7 @@ export function PoolRows({ v6, pools, onChange }: PoolRowsShape) {
   return (
     <PreferencesGroup
       title="Pools"
-      header={<Button variant="outline" size="sm" className="gap-1.5" onClick={add}><Plus className="h-4 w-4" />Add Pool</Button>}
+      header={<Button onClick={add}><Plus className="h-4 w-4" />Add Pool</Button>}
     >
       {rows.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">No pools</p>}
       {rows.map((r, i) => (
@@ -157,7 +157,7 @@ export function SubnetSummary({ subnet }: SubnetSummaryShape) {
 export function SubnetList({ v6, subnets, networks, ifaceNames, onChange }: SubnetListShape) {
   return (
     <div className="space-y-2">
-      <div className="px-1 text-sm font-medium">{v6 ? 'IPv6 subnets' : 'IPv4 subnets'}</div>
+      <h2 className="px-1 text-sm font-semibold">{v6 ? 'IPv6 Subnets' : 'IPv4 Subnets'}</h2>
       <AccordionList
         items={subnets}
         addLabel="Add Subnet"

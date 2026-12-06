@@ -34,7 +34,7 @@ export function PeerSummary({ peer }: PeerSummaryShape) {
         <span className="hidden shrink-0 text-xs text-muted-foreground md:block">{peer.endpoint}</span>
       )}
       {(peer.allowed_ips ?? []).length > 0 && (
-        <Badge variant="outline" className="hidden shrink-0 text-xs lg:flex">
+        <Badge variant="outline" className="hidden shrink-0 lg:flex">
           {(peer.allowed_ips ?? []).length === 1 ? peer.allowed_ips[0] : `${(peer.allowed_ips ?? []).length} routes`}
         </Badge>
       )}
@@ -48,13 +48,12 @@ export function PeerActions({ peer, serverPubKey, serverPort, serverAddresses, i
   return (
     <>
       <Button
-        variant="outline"
         size="sm"
         onClick={() => setShowExport(true)}
-        className="h-7 shrink-0 gap-1 px-2 text-xs"
+        className="shrink-0"
         title="Export Client Config"
       >
-        <Download className="h-3 w-3" />
+        <Download className="h-3.5 w-3.5" />
         Export…
       </Button>
 
@@ -107,7 +106,7 @@ export function PeerBody({ peer, onChange }: PeerBodyShape) {
         <NumberRow title="Persistent Keepalive (s)" subtitle="0 disables it" value={peer.keepalive} onChange={(v) => set('keepalive', v ?? 0)} placeholder="0" />
       </PreferencesGroup>
 
-      <PreferencesGroup title="Client Key Pair" header={<Button variant="outline" size="sm" onClick={generateKeys}>Generate</Button>}>
+      <PreferencesGroup title="Client Key Pair" header={<Button onClick={generateKeys}>Generate</Button>}>
         <KeyRow title="Private Key" value={peer.private_key ?? ''} onChange={(v) => set('private_key', v)} placeholder="Base64 private key" help="Stored on the router for export" />
         <EntryRow title="Public Key" value={peer.public_key} onChange={(e) => set('public_key', e.target.value)} placeholder="Base64 public key" className="font-mono" suffix={peer.public_key ? <CopyButton text={peer.public_key} /> : undefined} />
       </PreferencesGroup>

@@ -108,35 +108,34 @@ export default function Interfaces() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Interfaces" action={
-        <div className="flex items-center gap-2">
-          <DraftControls isDirty={isDirty} saving={saving} onClick={saveAll} onCancel={reloadAll} />
-          <ReloadButton onClick={reloadAll} />
-        </div>
-      } />
+      <DraftControls isDirty={isDirty} saving={saving} onClick={saveAll} onCancel={reloadAll} />
+      <PageHeader
+        title="Interfaces"
+        action={
+          <div className="flex items-center gap-2">
+            <ReloadButton onClick={reloadAll} />
+            <Button variant="suggested" onClick={handleAddNew}><Plus className="h-4 w-4" />Add Interface…</Button>
+          </div>
+        }
+        compactAction={<Button variant="ghost" size="icon" onClick={handleAddNew} aria-label="Add Interface…" title="Add Interface…"><Plus className="h-6 w-6 text-primary" /></Button>}
+      />
 
       {names.length === 0 ? (
         <EmptyState
           className="max-w-2xl mx-auto"
           icon={<Network />}
           title="No Interfaces"
-          action={<Button variant="outline" size="sm" onClick={handleAddNew} className="gap-2"><Plus className="h-4 w-4" />Add Interface…</Button>}
+          action={<Button onClick={handleAddNew}>Add Interface…</Button>}
         />
       ) : (
         <div className="space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <div className="text-sm font-medium">Interfaces</div>
-            <div className="flex items-center gap-2">
-              <Segmented
-                value={view}
-                onChange={setViewMode}
-                className="text-xs"
-                options={[{ value: 'cards', label: 'Cards' }, { value: 'list', label: 'List' }]}
-              />
-              <Button variant="outline" size="sm" onClick={handleAddNew} className="gap-1.5">
-                <Plus className="h-4 w-4" />Add Interface…
-              </Button>
-            </div>
+          <div className="flex justify-end">
+            <Segmented
+              value={view}
+              onChange={setViewMode}
+              label="View"
+              options={[{ value: 'cards', label: 'Cards' }, { value: 'list', label: 'List' }]}
+            />
           </div>
           {view === 'cards' ? (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -153,32 +152,30 @@ export default function Interfaces() {
               ))}
             </div>
           ) : (
-            <div className="rounded-xl bg-card shadow-[var(--card-shadow)] overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Device</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Addresses</TableHead>
-                    <TableHead>VRF</TableHead>
-                    <TableHead className="w-[1%]" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pageItems.map((name) => (
-                    <IfaceRow
-                      key={name}
-                      name={name}
-                      iface={current[name]}
-                      nic={nicFor(current[name], name)}
-                      onEdit={() => { setOpenSheet(name); setPendingName(name) }}
-                      onDelete={() => deleteEntry(name)}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <Table inset>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead priority={3}>Device</TableHead>
+                  <TableHead priority={2}>Type</TableHead>
+                  <TableHead>Addresses</TableHead>
+                  <TableHead priority={2}>VRF</TableHead>
+                  <TableHead className="w-[1%]"><span className="sr-only">Actions</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pageItems.map((name) => (
+                  <IfaceRow
+                    key={name}
+                    name={name}
+                    iface={current[name]}
+                    nic={nicFor(current[name], name)}
+                    onEdit={() => { setOpenSheet(name); setPendingName(name) }}
+                    onDelete={() => deleteEntry(name)}
+                  />
+                ))}
+              </TableBody>
+            </Table>
           )}
         </div>
       )}
@@ -190,6 +187,12 @@ export default function Interfaces() {
         onClose={handleCloseSheet}
         dirty={openSheet === NEW_KEY ? undefined : false}
         title={openSheet === NEW_KEY ? 'New Interface' : (pendingName ?? openSheet ?? '')}
+        footer={openSheet === NEW_KEY ? (
+          <>
+            <Button onClick={handleCloseSheet}>Cancel</Button>
+            <Button variant="suggested" onClick={handleCommitNew}>Add Interface</Button>
+          </>
+        ) : undefined}
       >
         {openSheet && (openSheet === NEW_KEY ? formDraft : current[openSheet]) && (
           <IfaceForm
@@ -201,8 +204,6 @@ export default function Interfaces() {
             nics={nics ?? []}
             onChange={openSheet === NEW_KEY ? setFormDraft : (u) => update(openSheet, u)}
             onNameChange={openSheet === NEW_KEY ? setNewName : setPendingName}
-            onAdd={openSheet === NEW_KEY ? handleCommitNew : undefined}
-            onDone={handleCloseSheet}
           />
         )}
       </Sheet>

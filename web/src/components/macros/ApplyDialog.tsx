@@ -1,7 +1,8 @@
 import { DiffView, withContext, type ViewLine } from '@/components/DiffView'
 import { ApplyDialogProps } from '@/components/macros/shared'
 import { api } from '@/lib/client'
-import { Button, Dialog, Spinner } from 'cheval-ui'
+import { Button, Dialog, EmptyState, NoticeBanner, Spinner } from 'cheval-ui'
+import { CheckCircle2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -50,41 +51,38 @@ export function ApplyDialog({ macro, onClose, onApplied }: ApplyDialogProps) {
       onClose={onClose}
       title={`Apply "${macro.name}"`}
       description={macro.description || `Sections: ${(macro.sections ?? []).join(', ')}`}
-      className="max-w-3xl"
+      size="xl"
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={applying}>
+          <Button onClick={onClose} disabled={applying}>
             Cancel
           </Button>
           <Button
+            variant="suggested"
             onClick={doApply}
-            disabled={applying || !!diffError}
-            className="gap-2"
+            disabled={!!diffError}
+            busy={applying}
           >
-            {applying ? 'Applying…' : 'Apply'}
+            Apply
           </Button>
         </>
       }
     >
       {diffError && (
-        <p className="text-sm text-danger">{diffError}</p>
+        <NoticeBanner intent="danger">{diffError}</NoticeBanner>
       )}
 
       {!diffError && loadingDiff && (
-        <div className="flex items-center justify-center h-32">
-          <Spinner />
-        </div>
+        <Spinner />
       )}
 
       {!diffError && !loadingDiff && diffLines !== null && (
         diffLines.length === 0
           ? (
-            <p className="text-sm text-muted-foreground text-center py-10">
-              No changes
-            </p>
+            <EmptyState icon={<CheckCircle2 />} title="No Changes" />
           )
           : (
-            <div className="overflow-auto max-h-[50vh] rounded bg-muted/30 p-3">
+            <div className="overflow-auto rounded-[var(--radius-control)] bg-muted/30 p-3">
               <DiffView lines={diffLines} />
             </div>
           )

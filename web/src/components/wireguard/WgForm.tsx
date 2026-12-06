@@ -1,7 +1,7 @@
 import { AccordionList } from '@/components/ui/AccordionList'
 import { api } from '@/lib/client'
-import { checkCIDR, checkMTU, checkPort } from '@/lib/validate'
-import { Button, ComboRow, CopyButton, EntryRow, PreferencesGroup, Segmented, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SwitchRow, TagInput, Row } from 'cheval-ui'
+import { checkCIDR } from '@/lib/validate'
+import { Button, ChoiceRow, ComboRow, CopyButton, EntryRow, IntegerEntryRow, PreferencesGroup, Segmented, SwitchRow, TagInput, Row } from 'cheval-ui'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { PeerActions, PeerBody, PeerSummary } from './PeerRow'
@@ -15,11 +15,9 @@ export interface WgFormProps {
   vrfNames: string[]
   onChange: (updated: WgIface) => void
   onNameChange?: (n: string) => void
-  onAdd?: () => void
-  onDone: () => void
 }
 
-export function WgForm({ name, iface, vrfNames, onChange, onNameChange, onAdd, onDone }: WgFormProps) {
+export function WgForm({ name, iface, vrfNames, onChange, onNameChange }: WgFormProps) {
   const [peerItems, setPeerItems] = useState<WorkingPeer[]>(() => (iface.peers ?? []).map((p) => ({ uid: crypto.randomUUID(), p })))
   const [keyMode, setKeyMode] = useState<'inline' | 'file'>(iface.private_key_file ? 'file' : 'inline')
   const [tableMode, setTableMode] = useState<'off' | 'auto' | 'custom'>(
@@ -86,40 +84,28 @@ export function WgForm({ name, iface, vrfNames, onChange, onNameChange, onAdd, o
           <EntryRow title="Name" autoFocus value={name} onChange={(e) => onNameChange(e.target.value)}
             placeholder="wg0" className="font-mono" />
         )}
-        <EntryRow title="Listen Port" inputMode="numeric" value={iface.listen_port || ''}
-          onChange={(e) => set('listen_port', Number(e.target.value) || 51820)} placeholder="51820" className="font-mono" error={checkPort(String(iface.listen_port || ''))} />
-        <EntryRow title="MTU (0 = auto)" inputMode="numeric" value={iface.mtu || ''}
-          onChange={(e) => set('mtu', Number(e.target.value) || 0)} placeholder="0" className="font-mono" error={iface.mtu ? checkMTU(String(iface.mtu)) : null} />
-        <ComboRow title="Routing Table">
-          <Select value={tableMode} onValueChange={(v) => switchTableMode(v as 'off' | 'auto' | 'custom')}>
-            <SelectTrigger className="h-9 w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="auto">auto</SelectItem>
-              <SelectItem value="off">off</SelectItem>
-              <SelectItem value="custom">custom…</SelectItem>
-            </SelectContent>
-          </Select>
-        </ComboRow>
+        <IntegerEntryRow title="Listen Port" optional min={1} max={65535} value={iface.listen_port || null}
+          onValueChange={(v) => set('listen_port', v ?? 51820)} placeholder="51820" />
+        <IntegerEntryRow title="MTU (0 = auto)" optional min={576} max={9000} value={iface.mtu || null}
+          onValueChange={(v) => set('mtu', v ?? 0)} placeholder="0" />
+        <ChoiceRow
+          title="Routing Table"
+          value={tableMode}
+          choices={[{ value: 'auto', label: 'auto' }, { value: 'off', label: 'off' }, { value: 'custom', label: 'custom…' }]}
+          onChange={(v) => switchTableMode(v as 'off' | 'auto' | 'custom')}
+        />
         {tableMode === 'custom' && (
-          <EntryRow title="Custom Table Number" inputMode="numeric" value={iface.table ? Number(iface.table) : ''}
-            onChange={(e) => set('table', e.target.value ? String(Number(e.target.value)) : '')}
-            placeholder="Table #" className="font-mono" />
+          <IntegerEntryRow title="Custom Table Number" optional min={1} max={4294967295} stepper={false} value={iface.table ? Number(iface.table) : null}
+            onValueChange={(v) => set('table', v === null ? '' : String(v))}
+            placeholder="Table #" />
         )}
-        <ComboRow title="VRF" subtitle="Requires the routing table off; route peers with VRF static routes">
-          <Select value={iface.vrf || '__none__'} onValueChange={(v) => switchVrf(v === '__none__' ? undefined : v)}>
-            <SelectTrigger className="h-9 w-full font-mono">
-              <SelectValue placeholder="- none -" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__none__">- none -</SelectItem>
-              {vrfNames.map((n) => (
-                <SelectItem key={n} value={n}>{n}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </ComboRow>
+        <ChoiceRow
+          title="VRF"
+          help="Requires the routing table off; route peers with VRF static routes"
+          value={iface.vrf || ''}
+          choices={[{ value: '', label: '- none -' }, ...vrfNames.map((n) => ({ value: n, label: n }))]}
+          onChange={(v) => switchVrf(v || undefined)}
+        />
         <SwitchRow title="Allow Inbound"
           subtitle="Open this interface's listen port in the firewall (routier input chain)"
           checked={iface.allow_inbound ?? false}
@@ -136,9 +122,7 @@ export function WgForm({ name, iface, vrfNames, onChange, onNameChange, onAdd, o
               options={[{ value: 'inline', label: 'Inline' }, { value: 'file', label: 'File' }]}
             />
             {keyMode === 'inline' && (
-              <Button variant="outline" size="sm" onClick={generateKey} disabled={generatingKey}>
-                {generatingKey ? 'Generating…' : 'Generate'}
-              </Button>
+              <Button onClick={generateKey} busy={generatingKey}>Generate</Button>
             )}
           </div>
         )}
@@ -195,11 +179,6 @@ export function WgForm({ name, iface, vrfNames, onChange, onNameChange, onAdd, o
         )}
         renderBody={(x) => <PeerBody peer={x.p} onChange={(u) => updatePeer(x.uid, u)} />}
       />
-
-      <div className="flex justify-end gap-2 pt-2">
-        <Button variant="outline" onClick={onDone}>{onAdd ? 'Cancel' : 'Close'}</Button>
-        {onAdd && <Button onClick={onAdd}>Add Interface</Button>}
-      </div>
     </>
   )
 }

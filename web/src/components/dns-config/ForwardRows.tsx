@@ -14,7 +14,7 @@ export function ForwardRows({ forwards, onChange }: ForwardRowsShape) {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">Forwarding Zones</h2>
-        <Button variant="outline" size="sm" onClick={() => onChange([...forwards, { domain: '' }])} className="gap-1.5">
+        <Button onClick={() => onChange([...forwards, { domain: '' }])}>
           <Plus className="h-4 w-4" />Add Forwarding Zone
         </Button>
       </div>

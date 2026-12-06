@@ -1,4 +1,5 @@
-import { SectionCard as SharedSectionCard } from 'cheval-ui'
+import { EmptyState, SectionCard as SharedSectionCard } from 'cheval-ui'
+import { FileX } from 'lucide-react'
 
 type ConfigSectionsShape = {
   data: Record<string, unknown> | null | undefined
@@ -29,7 +30,7 @@ export function ConfigSections({
   defaultOpen = true,
 }: ConfigSectionsShape) {
   const sections = orderedSections(data)
-  if (sections.length === 0) return <div className="text-sm text-muted-foreground">empty</div>
+  if (sections.length === 0) return <EmptyState icon={<FileX />} title="Empty" />
   return (
     <div className="md:columns-2 [column-gap:0.75rem]">
       {sections.map(([k, v]) => (

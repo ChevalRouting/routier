@@ -117,7 +117,7 @@ export function SystemOverview({ trafficHref }: SystemOverviewShape) {
             <span className="text-sm font-medium">Traffic</span>
           </div>
           <div className="flex items-center gap-2 ml-auto">
-            <Segmented value={String(trafficPeriodIdx)} onChange={(v) => setTrafficPeriodIdx(Number(v))} options={TRAFFIC_PERIODS.map((p, i) => ({ value: String(i), label: p.label }))} />
+            <Segmented label="Period" value={String(trafficPeriodIdx)} onChange={(v) => setTrafficPeriodIdx(Number(v))} options={TRAFFIC_PERIODS.map((p, i) => ({ value: String(i), label: p.label }))} />
             {trafficHref && (
               <Link
                 to={trafficHref}

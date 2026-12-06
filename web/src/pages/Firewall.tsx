@@ -119,7 +119,7 @@ export default function Firewall() {
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <span className="font-mono font-semibold text-sm">defines</span>
-              <Badge variant="secondary" className="text-xs">variables</Badge>
+              <Badge variant="secondary">variables</Badge>
             </div>
             <CodeArea
               value={cfg.defines ?? ''}

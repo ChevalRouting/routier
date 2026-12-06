@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, EmptyState, PageHeader, ReloadButton, SectionLabel, Spinner } from 'cheval-ui'
+import { Button, EmptyState, NoticeBanner, PageHeader, ReloadButton, Spinner, TableGroup } from 'cheval-ui'
 import { Network, Plus } from 'lucide-react'
 import type { TypesSwitchCandidate as SwitchCandidate } from '@/api'
 import { DraftControls } from '@/components/DraftControls'
@@ -41,24 +41,28 @@ export function SwitchesPanel() {
         action={
           <div className="flex items-center gap-2">
             <ReloadButton onClick={reloadAll} />
-            <Button className="gap-1.5" onClick={() => setEnrolling('manual')} disabled={!models.data}>
+            <Button variant="suggested" onClick={() => setEnrolling('manual')} disabled={!models.data}>
               <Plus className="h-4 w-4" />Add Switch…
             </Button>
           </div>
         }
+        compactAction={(
+          <Button variant="ghost" size="icon" onClick={() => setEnrolling('manual')} disabled={!models.data} aria-label="Add Switch…" title="Add Switch…">
+            <Plus className="h-6 w-6 text-primary" />
+          </Button>
+        )}
       />
       <DraftControls isDirty={draft.isDirty} saving={draft.saving} onClick={draft.saveDraft} onCancel={draft.discard} />
       {(draft.isLoading || (!statuses.hasData && statuses.isLoading)) && <Spinner />}
-      {draft.error && <p className="text-sm text-danger">{draft.error}</p>}
+      {draft.error && <NoticeBanner intent="danger">{draft.error}</NoticeBanner>}
       {!draft.isLoading && !hasSwitches && (
         <EmptyState icon={<Network />} title="No Managed Switch" message="Add one, or enable LLDP under General › Monitoring to discover it" />
       )}
       {hasSwitches && <SwitchesTable definitions={draft.definitions} statuses={statuses.latest ?? []} />}
       {pendingCandidates.length > 0 && (
-        <section className="space-y-2">
-          <SectionLabel>Discovered</SectionLabel>
+        <TableGroup title="Discovered">
           <CandidatesTable candidates={pendingCandidates} onManage={setEnrolling} />
-        </section>
+        </TableGroup>
       )}
       {enrolling && models.data && (
         <EnrollSheet

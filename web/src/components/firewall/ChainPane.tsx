@@ -25,12 +25,12 @@ export function ChainPane({ meta, chain, onChange, varNames, acVars, errorLines 
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <span className="font-mono font-semibold text-sm">{meta.name}</span>
-        <Badge variant="secondary" className="text-xs">{meta.kind}</Badge>
+        <Badge variant="secondary">{meta.kind}</Badge>
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">policy</span>
+          <span className="text-sm text-muted-foreground">Policy</span>
           <Select value={chain.policy ?? '_default'}
             onValueChange={(v) => onChange({ ...chain, policy: v === '_default' ? undefined : v })}>
-            <SelectTrigger className="h-7 text-xs w-36"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-44" aria-label="Policy"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="_default">default ({meta.defPolicy})</SelectItem>
               <SelectItem value="accept">accept</SelectItem>

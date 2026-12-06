@@ -1,6 +1,7 @@
 import type { TypesDiffLine as DiffLine, TypesFileDiff as FileDiff } from '@/api'
 import { api } from '@/lib/client'
-import { Button, Dialog, DiffCard, Spinner } from 'cheval-ui'
+import { Button, Dialog, DiffCard, EmptyState, NoticeBanner, Spinner } from 'cheval-ui'
+import { CheckCircle2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 interface DiffModalProps {
@@ -33,31 +34,23 @@ export default function DiffModal({ onApply, onClose, applying, applyBlocked = f
       open
       onClose={onClose}
       title="Pending Changes"
-      className="max-w-3xl"
+      size="xl"
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={applying}>
+          <Button onClick={onClose} disabled={applying}>
             Cancel
           </Button>
-          <Button onClick={onApply} disabled={applying || applyBlocked || !loaded || noChanges || !!error} className="gap-2">
-            {applying ? 'Applying…' : 'Apply'}
+          <Button variant="suggested" onClick={onApply} disabled={applyBlocked || !loaded || noChanges || !!error} busy={applying}>
+            Apply
           </Button>
         </>
       }
     >
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <NoticeBanner intent="danger">{error}</NoticeBanner>}
 
-      {!error && !loaded && (
-        <div className="flex h-32 items-center justify-center">
-          <Spinner />
-        </div>
-      )}
+      {!error && !loaded && <Spinner />}
 
-      {noChanges && (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          No changes
-        </p>
-      )}
+      {noChanges && <EmptyState icon={<CheckCircle2 />} title="No Changes" />}
 
       {loaded && !noChanges && (
         <div className="space-y-2">

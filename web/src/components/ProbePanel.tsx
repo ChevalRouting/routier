@@ -1,8 +1,7 @@
 import { monitorSectionPath } from '@/lib/navigation'
 import { api, apiRequest } from '@/lib/client'
-import { AccordionList, Button, Card, CardContent, CardHeader, CardTitle, StatusChip } from 'cheval-ui'
+import { AccordionList, Button, StatusChip, TableGroup } from 'cheval-ui'
 import { TimeSeriesChart } from 'cheval-ui/charts'
-import { Activity } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SERIES } from '@/lib/palette'
@@ -39,28 +38,22 @@ export function ProbePanel() {
   const probes = monitoring.probes ?? []
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
-        <div className="flex items-center gap-2"><Activity className="h-4 w-4 text-muted-foreground" /><CardTitle className="text-base">Connectivity Probes</CardTitle></div>
-        <Button variant="outline" size="sm" asChild><Link to={monitorSectionPath('probes')}>Configure</Link></Button>
-      </CardHeader>
-      <CardContent>
-        <AccordionList
-          items={probes}
-          getId={(probe, index) => `${probe.name}-${index}`}
-          emptyTitle="No Connectivity Probes"
-          emptyMessage="Add targets under Monitoring › Network › Probes"
-          renderSummary={(probe) => {
-            const current = latest[probe.name]
-            return <div className="flex min-w-0 items-center gap-2"><span className="truncate text-sm font-medium">{probe.name}</span><span className="truncate font-mono text-xs text-muted-foreground">{probe.target}</span>{current && <StatusChip intent={current.reachable ? 'success' : 'danger'} label={current.reachable && current.rtt_avg_ms != null ? `${current.rtt_avg_ms.toFixed(1)} ms` : 'Down'} />}</div>
-          }}
-          renderBody={(probe) => {
-            const points = history[probe.name] ?? []
-            if (points.length === 0) return <p className="text-sm text-muted-foreground">No samples collected yet</p>
-            return <TimeSeriesChart data={points.map((point) => ({ ts: point.ts, rtt: point.rtt_avg_ms ?? null }))} series={[{ dataKey: 'rtt', label: 'Average RTT (ms)', color: SERIES.rtt }]} yFormatter={(value) => `${Number(value).toFixed(1)} ms`} height={160} />
-          }}
-        />
-      </CardContent>
-    </Card>
+    <TableGroup title="Connectivity Probes" header={<Button asChild><Link to={monitorSectionPath('probes')}>Configure</Link></Button>}>
+      <AccordionList
+        items={probes}
+        getId={(probe, index) => `${probe.name}-${index}`}
+        emptyTitle="No Connectivity Probes"
+        emptyMessage="Add targets under Monitoring › Network › Probes"
+        renderSummary={(probe) => {
+          const current = latest[probe.name]
+          return <div className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{probe.name}</span><span className="truncate font-mono text-xs text-muted-foreground">{probe.target}</span>{current && <StatusChip intent={current.reachable ? 'success' : 'danger'} label={current.reachable && current.rtt_avg_ms != null ? `${current.rtt_avg_ms.toFixed(1)} ms` : 'Down'} />}</div>
+        }}
+        renderBody={(probe) => {
+          const points = history[probe.name] ?? []
+          if (points.length === 0) return <p className="text-sm text-muted-foreground">No samples collected yet</p>
+          return <TimeSeriesChart data={points.map((point) => ({ ts: point.ts, rtt: point.rtt_avg_ms ?? null }))} series={[{ dataKey: 'rtt', label: 'Average RTT (ms)', color: SERIES.rtt }]} yFormatter={(value) => `${Number(value).toFixed(1)} ms`} height={160} />
+        }}
+      />
+    </TableGroup>
   )
 }

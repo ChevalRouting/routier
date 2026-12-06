@@ -22,7 +22,7 @@ export function InstallProgress({ status, rebooting, onReboot, onRetry }: Instal
     <div className="space-y-4">
       {status.state === 'running' && (
         <div className="flex items-center justify-center gap-3 text-sm text-muted-foreground">
-          <Spinner className="h-4 w-4" />
+          <Spinner size="sm" />
           <span>Installing to <span className="font-mono">{status.disk}</span>, this takes a few minutes</span>
         </div>
       )}
@@ -52,13 +52,13 @@ export function InstallProgress({ status, rebooting, onReboot, onRetry }: Instal
 
       {status.state === 'done' && (
         <div className="flex justify-end">
-          <Button onClick={onReboot} disabled={rebooting}>{rebooting ? 'Restarting…' : 'Restart'}</Button>
+          <Button variant="suggested" onClick={onReboot} busy={rebooting}>Restart</Button>
         </div>
       )}
 
       {status.state === 'failed' && (
         <div className="flex justify-end">
-          <Button variant="outline" onClick={onRetry}>Back</Button>
+          <Button onClick={onRetry}>Back</Button>
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 import type { IpcalcRangeCIDRs } from '@/api'
 import { errorMessage, ErrorNote, ToolInput, useDebounced } from '@/components/ip-tools/shared'
 import { api } from '@/lib/client'
-import { Badge, Card, CardContent, CopyButton, Label } from 'cheval-ui'
+import { Badge, CopyButton, PreferencesGroup, Row } from 'cheval-ui'
 import { useEffect, useState } from 'react'
 
 export function RangeTool() {
@@ -27,25 +27,21 @@ export function RangeTool() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <PreferencesGroup>
         <ToolInput label="Start" value={start} onChange={(e) => setStart(e.target.value)} placeholder="192.0.2.5" />
         <ToolInput label="End" value={end} onChange={(e) => setEnd(e.target.value)} placeholder="192.0.2.20" />
-      </div>
+      </PreferencesGroup>
       {error && <ErrorNote message={error} />}
       {result && (
-        <Card>
-          <CardContent className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs">{result.cidrs.length} block{result.cidrs.length !== 1 ? 's' : ''}</Label>
-              <CopyButton text={result.cidrs.join('\n')} />
-            </div>
+        <PreferencesGroup title={`${result.cidrs.length} block${result.cidrs.length !== 1 ? 's' : ''}`} header={<CopyButton text={result.cidrs.join('\n')} />}>
+          <Row>
             <div className="flex flex-wrap gap-1.5">
               {result.cidrs.map((c) => (
                 <Badge key={c} variant="outline" className="font-mono">{c}</Badge>
               ))}
             </div>
-          </CardContent>
-        </Card>
+          </Row>
+        </PreferencesGroup>
       )}
     </div>
   )

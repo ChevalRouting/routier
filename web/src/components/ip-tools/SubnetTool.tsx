@@ -1,7 +1,7 @@
 import type { IpcalcSubnetInfo } from '@/api'
 import { CalcRow, errorMessage, ErrorNote, ResultTable, ToolInput, useDebounced } from '@/components/ip-tools/shared'
 import { api } from '@/lib/client'
-import { Badge } from 'cheval-ui'
+import { Badge, PreferencesGroup } from 'cheval-ui'
 import { useEffect, useState } from 'react'
 
 export function SubnetTool() {
@@ -40,13 +40,15 @@ export function SubnetTool() {
 
   return (
     <div className="space-y-4">
-      <ToolInput
-        label="Address or CIDR"
-        hint="A bare address is treated as a host route"
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        placeholder="198.51.100.192/27"
-      />
+      <PreferencesGroup>
+        <ToolInput
+          label="Address or CIDR"
+          hint="A bare address is treated as a host route"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="198.51.100.192/27"
+        />
+      </PreferencesGroup>
       {error && <ErrorNote message={error} />}
       {info && (
         <>

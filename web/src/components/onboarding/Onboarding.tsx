@@ -190,7 +190,7 @@ export default function Onboarding() {
                 error={confirmPw && confirmPw !== newPw ? 'Does not match' : null} />
             </PreferencesGroup>
             <div className="flex justify-end">
-              <Button onClick={savePassword} disabled={busy || !curPw || !newPw || newPw !== confirmPw}>
+              <Button variant="suggested" onClick={savePassword} disabled={!curPw || !newPw || newPw !== confirmPw} busy={busy}>
                 Set Password
               </Button>
             </div>
@@ -340,7 +340,7 @@ export default function Onboarding() {
               Applying brings the interfaces up; confirm connectivity within 60 s or the changes roll back.
               {host && !host.taken_over && ' Until you confirm, the current network setup stays in charge; after that, Routier manages networking and keeps a backup of the previous setup.'}
             </p>
-            <StepNav onBack={() => setStep('interfaces')} onNext={apply} nextLabel={busy ? 'Applying…' : 'Apply'} nextDisabled={busy} />
+            <StepNav onBack={() => setStep('interfaces')} onNext={apply} nextLabel="Apply" busy={busy} />
           </>
         )}
 

@@ -1,19 +1,20 @@
 import { ZoneEditor } from '@/components/dns-config/ZoneEditor'
 import { DnsZone, isReverseZone } from '@/components/dns-config/shared'
-import { Badge, Button, EmptyState, Input, Pagination, PreferencesGroup, Row, Segmented, Sheet, usePagination } from 'cheval-ui'
-import { Plus, Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Badge, Button, EmptyState, Pagination, PreferencesGroup, Row, SearchInput, Segmented, Sheet, usePagination } from 'cheval-ui'
+import { Globe, Plus, SearchX, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 
 type ZoneKind = 'all' | 'forward' | 'reverse'
 
 type ZoneListShape = {
   zones: DnsZone[]
   onChange: (zones: DnsZone[]) => void
+  onActionChange?: (action: React.ReactNode, compact?: React.ReactNode) => void
 }
 
 const PAGE_SIZE = 20
 
-export function ZoneList({ zones, onChange }: ZoneListShape) {
+export function ZoneList({ zones, onChange, onActionChange }: ZoneListShape) {
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<ZoneKind>('all')
   const [open, setOpen] = useState<number | null>(null)
@@ -45,6 +46,18 @@ export function ZoneList({ zones, onChange }: ZoneListShape) {
     onChange(zones.filter((_, j) => j !== i))
   }
 
+  const addRef = useRef(add)
+  addRef.current = add
+
+  useEffect(() => {
+    const handleAdd = () => addRef.current()
+    onActionChange?.(
+      <Button variant="suggested" onClick={handleAdd}><Plus className="h-4 w-4" />Add Zone</Button>,
+      <Button variant="ghost" size="icon" onClick={handleAdd} aria-label="Add Zone" title="Add Zone"><Plus className="h-6 w-6 text-primary" /></Button>
+    )
+    return () => onActionChange?.(null)
+  }, [onActionChange])
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -57,15 +70,11 @@ export function ZoneList({ zones, onChange }: ZoneListShape) {
             { value: 'reverse', label: `Reverse (${reverseCount})` },
           ]}
         />
-        <div className="relative w-72 max-w-full">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search zone or label" className="h-8 pl-8 text-xs" />
-        </div>
-        <Button size="sm" className="ml-auto gap-1.5" onClick={add}><Plus className="h-3.5 w-3.5" />Add Zone</Button>
+        <SearchInput value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Search zone or label" aria-label="Search Zones" className="w-72 max-w-full" />
       </div>
 
       {filtered.length === 0 ? (
-        needle || kind !== 'all' ? <p className="text-sm text-muted-foreground">No Results</p> : <EmptyState className="py-10" title="No Zones" />
+        needle || kind !== 'all' ? <EmptyState icon={<SearchX />} title="No Results" /> : <EmptyState icon={<Globe />} title="No Zones" />
       ) : (
         <PreferencesGroup>
           {paged.pageItems.map(({ zone, index }) => {
@@ -75,12 +84,13 @@ export function ZoneList({ zones, onChange }: ZoneListShape) {
               <Row
                 key={index}
                 onClick={() => setOpen(index)}
+                menu={[[{ key: 'remove', label: 'Remove Zone', icon: Trash2, destructive: true, onSelect: () => remove(index) }]]}
                 title={label || <span className="font-mono">{zone.name || 'new zone'}</span>}
                 subtitle={label ? <span className="font-mono break-all">{zone.name}</span> : undefined}
               >
                 <div className="flex items-center gap-2">
-                  {!secondary && <span className="text-xs text-muted-foreground">{(zone.records ?? []).length} records</span>}
-                  <Badge variant={secondary ? 'secondary' : 'default'} className="text-xs">{secondary ? 'Secondary' : 'Primary'}</Badge>
+                  {!secondary && <span className="text-muted-foreground">{(zone.records ?? []).length} records</span>}
+                  <Badge variant={secondary ? 'secondary' : 'default'}>{secondary ? 'Secondary' : 'Primary'}</Badge>
                 </div>
               </Row>
             )

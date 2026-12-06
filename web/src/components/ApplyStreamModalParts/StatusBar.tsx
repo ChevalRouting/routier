@@ -1,45 +1,42 @@
 import { Phase } from '@/components/ApplyStreamModal'
-import { Button, Spinner } from 'cheval-ui'
+import { Spinner } from 'cheval-ui'
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 
 type StatusBarShape = {
-  phase: Phase; remaining: number; onKeep: () => void; onClose: () => void
+  phase: Phase; remaining: number
 }
 
-export function StatusBar({ phase, remaining, onKeep, onClose }: StatusBarShape) {
+export function StatusBar({ phase, remaining }: StatusBarShape) {
   if (phase === 'streaming') return null
 
   if (phase === 'kept' || phase === 'done') {
     return (
-      <div className="flex items-center gap-2 w-full text-sm text-success">
+      <div className="mr-auto flex min-w-0 flex-1 items-center gap-2 text-sm text-success">
         <CheckCircle2 className="h-4 w-4" />
         {phase === 'kept' ? 'Changes kept' : 'Applied'}
-        <Button size="sm" variant="outline" className="ml-auto" onClick={onClose}>Close</Button>
       </div>
     )
   }
 
   if (phase === 'rolledback') {
     return (
-      <div className="flex items-center gap-2 w-full text-sm text-danger">
+      <div className="mr-auto flex min-w-0 flex-1 items-center gap-2 text-sm text-danger">
         <AlertTriangle className="h-4 w-4" /> Not confirmed in time, rolled back
-        <Button size="sm" variant="outline" className="ml-auto" onClick={onClose}>Close</Button>
       </div>
     )
   }
 
   if (phase === 'failed') {
     return (
-      <div className="flex items-center gap-2 w-full text-sm text-danger">
+      <div className="mr-auto flex min-w-0 flex-1 items-center gap-2 text-sm text-danger">
         <AlertTriangle className="h-4 w-4" /> Apply failed, see the log above
-        <Button size="sm" variant="outline" className="ml-auto" onClick={onClose}>Close</Button>
       </div>
     )
   }
 
   if (phase === 'confirming') {
     return (
-      <div className="flex items-center gap-2 w-full text-sm text-muted-foreground">
+      <div className="mr-auto flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
         <Spinner size="sm" /> Confirming changes…
       </div>
     )
@@ -48,7 +45,7 @@ export function StatusBar({ phase, remaining, onKeep, onClose }: StatusBarShape)
   const interrupted = phase === 'interrupted'
   const reconnected = phase === 'reconnected'
   return (
-    <div className="flex items-center gap-3 w-full text-sm">
+    <div className="mr-auto flex min-w-0 flex-1 items-center gap-3 text-sm">
       <AlertTriangle className="h-4 w-4 text-warning shrink-0" />
       <div className="min-w-0">
         <div className="font-medium text-warning">
@@ -64,9 +61,7 @@ export function StatusBar({ phase, remaining, onKeep, onClose }: StatusBarShape)
       </div>
       <div className="ml-auto flex items-center gap-3">
         <span className="font-mono tabular-nums text-lg font-semibold">{remaining}s</span>
-        {interrupted
-          ? <Spinner size="sm" />
-          : <Button size="sm" onClick={onKeep}>Keep Changes</Button>}
+        {interrupted && <Spinner size="sm" />}
       </div>
     </div>
   )
