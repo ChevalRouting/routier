@@ -79,7 +79,8 @@ export function UpgradeModal({ open, selfUpdate, onClose }: UpgradeModalProps) {
       onClose={onClose}
       title="Upgrading System"
       description={selfUpdate && running ? 'The web UI may disconnect briefly while it updates itself' : undefined}
-      className="max-w-3xl"
+      size="xl"
+      flush
       footer={(
         <div className="flex w-full items-center gap-2 text-sm">
           {running && (
@@ -111,7 +112,7 @@ export function UpgradeModal({ open, selfUpdate, onClose }: UpgradeModalProps) {
         </div>
       )}
     >
-      <div className="-mx-5 -my-5 h-80">
+      <div className="h-80">
         <TerminalPane
           key={connKey}
           wsPath="/api/ws/exec?name=upgrade"

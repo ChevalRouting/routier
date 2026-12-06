@@ -1,6 +1,5 @@
 import { api } from '@/lib/client'
-import { Button, cn } from 'cheval-ui'
-import { AlertTriangle } from 'lucide-react'
+import { Button, NoticeBanner } from 'cheval-ui'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -9,7 +8,6 @@ type WatchdogConfirmBarShape = {
   onKept?: () => void
   onRolledBack?: () => void
   onPendingChange?: (pending: boolean) => void
-  className?: string
 }
 
 type Done = 'kept' | 'gone' | null
@@ -19,7 +17,6 @@ export function WatchdogConfirmBar({
   onKept,
   onRolledBack,
   onPendingChange,
-  className,
 }: WatchdogConfirmBarShape) {
   const [armed, setArmed] = useState(false)
   const [remaining, setRemaining] = useState(0)
@@ -91,16 +88,12 @@ export function WatchdogConfirmBar({
   }
 
   return (
-    <div role="status" className={cn('flex items-center gap-3 rounded-md border border-warning/30 bg-warning/8 px-3 py-2 text-sm', className)}>
-      <AlertTriangle className="h-4 w-4 shrink-0 text-warning" />
-      <div className="min-w-0 flex-1">
-        <p className="flex min-w-0 gap-1 font-medium text-warning">
-          <span className="truncate">{armed ? 'Rolling back in' : 'Checking apply confirmation'}</span>
-          {armed && <span className="shrink-0 font-mono tabular-nums">{remaining}s</span>}
-        </p>
-        {error && <p className="line-clamp-2 break-words text-xs text-muted-foreground">{error}</p>}
-      </div>
-      {armed && <Button size="sm" className="shrink-0" onClick={keep} disabled={confirming}>{confirming ? 'Confirming…' : 'Keep Changes'}</Button>}
-    </div>
+    <NoticeBanner
+      intent="warning"
+      title={armed ? <span className="tabular-nums">Rolling back in {remaining}s</span> : 'Checking apply confirmation'}
+      actions={armed && <Button variant="suggested" onClick={keep} busy={confirming}>Keep Changes</Button>}
+    >
+      {error}
+    </NoticeBanner>
   )
 }

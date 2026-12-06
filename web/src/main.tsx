@@ -13,7 +13,7 @@ function RoutierToaster() {
 
 function Root() {
   return (
-    <ThemeProvider storageKey="routier-theme">
+    <ThemeProvider storageKey="routier-theme" variant="macos">
       <App />
       <RoutierToaster />
     </ThemeProvider>

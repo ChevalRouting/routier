@@ -1,4 +1,4 @@
-import { Button, Dialog, EntryRow, PreferencesGroup, Spinner } from 'cheval-ui'
+import { Button, Dialog, EntryRow, NoticeBanner, PreferencesGroup, Spinner } from 'cheval-ui'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { DiffView, withContext, type ViewLine } from '@/components/DiffView'
@@ -53,18 +53,16 @@ export function SaveMacroDialog({ open, onClose }: SaveMacroDialogProps) {
       open={open}
       onClose={onClose}
       title="Save as Macro"
-      className="max-w-2xl"
+      size="lg"
       footer={(
         <>
-          {error && <p className="mr-auto text-xs text-danger">{error}</p>}
-          <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button variant="suggested" onClick={save} disabled={saving || !name.trim()}>
-            {saving ? 'Saving…' : 'Save'}
-          </Button>
+          <Button onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="suggested" onClick={save} disabled={!name.trim()} busy={saving}>Save</Button>
         </>
       )}
     >
       <form onSubmit={handleSubmit} className="space-y-5">
+        {error && <NoticeBanner intent="danger">{error}</NoticeBanner>}
         <PreferencesGroup>
           <EntryRow title="Name" value={name} onChange={(event) => setName(event.target.value)} placeholder="enable-wireguard" autoFocus />
           <EntryRow title="Description" value={description} onChange={(event) => setDescription(event.target.value)} />

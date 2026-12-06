@@ -1,6 +1,4 @@
-import { ComboRow, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'cheval-ui'
-
-const NONE = '__none__'
+import { ChoiceRow } from 'cheval-ui'
 
 interface SelectRowProps {
   title: string
@@ -10,19 +8,10 @@ interface SelectRowProps {
   options: string[]
   noneLabel?: string
   placeholder?: string
-  mono?: boolean
 }
 
-export function SelectRow({ title, subtitle, value, onChange, options, noneLabel, placeholder, mono = true }: SelectRowProps) {
-  return (
-    <ComboRow title={title} subtitle={subtitle}>
-      <Select value={value || (noneLabel ? NONE : '')} onValueChange={(v) => onChange(v === NONE ? undefined : v)}>
-        <SelectTrigger className={mono ? 'font-mono' : undefined}><SelectValue placeholder={placeholder} /></SelectTrigger>
-        <SelectContent>
-          {noneLabel && <SelectItem value={NONE}>{noneLabel}</SelectItem>}
-          {options.map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}
-        </SelectContent>
-      </Select>
-    </ComboRow>
-  )
+export function SelectRow({ title, subtitle, value, onChange, options, noneLabel, placeholder }: SelectRowProps) {
+  const empty = noneLabel ? { value: '', label: noneLabel } : { value: '', label: placeholder ?? '', disabled: true }
+  const choices = [...(noneLabel || !value ? [empty] : []), ...options.map((option) => ({ value: option, label: option }))]
+  return <ChoiceRow title={title} help={subtitle} value={value ?? ''} choices={choices} onChange={(next) => onChange(next || undefined)} />
 }

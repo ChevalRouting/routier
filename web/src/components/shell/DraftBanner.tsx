@@ -1,4 +1,4 @@
-import { AlertDialog, Button, cn } from 'cheval-ui'
+import { AlertDialog, Button, NoticeBanner } from 'cheval-ui'
 import { useState } from 'react'
 import type { ApplyFailure } from '@/lib/applyFailure'
 
@@ -45,38 +45,29 @@ export function DraftBanner(props: DraftBannerProps) {
 
   const failed = !editing && !!applyFailure
 
+  const actions = editing ? (
+    <>
+      <Button onClick={props.onDiscardEdits} disabled={savingDraft || applying}>Discard Edits</Button>
+      <Button variant="suggested" onClick={props.onSaveDraft} disabled={applying || saveDisabled} busy={savingDraft}>Save Draft</Button>
+    </>
+  ) : (
+    <>
+      {failed && <Button onClick={props.onShowLogs}>Check Logs</Button>}
+      {staging && <Button onClick={() => setConfirmDiscard(true)} disabled={applying}>Discard Draft…</Button>}
+      {staging && canSaveMacro && (
+        <Button className="hidden sm:inline-flex" onClick={props.onSaveMacro} disabled={applying}>Save as Macro…</Button>
+      )}
+      <Button variant="suggested" onClick={props.onApply} disabled={props.applyBlocked} busy={applying}>
+        {failed ? 'Retry Apply…' : 'Apply…'}
+      </Button>
+    </>
+  )
+
   return (
-    <div
-      role={failed ? 'alert' : 'status'}
-      className={cn(
-        'flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 text-sm',
-        failed ? 'border-danger/30 bg-danger/10 text-danger' : 'border-warning/20 bg-warning/10 text-warning',
-      )}
-    >
-      <div className="min-w-0 flex-1">
-        <p className="font-medium">{bannerTitle(props)}</p>
-        {failed && <p className="line-clamp-2 whitespace-pre-wrap break-words text-xs">{applyFailure.message}</p>}
-      </div>
-      {editing && (
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={props.onDiscardEdits} disabled={savingDraft || applying}>Discard Edits</Button>
-          <Button variant="suggested" onClick={props.onSaveDraft} disabled={savingDraft || applying || saveDisabled}>
-            {savingDraft ? 'Saving…' : 'Save Draft'}
-          </Button>
-        </div>
-      )}
-      {!editing && (staging || applyFailure) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {failed && <Button variant="outline" onClick={props.onShowLogs}>Check Logs</Button>}
-          {staging && <Button variant="outline" onClick={() => setConfirmDiscard(true)} disabled={applying}>Discard Draft…</Button>}
-          {staging && canSaveMacro && (
-            <Button variant="outline" className="hidden sm:inline-flex" onClick={props.onSaveMacro} disabled={applying}>Save as Macro…</Button>
-          )}
-          <Button variant="suggested" onClick={props.onApply} disabled={applying || props.applyBlocked}>
-            {applying ? 'Applying…' : failed ? 'Retry Apply…' : 'Apply…'}
-          </Button>
-        </div>
-      )}
+    <>
+      <NoticeBanner intent={failed ? 'danger' : 'warning'} title={bannerTitle(props)} actions={actions}>
+        {failed ? applyFailure.message : undefined}
+      </NoticeBanner>
       <AlertDialog
         open={confirmDiscard}
         onCancel={() => setConfirmDiscard(false)}
@@ -87,6 +78,6 @@ export function DraftBanner(props: DraftBannerProps) {
         destructive
         busy={discarding}
       />
-    </div>
+    </>
   )
 }

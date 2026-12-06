@@ -45,11 +45,11 @@ export function LogSettingsPanel() {
 
   return (
     <PreferencesGroup>
-      <SelectRow title="Target" value={target} onChange={changeTarget} options={LOG_TARGETS.filter(Boolean)} noneLabel="Not set" mono={false} />
+      <SelectRow title="Target" value={target} onChange={changeTarget} options={LOG_TARGETS.filter(Boolean)} noneLabel="Not set" />
       {target === 'file' && (
         <EntryRow title="File Path" value={file} onChange={(e) => { setFile(e.target.value); setIsDirty(true) }} placeholder="/var/log/routier.log" className="font-mono" />
       )}
-      <SelectRow title="Level" value={level} onChange={changeLevel} options={LOG_LEVELS} noneLabel="Not set" mono={false} />
+      <SelectRow title="Level" value={level} onChange={changeLevel} options={LOG_LEVELS} noneLabel="Not set" />
       <DraftControls isDirty={isDirty} saving={saving} onClick={handleSave} />
     </PreferencesGroup>
   )

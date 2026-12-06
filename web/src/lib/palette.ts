@@ -36,11 +36,11 @@ export function protoColor(protocol: string): string {
 }
 
 export const STATE = {
-  up: '#26a269',
-  standby: '#3584e4',
-  down: '#e01b24',
-  warn: '#e5a50a',
-  unknown: '#77767b',
+  up: 'hsl(var(--success))',
+  standby: 'hsl(var(--info))',
+  down: 'hsl(var(--danger))',
+  warn: 'hsl(var(--warning))',
+  unknown: 'hsl(var(--muted-foreground))',
 } as const
 
 export const ON_COLOR = '#ffffff'
@@ -52,14 +52,14 @@ export const PRIMARY_FOREGROUND = 'hsl(var(--primary-foreground))'
 export const BORDER = 'hsl(var(--border))'
 
 export const SERIES = {
-  cpu: '#3584e4',
-  mem: '#9141ac',
-  rx: '#3584e4',
-  tx: '#26a269',
-  rtt: '#3584e4',
+  cpu: 'hsl(var(--primary))',
+  mem: '#af52de',
+  rx: 'hsl(var(--primary))',
+  tx: 'hsl(var(--success))',
+  rtt: 'hsl(var(--primary))',
 } as const
 
-export const SERIES_CYCLE = ['#3584e4', '#26a269', '#e5a50a', '#9141ac', '#e66100', '#2190a4', '#c64600', '#865e3c'] as const
+export const SERIES_CYCLE = ['#007aff', '#34c759', '#ff9500', '#af52de', '#ff3b30', '#30b0c7', '#5856d6', '#a2845e'] as const
 
 export const VRRP_STATE_COLOR: Record<string, string> = {
   MASTER: STATE.up,

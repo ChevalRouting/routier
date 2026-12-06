@@ -89,10 +89,11 @@ export function ApplyStreamModal({ open, onClose }: ApplyStreamModalProps) {
       open={open}
       onClose={onClose}
       title="Applying Configuration"
-      className="max-w-3xl"
+      size="xl"
+      flush
       footer={<StatusBar phase={phase} remaining={remaining} onKeep={keepChanges} onClose={onClose} />}
     >
-      <div className="-mx-5 -my-5 h-80">
+      <div className="h-80">
         <TerminalPane wsPath="/api/ws/exec?name=reapply" token={getToken() ?? undefined} className="h-full" onClose={handleClose} quiet />
       </div>
     </Dialog>

@@ -1,6 +1,5 @@
-import { Checkbox } from '@/components/ui/Checkbox'
 import { DnsRecord, DnsZone, fqdn, ownerFqdn, parseRecordLines, ptrExists, RECORD_TYPES, reverseTarget } from '@/components/dns-config/shared'
-import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, Label } from 'cheval-ui'
+import { Button, Checkbox, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Textarea, Label } from 'cheval-ui'
 import { Plus, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { AutoTextarea } from '@/components/ui/AutoTextarea'

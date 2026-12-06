@@ -1,17 +1,10 @@
-import type { TypesAnnouncement as Announcement, TypesAnnouncementLevelEnum as AnnouncementLevel } from '@/api'
+import type { TypesAnnouncement as Announcement } from '@/api'
 import { api } from '@/lib/client'
 import { useDataVersion } from '@/lib/dataVersion'
-import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Button } from 'cheval-ui'
+import { NoticeBanner } from 'cheval-ui'
 
 const DISMISS_KEY = 'routier:dismissed-announcements'
-
-const LEVEL_CLASS: Record<AnnouncementLevel, string> = {
-  info: 'bg-info/15 text-info border-info/30',
-  warning: 'bg-warning/15 text-warning border-warning/30',
-  danger: 'bg-danger/15 text-danger border-danger/30',
-}
 
 function loadDismissed(): Record<string, number> {
   try { return JSON.parse(localStorage.getItem(DISMISS_KEY) || '{}') as Record<string, number> } catch { return {} }
@@ -40,17 +33,16 @@ export function AnnouncementBanner() {
   if (visible.length === 0) return null
 
   return (
-    <div className="shrink-0">
+    <>
       {visible.map((a) => (
-        <div key={a.id} className={`flex items-center gap-3 border-b px-4 py-2 text-sm ${LEVEL_CLASS[a.level] ?? LEVEL_CLASS.info}`}>
-          <span className="flex-1 min-w-0 break-words">{a.message}</span>
-          {a.dismissible && (
-            <Button variant="ghost" size="icon" onClick={() => dismiss(a)} className="shrink-0" aria-label="Dismiss" title="Dismiss">
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
+        <NoticeBanner
+          key={a.id}
+          intent={a.level ?? 'info'}
+          onDismiss={a.dismissible ? () => dismiss(a) : undefined}
+        >
+          {a.message}
+        </NoticeBanner>
       ))}
-    </div>
+    </>
   )
 }

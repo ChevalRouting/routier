@@ -1,6 +1,6 @@
 import { api } from '@/lib/client'
 import { Button, EntryRow, PageHeader, PreferencesGroup, Row, Segmented, useTheme, type ThemePreference } from 'cheval-ui'
-import { APPEARANCE_OPTIONS } from '@/components/shell/MainMenu'
+import { APPEARANCE_OPTIONS } from '@/components/shell/appearance'
 import { useState } from 'react'
 import { toast } from 'sonner'
 

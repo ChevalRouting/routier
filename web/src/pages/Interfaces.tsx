@@ -188,6 +188,7 @@ export default function Interfaces() {
       <Sheet
         open={!!openSheet}
         onClose={handleCloseSheet}
+        dirty={openSheet === NEW_KEY ? undefined : false}
         title={openSheet === NEW_KEY ? 'New Interface' : (pendingName ?? openSheet ?? '')}
       >
         {openSheet && (openSheet === NEW_KEY ? formDraft : current[openSheet]) && (

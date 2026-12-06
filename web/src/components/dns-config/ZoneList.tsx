@@ -92,6 +92,7 @@ export function ZoneList({ zones, onChange }: ZoneListShape) {
       <Sheet
         open={current !== null}
         onClose={() => setOpen(null)}
+        dirty={false}
         title={current ? current.label?.trim() || current.name || 'New Zone' : ''}
       >
         {current && open !== null && (

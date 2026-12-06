@@ -1,12 +1,20 @@
+import type { TypesFriendInfo as FriendInfo, TypesFriendStatus as FriendStatus } from '@/api'
+import { selfApi } from '@/lib/client'
+import { useDataVersion } from '@/lib/dataVersion'
 import {
-  getActiveInstance, subscribeInstance,
-  type Instance
+  SELF,
+  friendBaseUrl,
+  getActiveInstance,
+  subscribeInstance,
+  switchInstance,
+  type Instance,
 } from '@/lib/instance'
-import { cn } from 'cheval-ui'
-import { Check } from 'lucide-react'
+import { useFetch } from '@/lib/useFetch'
+import { cn, type MenuSection } from 'cheval-ui'
+import { Server } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-export type Tone = 'sidebar' | 'sheet'
+type IconShape = { className?: string }
 
 export function useActiveInstance(): Instance {
   const [inst, setInst] = useState(getActiveInstance)
@@ -14,47 +22,51 @@ export function useActiveInstance(): Instance {
   return inst
 }
 
-export function dotColor(reachable?: boolean): string {
-  if (reachable === undefined) return 'bg-muted-foreground/40'
-  return reachable ? 'bg-success' : 'bg-danger'
+function ReachableIcon({ className }: IconShape) {
+  return <span className={cn('grid place-items-center', className)}><span className="h-2 w-2 rounded-full bg-success" /></span>
 }
 
-export interface InstanceRowProps {
-  tone: Tone
-  icon: React.ReactNode
-  label: string
-  sub?: string
-  active: boolean
-  onClick: () => void
+function UnreachableIcon({ className }: IconShape) {
+  return <span className={cn('grid place-items-center', className)}><span className="h-2 w-2 rounded-full bg-danger" /></span>
 }
 
-export function InstanceRow({ tone, icon, label, sub, active, onClick }: InstanceRowProps) {
-  const tones = tone === 'sheet'
-    ? {
-        active: 'text-primary',
-        idle: 'text-foreground/80 hover:bg-muted/60 hover:text-foreground',
-      }
-    : {
-        active: 'text-sidebar-accent-foreground',
-        idle: 'text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground',
-      }
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'flex items-center gap-2 px-2.5 py-2 text-sm w-full text-left transition-colors',
-        active ? tones.active : tones.idle,
-      )}
-    >
-      {icon}
-      <span className="truncate">{label}</span>
-      {sub && <span className="truncate text-xs text-muted-foreground font-mono">{sub}</span>}
-      {active && <Check className="ml-auto h-3.5 w-3.5 shrink-0" />}
-    </button>
-  )
+function UnknownIcon({ className }: IconShape) {
+  return <span className={cn('grid place-items-center', className)}><span className="h-2 w-2 rounded-full bg-muted-foreground/40" /></span>
 }
 
-export { InstanceMenu } from './InstanceSwitcherParts/InstanceMenu'
-export { InstanceSwitcher } from './InstanceSwitcherParts/InstanceSwitcher'
+function reachabilityIcon(reachable?: boolean) {
+  if (reachable === undefined) return UnknownIcon
+  return reachable ? ReachableIcon : UnreachableIcon
+}
+
+export function friendInstance(friend: FriendInfo): Instance {
+  return { id: friend.name, label: friend.hostname || friend.name, baseUrl: friendBaseUrl(friend.name) }
+}
+
+export function useInstanceMenu(): MenuSection {
+  const { bump } = useDataVersion()
+  const active = useActiveInstance()
+  const { data: friends } = useFetch<FriendInfo[]>(() => selfApi.apiFriendsGet())
+  const { data: statuses } = useFetch<FriendStatus[]>(() => selfApi.apiFriendsStatusGet())
+  const reachable = new Map((statuses ?? []).map((s) => [s.name, s.reachable]))
+
+  const select = (inst: Instance) => {
+    if (inst.id === active.id) return
+    switchInstance(inst)
+    bump()
+  }
+
+  return {
+    title: 'Instance',
+    items: [
+      { key: 'instance-self', label: SELF.label, icon: Server, checked: active.id === SELF.id, onSelect: () => select(SELF) },
+      ...(friends ?? []).map((friend) => ({
+        key: `instance-${friend.name}`,
+        label: friend.hostname || friend.name,
+        icon: reachabilityIcon(reachable.get(friend.name)),
+        checked: active.id === friend.name,
+        onSelect: () => select(friendInstance(friend)),
+      })),
+    ],
+  }
+}

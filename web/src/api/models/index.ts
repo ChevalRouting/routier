@@ -51,6 +51,7 @@ export * from './ConfigFriendSync';
 export * from './ConfigGAIConfig';
 export * from './ConfigGAIEntry';
 export * from './ConfigHA';
+export * from './ConfigInterconnectMember';
 export * from './ConfigInterface';
 export * from './ConfigKeaControlAgent';
 export * from './ConfigKeaReservation';

@@ -79,6 +79,7 @@ models/ConfigFriendSync.ts
 models/ConfigGAIConfig.ts
 models/ConfigGAIEntry.ts
 models/ConfigHA.ts
+models/ConfigInterconnectMember.ts
 models/ConfigInterface.ts
 models/ConfigKeaControlAgent.ts
 models/ConfigKeaReservation.ts

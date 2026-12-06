@@ -106,6 +106,7 @@ export function WireGuardPanel({ onActionChange }: WireGuardPanelShape) {
       <Sheet
         open={!!openSheet}
         onClose={handleCloseSheet}
+        dirty={openSheet === NEW_KEY ? undefined : false}
         title={openSheet === NEW_KEY ? 'New WireGuard Interface' : (openSheet ?? '')}
       >
         {openSheet && (openSheet === NEW_KEY ? formDraft : current[openSheet]) && (

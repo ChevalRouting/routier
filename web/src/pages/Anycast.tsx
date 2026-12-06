@@ -108,6 +108,7 @@ export default function Anycast() {
       <Sheet
         open={openIdx !== null}
         onClose={handleCloseSheet}
+        dirty={isAdding ? undefined : false}
         title={sheetTitle}
       >
         {openIdx !== null && (isAdding ? formDraft : openSvc) && (

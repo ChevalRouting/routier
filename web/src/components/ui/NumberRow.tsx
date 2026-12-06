@@ -1,4 +1,4 @@
-import { ComboRow, NumberInput } from 'cheval-ui'
+import { IntegerEntryRow } from 'cheval-ui'
 
 interface NumberRowProps {
   title: string
@@ -6,12 +6,21 @@ interface NumberRowProps {
   value?: number
   onChange: (value: number | undefined) => void
   placeholder?: string
+  min?: number
+  max?: number
 }
 
-export function NumberRow({ title, subtitle, value, onChange, placeholder }: NumberRowProps) {
+export function NumberRow({ title, subtitle, value, onChange, placeholder, min = 0, max }: NumberRowProps) {
   return (
-    <ComboRow title={title} subtitle={subtitle}>
-      <NumberInput value={value || undefined} onChange={onChange} placeholder={placeholder} className="font-mono" />
-    </ComboRow>
+    <IntegerEntryRow
+      optional
+      title={title}
+      help={subtitle}
+      value={value || null}
+      onValueChange={(next) => onChange(next ?? undefined)}
+      placeholder={placeholder}
+      min={min}
+      max={max}
+    />
   )
 }
