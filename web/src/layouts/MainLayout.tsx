@@ -209,7 +209,7 @@ export default function MainLayout() {
   ]
 
   const banners = (
-    <div className="shrink-0 space-y-2 px-4 empty:hidden lg:px-6 [&:not(:empty)]:pb-2">
+    <div className="shrink-0 space-y-2 px-4 empty:hidden lg:px-6 [&:not(:empty)]:pb-1 [&:not(:empty)]:md:pt-3">
       {onFriend && (
         <NoticeBanner
           intent="info"

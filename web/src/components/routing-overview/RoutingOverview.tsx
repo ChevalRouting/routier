@@ -2,6 +2,7 @@ import { NodePositions } from '@/components/routing-overview/shared'
 import { BGPPeerSessions } from '@/components/routing/overview/BGPPeerSessions'
 import { groupBGPPeers } from '@/components/routing/overview/bgpPeers'
 import { buildGraph, protoForNode } from '@/components/routing/overview/graph'
+import { layoutTopology } from '@/components/routing/overview/layout'
 import { KernelRouteTable } from '@/components/routing/overview/KernelRouteTable'
 import { LearnedRouteTable } from '@/components/routing/overview/LearnedRouteTable'
 import {
@@ -67,7 +68,7 @@ export default function RoutingOverview() {
         Record<string, WgIface>
       >,
   )
-  const { data: savedLayout } = useFetch<NodePositions>(
+  const { data: savedLayout, reload: reloadLayout } = useFetch<NodePositions>(
     () => api.apiUiLayoutGet() as Promise<NodePositions>,
   )
   const { data: statsData } = useFetch(() => api.apiStatsGet())
@@ -102,7 +103,7 @@ export default function RoutingOverview() {
     [routing, wireguardData, statsData],
   )
 
-  const { nodes: baseNodes, edges } = useMemo(
+  const graph = useMemo(
     () =>
       buildGraph({
         routing: routing ?? {},
@@ -129,6 +130,9 @@ export default function RoutingOverview() {
       selectedNodeId,
     ],
   )
+  const { nodes: baseNodes, edges } = useMemo(() => layoutTopology(graph.nodes, graph.edges), [graph])
+  const measuredLayoutRef = useRef('')
+  const draggedRef = useRef<NodePositions>({})
 
   const [flowNodes, setFlowNodes] = useState<Node[]>([])
   const [fitVersion, setFitVersion] = useState(0)
@@ -141,9 +145,7 @@ export default function RoutingOverview() {
     prevNodeIdsRef.current = newIds
 
     const saved = savedLayout ?? {}
-    const live: NodePositions = {}
-    for (const n of flowNodesRef.current) live[n.id] = n.position
-    const merged = { ...saved, ...live }
+    const merged = { ...saved, ...draggedRef.current }
 
     const next =
       Object.keys(merged).length > 0
@@ -156,6 +158,19 @@ export default function RoutingOverview() {
 
     if (idsChanged && baseNodes.length > 0) setFitVersion((v) => v + 1)
   }, [baseNodes, savedLayout])
+
+  useEffect(() => {
+    const key = prevNodeIdsRef.current
+    const saved = savedLayout ?? {}
+    const ids = flowNodes.map((n) => n.id).sort().join(',')
+    if (!key || ids !== key || measuredLayoutRef.current === key) return
+    if (flowNodes.some((n) => !n.measured?.width) || flowNodes.some((n) => saved[n.id] || draggedRef.current[n.id])) return
+    measuredLayoutRef.current = key
+    const next = layoutTopology(flowNodes, edges).nodes
+    flowNodesRef.current = next
+    setFlowNodes(next)
+    setFitVersion((v) => v + 1)
+  }, [flowNodes, edges, savedLayout])
 
   const onNodesChange: OnNodesChange = useCallback(
     (changes) =>
@@ -170,6 +185,7 @@ export default function RoutingOverview() {
   const onNodeDragStop: OnNodeDrag = useCallback(() => {
     const positions: NodePositions = {}
     for (const n of flowNodesRef.current) positions[n.id] = n.position
+    draggedRef.current = positions
     clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(
       () => api.apiUiLayoutPut({ body: positions }),
@@ -183,10 +199,13 @@ export default function RoutingOverview() {
   }
 
   const resetLayout = useCallback(() => {
-    flowNodesRef.current = []
-    api.apiUiLayoutPut({ body: {} })
+    flowNodesRef.current = baseNodes
+    measuredLayoutRef.current = ''
+    draggedRef.current = {}
+    setFlowNodes(baseNodes)
+    api.apiUiLayoutPut({ body: {} }).then(() => reloadLayout(true)).catch(() => {})
     setFitVersion((v) => v + 1)
-  }, [])
+  }, [baseNodes, reloadLayout])
 
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
     const proto = protoForNode(node.id)
