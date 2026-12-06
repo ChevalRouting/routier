@@ -797,6 +797,7 @@ func validateRouting(cfg *Config, add addfunc) {
 
 		path := fmt.Sprintf("routing.vrfs.%s", vrfName)
 		validateStaticRoutes(vrfRouting.Static, path+".static", add)
+		validateVRFStaticDevices(vrfName, vrfRouting.Static, path+".static", add)
 		if vrfRouting.BGP != nil {
 			validateBGP(vrfRouting.BGP, r.BGP, path+".bgp", vrfNames, bfdProfiles, add)
 			validateVRFAllowInbound(cfg, vrfName, path+".bgp", vrfRouting.BGP.AllowInbound, add)
@@ -948,6 +949,14 @@ func networkFamily(network string) string {
 	}
 
 	return "ipv4-unicast"
+}
+
+func validateVRFStaticDevices(vrf string, routes []StaticRoute, path string, add addfunc) {
+	for i, s := range routes {
+		if s.Dev == vrf {
+			add("%s[%d]: dev %q is the vrf's own device, the lookup would loop back into the same table", path, i, s.Dev)
+		}
+	}
 }
 
 func validateStaticRoutes(routes []StaticRoute, path string, add addfunc) {

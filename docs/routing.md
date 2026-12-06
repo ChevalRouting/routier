@@ -24,7 +24,7 @@ routing:
 ```
 
 Fields per route: `destination` (required), `via`, `dev`, `src`, `metric`,
-`scope`.
+`scope`, `type`.
 
 `src` is the preferred source address for traffic the router itself sends over
 the route. It must be in the same address family as the destination and
@@ -49,6 +49,104 @@ routing:
     - { destination: 172.16.0.0/12, type: blackhole }
     - { destination: 192.168.0.0/16, type: blackhole }
 ```
+
+### Routes in a VRF and through another VRF
+
+`routing.vrfs.<vrf>.static` takes the same fields and installs the routes in
+that VRF's table. `dev` may name a VRF device, in a VRF table or in the default
+one, with no `via`: the lookup then continues in that VRF's table, so the
+target VRF's connected, static and EVPN-learned routes pick the path. This is
+how a prefix of a VRF is made reachable from the default VRF:
+
+```yaml
+routing:
+  static:
+    - { destination: 2001:db8:200::/48, dev: customers }
+```
+
+A route cannot point a VRF at its own device. Give such a default an explicit
+`metric` when the VRF also learns a default through BGP or EVPN: the kernel
+installs an IPv6 route without a metric at 1024, behind FRR's metric 20, and an
+IPv4 one at 0.
+
+The packet is forwarded once. The `forward` chain sees it with the VRF it
+arrived in as `iifname` and the target VRF device as `oifname`, with its
+original addresses; the continued lookup runs only the `output` and
+`postrouting` hooks, which see the final device. Conntrack keeps a single entry
+for the flow, so stateful rules apply and a masquerade on the egress device
+still translates the source. The VRF devices are available to rules as
+`$vrf_<name>_interfaces`.
+
+#### Example: a turnaround VRF
+
+Two VRFs whose defaults point out a WAN reach each other only if the upstream
+router sends the traffic back, which many access routers do not do between two
+addresses of their own LAN. A third VRF, with no interfaces, can do that
+turnaround on the router instead, while the VRFs still import none of each
+other's routes:
+
+```yaml
+vrfs:
+  infra: { table: 1010 }
+  customers: { table: 1020 }
+  interco: { table: 1090 }
+
+routing:
+  static:
+    - { destination: 2001:db8:200::/48, dev: customers }
+    - { destination: 2001:db8:100::/48, dev: infra }
+    - { destination: 10.10.0.0/16, dev: infra }
+  vrfs:
+    infra:
+      static:
+        - { destination: "::/0", dev: interco, metric: 1 }
+        - { destination: 0.0.0.0/0, dev: interco, metric: 1 }
+    customers:
+      static:
+        - { destination: "::/0", dev: interco, metric: 1 }
+    interco:
+      static:
+        - { destination: 2001:db8:100::/48, dev: infra }
+        - { destination: 10.10.0.0/16, dev: infra }
+        - { destination: 2001:db8:200::/48, dev: customers }
+        - { destination: "::/0", via: fe80::1, dev: wan }
+        - { destination: 0.0.0.0/0, via: 192.0.2.1, dev: wan }
+
+nftables:
+  defines: |
+    define core6 = 2001:db8:100::/48
+  chains:
+    forward:
+      rules: |
+        ct state established,related accept
+        iifname $wan_interfaces oifname $vrf_customers_interfaces accept
+        iifname $vrf_infra_interfaces oifname $vrf_interco_interfaces accept
+        iifname $vrf_customers_interfaces oifname $vrf_interco_interfaces ip6 daddr != $core6 accept
+        iifname $vrf_customers_interfaces oifname $vrf_interco_interfaces ip6 daddr 2001:db8:100::25 tcp dport 25 accept
+    postrouting:
+      rules: |
+        oifname $wan_interfaces ip saddr 10.10.0.0/16 masquerade
+```
+
+Each VRF sends its default into `interco`, which routes the VRFs' prefixes
+back into them and holds the real default toward the WAN. Traffic between the
+two VRFs crosses `interco` like traffic from the internet, and the forward
+rules filter it where it enters (`oifname $vrf_interco_interfaces`). A rule
+that used to match the WAN as `oifname` for traffic leaving a VRF matches
+`interco` instead.
+
+The prefixes in `interco` can be aggregates that cover the same VRF at other
+sites: the VRF's own table holds the EVPN routes toward them. An address inside
+an aggregate that the VRF does not know follows its default back into
+`interco`; the kernel detects the loop and drops the packet, logging `Dead loop
+on virtual device`. An `unreachable` route for the aggregate in the VRF
+answers such packets with an ICMP error instead.
+
+Replies from the internet still arrive on the WAN in the default VRF, so the
+default VRF keeps a route into each VRF for its prefixes that talk to the
+internet, as in the top-level `static` above. For masqueraded IPv4 that
+includes the private source prefixes, since replies are translated back before
+the routing decision.
 
 ## BGP
 

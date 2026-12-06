@@ -34,3 +34,19 @@ func TestStaticRouteSource(t *testing.T) {
 		}
 	}
 }
+
+func TestVRFStaticRouteThroughAnotherVRF(t *testing.T) {
+	cfg := &Config{
+		VRFs: map[string]*VRFConfig{"blue": {Table: 1010}, "hub": {Table: 1090}},
+		Routing: &Routing{VRFs: map[string]*VRFRouting{
+			"blue": {Static: []StaticRoute{{Destination: "::/0", Dev: "hub", Metric: 1}, {Destination: "0.0.0.0/0", Dev: "blue"}}},
+			"hub":  {Static: []StaticRoute{{Destination: "2001:db8:b::/48", Dev: "blue"}}},
+		}},
+	}
+
+	got := collectErrors(func(add addfunc) { validateRouting(cfg, add) })
+	want := `routing.vrfs.blue.static[1]: dev "blue" is the vrf's own device`
+	if !strings.Contains(got, want) || strings.Count(got, "\n") != 0 {
+		t.Fatalf("got %q, want only %q", got, want)
+	}
+}
