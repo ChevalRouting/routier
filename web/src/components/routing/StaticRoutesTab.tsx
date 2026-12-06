@@ -1,6 +1,7 @@
 import { RouteSentence } from '@/components/routing/StaticRoutesParts/RouteSentence'
-import { Button, EmptyState, PreferencesGroup } from 'cheval-ui'
-import { Plus, RouteOff } from 'lucide-react'
+import { EmptyState, PreferencesGroup } from 'cheval-ui'
+import { NewButton } from '@/components/ui/NewButton'
+import { RouteOff } from 'lucide-react'
 import React from 'react'
 import { useSectionAction } from './sectionAction'
 import { newId } from './shared'
@@ -27,7 +28,7 @@ export function StaticRoutesTab({
       <EmptyState
         icon={<RouteOff />}
         title="No Static Routes"
-        action={<Button variant="suggested" onClick={add}><Plus className="h-4 w-4" aria-hidden="true" />Add Route</Button>}
+        action={<NewButton label="Add Route" onClick={add} />}
       />
     )
   }

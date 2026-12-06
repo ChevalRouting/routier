@@ -1,7 +1,7 @@
 import { EndpointEditor } from '@/components/anycast/EndpointEditor'
 import { AnycastService, Endpoint, ServiceFormProps, emptyEndpoint } from '@/components/anycast/shared'
 import { checkIPOrCIDR } from '@/lib/validate'
-import { Button, ComboRow, EntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { Button, EntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 import {
   Plus
 } from 'lucide-react'
@@ -38,16 +38,13 @@ export function ServiceForm({ service, onChange }: ServiceFormProps) {
           checked={service.active ?? false}
           onCheckedChange={(v) => set('active', v)}
         />
-        <ComboRow title="Anycast IPs">
-          <TagInput
+        <TagInput title="Anycast IPs"
             label="Anycast IPs"
             values={service.anycast_ips ?? []}
             onChange={(v) => set('anycast_ips', v)}
             placeholder="192.0.2.1/32"
             validate={checkIPOrCIDR}
-            mono
-          />
-        </ComboRow>
+            mono />
       </PreferencesGroup>
 
       <div className="flex items-center justify-between gap-3">

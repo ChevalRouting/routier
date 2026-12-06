@@ -38,31 +38,24 @@ export function ResolverSettings({ cfg, set, ifaces, ifaceNames, vrrpIfaces }: R
         >
           <ListenBuilder value={cfg.listen ?? []} options={listenOptions(ifaces ?? {}, vrrpIfaces)} onChange={(v) => set('listen', v.length ? v : undefined)} />
         </ComboRow>
-        <ComboRow title="Allowed Clients" subtitle="Required, also scopes the firewall rule">
-          <TagInput values={cfg.allow_from ?? []} onChange={(v) => set('allow_from', v.length ? v : undefined)} placeholder="10.0.0.0/24" mono />
-        </ComboRow>
+        <TagInput title="Allowed Clients" help="Required, also scopes the firewall rule" values={cfg.allow_from ?? []} onChange={(v) => set('allow_from', v.length ? v : undefined)} placeholder="10.0.0.0/24" mono />
       </PreferencesGroup>
 
       <PreferencesGroup title="Firewall">
         <SwitchRow title="Automatic Firewall Rules" checked={!cfg.disable_auto_rules} onCheckedChange={(v) => handleDisableAutoRules(!v)} />
         {!cfg.disable_auto_rules && (
-          <ComboRow title="Open on Interfaces">
-            <TagInput
+          <TagInput title="Open on Interfaces"
               values={cfg.allow_inbound ?? []}
               onChange={(v) => set('allow_inbound', v)}
               suggestions={ifaceNames}
               validate={(v) => (ifaceNames.includes(v) ? null : 'Unknown interface')}
               placeholder={ifaceNames[0] ?? 'eth0'}
-              mono
-            />
-          </ComboRow>
+              mono />
         )}
       </PreferencesGroup>
 
       <PreferencesGroup title="Upstream">
-        <ComboRow title="Upstreams">
-          <TagInput values={cfg.upstreams ?? []} onChange={(v) => set('upstreams', v.length ? v : undefined)} placeholder="1.1.1.1" mono />
-        </ComboRow>
+        <TagInput title="Upstreams" values={cfg.upstreams ?? []} onChange={(v) => set('upstreams', v.length ? v : undefined)} placeholder="1.1.1.1" mono />
       </PreferencesGroup>
 
       <ForwardRows forwards={cfg.forward ?? []} onChange={(f) => set('forward', f.length ? f : undefined)} />

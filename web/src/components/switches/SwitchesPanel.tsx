@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Button, EmptyState, NoticeBanner, PageHeader, ReloadButton, Spinner, TableGroup } from 'cheval-ui'
-import { Network, Plus } from 'lucide-react'
+import { EmptyState, NoticeBanner, PageHeader, ReloadButton, Spinner, TableGroup } from 'cheval-ui'
+import { NewButton } from '@/components/ui/NewButton'
+import { Network } from 'lucide-react'
 import type { TypesSwitchCandidate as SwitchCandidate } from '@/api'
 import { DraftControls } from '@/components/DraftControls'
 import { api } from '@/lib/client'
@@ -41,16 +42,10 @@ export function SwitchesPanel() {
         action={
           <div className="flex items-center gap-2">
             <ReloadButton onClick={reloadAll} />
-            <Button variant="suggested" onClick={() => setEnrolling('manual')} disabled={!models.data}>
-              <Plus className="h-4 w-4" />Add Switch…
-            </Button>
+            <NewButton label="Add Switch…" onClick={() => setEnrolling('manual')} disabled={!models.data} />
           </div>
         }
-        compactAction={(
-          <Button variant="ghost" size="icon" onClick={() => setEnrolling('manual')} disabled={!models.data} aria-label="Add Switch…" title="Add Switch…">
-            <Plus className="h-6 w-6 text-primary" />
-          </Button>
-        )}
+        compactAction={<NewButton compact label="Add Switch…" onClick={() => setEnrolling('manual')} disabled={!models.data} />}
       />
       <DraftControls isDirty={draft.isDirty} saving={draft.saving} onClick={draft.saveDraft} onCancel={draft.discard} />
       {(draft.isLoading || (!statuses.hasData && statuses.isLoading)) && <Spinner />}

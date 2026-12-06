@@ -1,7 +1,7 @@
 import { AccordionList } from '@/components/ui/AccordionList'
 import { api } from '@/lib/client'
 import { checkCIDR } from '@/lib/validate'
-import { Button, ChoiceRow, ComboRow, CopyButton, EntryRow, IntegerEntryRow, PreferencesGroup, Segmented, SwitchRow, TagInput, Row } from 'cheval-ui'
+import { Button, ChoiceRow, CopyButton, EntryRow, IntegerEntryRow, PreferencesGroup, Segmented, SwitchRow, TagInput, Row } from 'cheval-ui'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { PeerActions, PeerBody, PeerSummary } from './PeerRow'
@@ -143,18 +143,14 @@ export function WgForm({ name, iface, vrfNames, onChange, onNameChange }: WgForm
       </PreferencesGroup>
 
       <PreferencesGroup>
-        <ComboRow title="Addresses">
-          <TagInput values={iface.addresses} onChange={(v) => set('addresses', v)} placeholder="10.0.0.1/24" mono validate={checkCIDR} />
-        </ComboRow>
+        <TagInput title="Addresses" values={iface.addresses} onChange={(v) => set('addresses', v)} placeholder="10.0.0.1/24" mono validate={checkCIDR} />
       </PreferencesGroup>
 
       <PreferencesGroup title="Hooks">
         {(
           [['pre_up', 'PreUp'], ['post_up', 'PostUp'], ['pre_down', 'PreDown'], ['post_down', 'PostDown']] as [keyof WgIface, string][]
         ).map(([key, label]) => (
-          <ComboRow key={key} title={label}>
-            <TagInput values={iface[key] as string[]} onChange={(v) => set(key, v)} placeholder="command or script" mono />
-          </ComboRow>
+          <TagInput key={key} title={label} values={iface[key] as string[]} onChange={(v) => set(key, v)} placeholder="command or script" mono />
         ))}
       </PreferencesGroup>
 

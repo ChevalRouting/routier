@@ -1,7 +1,7 @@
 import { DhcpConfigData, KeaReservation, ReservationRef, SubnetRef, familyKey } from '@/components/dhcp-config/shared'
 import { api } from '@/lib/client'
-import { Button, ChoiceRow, EmptyState, EntryRow, MenuButton, PreferencesGroup, SearchInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type MenuSections } from 'cheval-ui'
-import { CalendarClock, Ellipsis, Network, SearchX, Trash2 } from 'lucide-react'
+import { Button, ChoiceRow, EmptyState, EntryRow, type MenuSections, PreferencesGroup, SearchInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, Table, TableActionsCell, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { CalendarClock, Network, SearchX, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -206,11 +206,7 @@ export function ReservationsTab({ cfg, onChange, adding, onAddingChange }: Reser
                   <TableCell className="font-mono">{(row.v6 ? row.res.duid : row.res.hw_address) || <span className="text-muted-foreground">-</span>}</TableCell>
                   <TableCell className="font-mono">{row.res.ip_address || <span className="text-muted-foreground">-</span>}</TableCell>
                   <TableCell className="font-mono text-muted-foreground">{row.cidr}</TableCell>
-                  <TableCell className="w-[1%] whitespace-nowrap text-right">
-                    <MenuButton label={`Actions for ${name}`} tooltip="Actions" sections={menuFor(row)} align="end">
-                      <Ellipsis className="h-4 w-4" aria-hidden="true" />
-                    </MenuButton>
-                  </TableCell>
+                  <TableActionsCell label={`Actions for ${name}`} sections={menuFor(row)} />
                 </TableRow>
               )
             })}

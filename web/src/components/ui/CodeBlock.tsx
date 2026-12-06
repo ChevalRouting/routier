@@ -1,14 +1,12 @@
-import { cn } from 'cheval-ui'
-import { forwardRef } from 'react'
+import { CodeView } from 'cheval-ui'
 
-type CodeBlockProps = React.HTMLAttributes<HTMLPreElement>
+interface CodeBlockProps {
+  children?: string
+  className?: string
+  lineNumbers?: boolean
+  emptyLabel?: string
+}
 
-export const CodeBlock = forwardRef<HTMLPreElement, CodeBlockProps>(({ className, ...props }, ref) => (
-  <pre
-    ref={ref}
-    className={cn('m-0 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-xs text-foreground', className)}
-    {...props}
-  />
-))
-
-CodeBlock.displayName = 'CodeBlock'
+export function CodeBlock({ children = '', className, lineNumbers, emptyLabel }: CodeBlockProps) {
+  return <CodeView code={children} wrap lineNumbers={lineNumbers} emptyLabel={emptyLabel} className={className} />
+}

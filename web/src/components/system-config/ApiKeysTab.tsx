@@ -1,8 +1,8 @@
 import type { TypesAPIKey } from '@/api'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { AlertDialog, Badge, Button, CopyButton, Dialog, EmptyState, EntryRow, MenuButton, type MenuSections, PreferencesGroup, Sheet, Spinner, SwitchRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
-import { Ellipsis, KeyRound, Trash2 } from 'lucide-react'
+import { AlertDialog, Badge, Button, CopyButton, Dialog, EmptyState, EntryRow, type MenuSections, PreferencesGroup, Sheet, Spinner, SwitchRow, Table, TableActionsCell, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { KeyRound, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -90,11 +90,7 @@ export function ApiKeysTab({ onActionChange }: ApiKeysTabShape) {
                 <TableCell className="font-mono text-xs text-muted-foreground">{k.prefix}…</TableCell>
                 <TableCell className="font-mono text-xs">{new Date(k.created_at * 1000).toLocaleString()}</TableCell>
                 <TableCell className="text-muted-foreground">{k.created_by}</TableCell>
-                <TableCell data-wide className="text-right">
-                  <MenuButton label={`Actions for ${k.name}`} sections={keyMenu(k)} align="end">
-                    <Ellipsis className="h-4 w-4" />
-                  </MenuButton>
-                </TableCell>
+                <TableActionsCell label={`Actions for ${k.name}`} sections={keyMenu(k)} />
               </TableRow>
             ))}
           </TableBody>

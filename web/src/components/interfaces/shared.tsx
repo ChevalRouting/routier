@@ -1,7 +1,7 @@
 import type { TypesSystemNic as SystemNic } from '@/api'
-import { Badge, Button, MenuButton, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TableCell, TableRow, type MenuSections } from 'cheval-ui'
+import { Badge, Button, type MenuSections, RowActions, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, TableCell, TableRow } from 'cheval-ui'
 import {
-  Ellipsis, Trash2, X
+  Trash2, X
 } from 'lucide-react'
 
 type HwFieldShape = { label: string; value: string; mono?: boolean }
@@ -247,9 +247,7 @@ type IfaceActionsShape = { name: string; onDelete: () => void }
 
 export function IfaceActions({ name, onDelete }: IfaceActionsShape) {
   return (
-    <MenuButton label={`Actions for ${name}`} tooltip="Actions" sections={ifaceMenu(onDelete)} align="end">
-      <Ellipsis className="h-4 w-4" aria-hidden="true" />
-    </MenuButton>
+    <RowActions label={`Actions for ${name}`} sections={ifaceMenu(onDelete)} />
   )
 }
 

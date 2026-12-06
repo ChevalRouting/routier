@@ -4,7 +4,8 @@ import { AddFriendSheet, FriendRow } from '@/components/ha/FriendsPanel'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
 import { Button, EmptyState, PageHeader, ReloadButton, Spinner, Table, TableBody, TableHead, TableHeader, TableRow } from 'cheval-ui'
-import { Handshake, Plus, Send } from 'lucide-react'
+import { NewButton } from '@/components/ui/NewButton'
+import { Handshake, Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -67,7 +68,7 @@ export function FriendsPanel() {
           <>
             <ReloadButton onClick={reloadAll} />
             {hasHA && <Button variant="ghost" size="icon" onClick={syncAll} busy={syncing} aria-label="Sync HA" title="Sync HA">{!syncing && <Send className="h-4 w-4" />}</Button>}
-            {list.length > 0 && <Button variant="ghost" size="icon" onClick={() => setAdding(true)} aria-label="Add Friend…" title="Add Friend…"><Plus className="h-4 w-4" /></Button>}
+            {list.length > 0 && <NewButton compact label="Add Friend…" onClick={() => setAdding(true)} />}
           </>
         }
         action={

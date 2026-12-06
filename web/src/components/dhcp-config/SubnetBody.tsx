@@ -34,12 +34,8 @@ export function SubnetBody({ v6, subnet, networks, ifaceNames, onChange }: Subne
         {!v6 && (
           <EntryRow title="Gateway" value={subnet.gateway ?? ''} onChange={(e) => set('gateway', e.target.value || undefined)} placeholder="10.0.0.1" className="font-mono" />
         )}
-        <ComboRow title="DNS Servers">
-          <TagInput values={subnet.dns ?? []} onChange={(v) => set('dns', v.length ? v : undefined)} placeholder={v6 ? '2001:db8::53' : '1.1.1.1'} mono />
-        </ComboRow>
-        <ComboRow title="Reserved for Manual Use" subtitle="Excluded from suggested addresses">
-          <TagInput values={subnet.exclusions ?? []} onChange={(v) => set('exclusions', v.length ? v : undefined)} placeholder={v6 ? '2001:db8::1-2001:db8::ff' : '10.0.0.1-10.0.0.20'} mono />
-        </ComboRow>
+        <TagInput title="DNS Servers" values={subnet.dns ?? []} onChange={(v) => set('dns', v.length ? v : undefined)} placeholder={v6 ? '2001:db8::53' : '1.1.1.1'} mono />
+        <TagInput title="Reserved for Manual Use" help="Excluded from suggested addresses" values={subnet.exclusions ?? []} onChange={(v) => set('exclusions', v.length ? v : undefined)} placeholder={v6 ? '2001:db8::1-2001:db8::ff' : '10.0.0.1-10.0.0.20'} mono />
       </PreferencesGroup>
       <PoolRows v6={v6} pools={subnet.pools ?? []} onChange={(v) => set('pools', v.length ? v : undefined)} />
     </div>

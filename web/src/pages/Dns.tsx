@@ -36,6 +36,12 @@ export default function DnsPage() {
   const { isDirty, markDirty, save, saving, reset } = usePageSave('dns_server')
   const [zoneAction, setZoneAction] = useState<React.ReactNode>(null)
   const [zoneCompact, setZoneCompact] = useState<React.ReactNode>(null)
+  const [overviewAction, setOverviewAction] = useState<React.ReactNode>(null)
+  const [overviewCompact, setOverviewCompact] = useState<React.ReactNode>(null)
+  const handleOverviewAction = useCallback((next: React.ReactNode, compact?: React.ReactNode) => {
+    setOverviewAction(next)
+    setOverviewCompact(compact ?? null)
+  }, [])
   const handleZoneAction = useCallback((next: React.ReactNode, compact?: React.ReactNode) => {
     setZoneAction(next)
     setZoneCompact(compact ?? null)
@@ -81,11 +87,11 @@ export default function DnsPage() {
       <DraftControls isDirty={isDirty} saving={saving} onClick={() => save(cfg)} onCancel={handleCancel} />
       <PageHeader
         title="DNS"
-        action={active === 'zones' ? zoneAction ?? undefined : undefined}
-        compactAction={active === 'zones' ? zoneCompact ?? undefined : undefined}
+        action={(active === 'zones' ? zoneAction : active === 'overview' ? overviewAction : null) ?? undefined}
+        compactAction={(active === 'zones' ? zoneCompact : active === 'overview' ? overviewCompact : null) ?? undefined}
       />
       <SectionNav items={items} active={active} onChange={setSection} initiallyEntered={deepLinked}>
-        {active === 'overview' && <DnsPanel />}
+        {active === 'overview' && <DnsPanel onActionChange={handleOverviewAction} />}
         {active === 'queries' && <DnsQueriesPanel />}
         {active === 'ddns' && <DdnsPanel />}
         {active === 'resolver' && <div className="max-w-3xl"><ResolverSettings cfg={cfg} set={set} ifaces={ifaces ?? {}} ifaceNames={ifaceNames} vrrpIfaces={vrrpIfaces} /></div>}

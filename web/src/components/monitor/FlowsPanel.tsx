@@ -131,7 +131,8 @@ export function FlowsPanel({ onActionChange }: FlowsPanelShape) {
       {data.status.error && <NoticeBanner intent="danger"><span className="break-all">{data.status.error}</span></NoticeBanner>}
 
       <StatStrip
-        className="grid-cols-1 sm:grid-cols-3 lg:grid-cols-3"
+        className="grid-cols-1"
+        columns={3}
         items={[
           { key: 'sampling', icon: Gauge, label: 'Sampling', value: data.status.sampling ? `1:${data.status.sampling}` : '-', caption: data.status.running ? 'Agent running' : 'Agent stopped', warn: data.status.enabled && !data.status.running },
           { key: 'stored', icon: Database, label: 'Stored Flows', value: data.status.stored.toLocaleString(), caption: `${data.status.samples.toLocaleString()} samples since start` },

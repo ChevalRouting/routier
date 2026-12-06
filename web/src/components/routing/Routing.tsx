@@ -25,7 +25,7 @@ import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
-import { Button, ChoiceRow, MenuButton, type MenuItem, PageHeader, PreferencesGroup, SectionNav, Spinner, useTabState } from 'cheval-ui'
+import { Button, ChoiceRow, MenuButton, PullDownButton, type MenuItem, PageHeader, PreferencesGroup, SectionNav, Spinner, useTabState } from 'cheval-ui'
 import { Plus } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -304,9 +304,7 @@ export default function Routing() {
       <PageHeader
         title="Routing"
         action={sectionAction && (sectionAction.items ? (
-          <MenuButton label={sectionAction.label} sections={[sectionMenu(sectionAction)]} align="end" className="h-[var(--control-height)] px-2.5">
-            <Plus className="h-4 w-4" aria-hidden="true" />{sectionAction.label}
-          </MenuButton>
+          <PullDownButton label={sectionAction.label} sections={[sectionMenu(sectionAction)]} icon={Plus} suggested />
         ) : (
           <Button variant="suggested" onClick={sectionAction.onClick}>
             <Plus className="h-4 w-4" aria-hidden="true" />{sectionAction.label}

@@ -7,7 +7,8 @@ import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
 import { Button, EmptyState, Pagination, ReloadButton, Sheet, Spinner, usePagination, PreferencesGroup } from 'cheval-ui'
-import { Lock, Plus } from 'lucide-react'
+import { NewButton } from '@/components/ui/NewButton'
+import { Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -43,11 +44,11 @@ export function WireGuardPanel({ onActionChange }: WireGuardPanelShape) {
       <div className="flex items-center gap-2">
         {draft}
         <ReloadButton onClick={handleClick} />
-        <Button variant="suggested" onClick={handleAdd}><Plus className="h-4 w-4" />Add Interface…</Button>
+        <NewButton label="Add Interface…" onClick={handleAdd} />
       </div>,
       <>
         {draft}
-        <Button variant="ghost" size="icon" onClick={handleAdd} aria-label="Add Interface…" title="Add Interface…"><Plus className="h-6 w-6 text-primary" /></Button>
+        <NewButton compact label="Add Interface…" onClick={handleAdd} />
       </>
     )
     return () => onActionChange?.(null)

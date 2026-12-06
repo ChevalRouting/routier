@@ -1,6 +1,7 @@
 import { EntityRow } from '@/components/ui/EntityRow'
-import { Button, EmptyState, EntryRow, IntegerEntryRow, PreferencesGroup, Sheet } from 'cheval-ui'
-import { Layers, Plus } from 'lucide-react'
+import { EmptyState, EntryRow, IntegerEntryRow, PreferencesGroup, Sheet } from 'cheval-ui'
+import { NewButton } from '@/components/ui/NewButton'
+import { Layers } from 'lucide-react'
 import React, { useState } from 'react'
 import { useSectionAction } from './sectionAction'
 import { newId } from './shared'
@@ -46,7 +47,7 @@ export function VRFsTab({
           icon={<Layers />}
           title="No VRFs"
           message="New VRFs take the next free table from 40000"
-          action={<Button variant="suggested" onClick={add}><Plus className="h-4 w-4" aria-hidden="true" />Add VRF…</Button>}
+          action={<NewButton label="Add VRF…" onClick={add} />}
         />
       ) : (
         <PreferencesGroup title="VRFs" description="New VRFs take the next free table from 40000">

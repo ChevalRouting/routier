@@ -93,15 +93,12 @@ export function InterfaceSheet({
           onChange={(v) => set('adv_default_preference', v || undefined)}
         />
         <IntegerEntryRow optional title="Link MTU" value={iface.adv_link_mtu ?? null} onValueChange={(v) => set('adv_link_mtu', v ?? undefined)} placeholder="1500" min={0} max={65535} stepper={false} />
-        <ComboRow title="RA Source Address" subtitle="A VRRP virtual link-local address lets the RA source fail over">
-          <TagInput
+        <TagInput title="RA Source Address" help="A VRRP virtual link-local address lets the RA source fail over"
             values={iface.adv_ra_src_address ?? []}
             onChange={(v) => set('adv_ra_src_address', v.length ? v : undefined)}
             placeholder="fe80::1"
             validate={checkIP}
-            mono
-          />
-        </ComboRow>
+            mono />
         <SwitchRow
           title="Stateful DHCPv6"
           subtitle="Sets the Managed and Other flags and marks prefixes non-autonomous"
@@ -132,15 +129,12 @@ export function InterfaceSheet({
       </TableGroup>
 
       <PreferencesGroup title="RDNSS">
-        <ComboRow title="Servers">
-          <TagInput
+        <TagInput title="Servers"
             values={iface.rdnss?.servers ?? []}
             onChange={(v) => set('rdnss', v.length ? { ...iface.rdnss, servers: v } : undefined)}
             placeholder="2001:db8::53"
             validate={checkIP}
-            mono
-          />
-        </ComboRow>
+            mono />
         <IntegerEntryRow
           optional
           title="Lifetime"

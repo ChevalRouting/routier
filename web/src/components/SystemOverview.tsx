@@ -111,22 +111,20 @@ export function SystemOverview({ trafficHref }: SystemOverviewShape) {
       )}
 
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-2">
             <BarChart2 className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm font-medium">Traffic</span>
           </div>
-          <div className="flex items-center gap-2 ml-auto">
-            <Segmented label="Period" value={String(trafficPeriodIdx)} onChange={(v) => setTrafficPeriodIdx(Number(v))} options={TRAFFIC_PERIODS.map((p, i) => ({ value: String(i), label: p.label }))} />
-            {trafficHref && (
-              <Link
-                to={trafficHref}
-                className="flex items-center gap-1 text-xs text-primary hover:underline whitespace-nowrap"
-              >
-                View all <ArrowRight className="h-3 w-3" />
-              </Link>
-            )}
-          </div>
+          {trafficHref && (
+            <Link
+              to={trafficHref}
+              className="ml-auto flex items-center gap-1 whitespace-nowrap text-xs text-primary hover:underline sm:order-last sm:ml-0"
+            >
+              View all <ArrowRight className="h-3 w-3" />
+            </Link>
+          )}
+          <Segmented label="Period" className="w-full sm:ml-auto sm:w-auto" value={String(trafficPeriodIdx)} onChange={(v) => setTrafficPeriodIdx(Number(v))} options={TRAFFIC_PERIODS.map((p, i) => ({ value: String(i), label: p.label }))} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Card>

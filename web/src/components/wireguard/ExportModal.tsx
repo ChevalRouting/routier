@@ -1,6 +1,6 @@
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Button, ComboRow, CopyButton, Dialog, EntryRow, PreferencesGroup, Row, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'cheval-ui'
+import { Button, ComboRow, CopyButton, EntryRow, PreferencesGroup, Row, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SheetPush } from 'cheval-ui'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { KeyRow, WgPeer } from './shared'
@@ -121,12 +121,11 @@ export function ExportModal({ peer, serverPubKey, serverPort, serverAddresses: _
   const conf = buildConf()
 
   return (
-    <Dialog
+    <SheetPush
       open
-      onClose={onClose}
+      onBack={onClose}
       title="Export Peer Config"
-      description={<>{peer.name ? `“${peer.name}”` : 'Unnamed peer'} on interface <span className="font-mono">{ifaceName}</span></>}
-      size="lg"
+      backLabel={ifaceName}
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
@@ -134,6 +133,7 @@ export function ExportModal({ peer, serverPubKey, serverPort, serverAddresses: _
         </>
       }
     >
+      <p className="text-sm text-muted-foreground">{peer.name ? `“${peer.name}”` : 'Unnamed peer'} on interface <span className="font-mono">{ifaceName}</span></p>
       <div className="space-y-6">
         <PreferencesGroup
           title="Client Key Pair"
@@ -184,7 +184,7 @@ export function ExportModal({ peer, serverPubKey, serverPort, serverAddresses: _
           <CodeBlock className="max-h-52 rounded-none">{conf}</CodeBlock>
         </PreferencesGroup>
       </div>
-    </Dialog>
+    </SheetPush>
   )
 }
 

@@ -2,6 +2,7 @@ import { plural } from '@/lib/utils'
 import { EntityRow } from '@/components/ui/EntityRow'
 import { VarPickerInput } from '@/components/VarPickerInput'
 import { Badge, Button, EmptyState, Input, Sheet, PreferencesGroup, EntryRow, ComboRow, Row, TableGroup } from 'cheval-ui'
+import { NewButton } from '@/components/ui/NewButton'
 import { ArrowRightLeft, Network, Plus, Waypoints } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PBRMapEntryCard } from '@/components/routing/PBRTabParts/PBRMapEntryCard'
@@ -255,7 +256,7 @@ export function PBRTab({
             <EmptyState
               icon={<Network />}
               title="No Nexthop Groups"
-              action={<Button variant="suggested" onClick={handleAddGroup}><Plus className="h-4 w-4" aria-hidden="true" />Add Group…</Button>}
+              action={<NewButton label="Add Group…" onClick={handleAddGroup} />}
             />
           ) : (
             <PreferencesGroup title="Nexthop Groups">
@@ -313,7 +314,7 @@ export function PBRTab({
             <EmptyState
               icon={<Waypoints />}
               title="No Maps"
-              action={<Button variant="suggested" onClick={handleAddMap}><Plus className="h-4 w-4" aria-hidden="true" />Add Map…</Button>}
+              action={<NewButton label="Add Map…" onClick={handleAddMap} />}
             />
           ) : (
             <PreferencesGroup title="Maps">
@@ -370,7 +371,7 @@ export function PBRTab({
             <EmptyState
               icon={<ArrowRightLeft />}
               title="No Policies"
-              action={<Button variant="suggested" onClick={addPolicy}><Plus className="h-4 w-4" aria-hidden="true" />Add Policy…</Button>}
+              action={<NewButton label="Add Policy…" onClick={addPolicy} />}
             />
           ) : (
             <PreferencesGroup title="Policies">

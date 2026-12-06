@@ -1,6 +1,6 @@
 import type { ConfigFlowCollector as FlowCollector, ConfigFlowsConfig as FlowsConfig } from '@/api'
 import { isIP } from '@/lib/validate'
-import { Button, ComboRow, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { Button, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { formatCollector, parseCollector } from './collectorAddress'
@@ -81,9 +81,7 @@ export function FlowSettings({ flows, onChange }: FlowSettingsShape) {
           </PreferencesGroup>
 
           <PreferencesGroup>
-            <ComboRow title="Sampled Interfaces" subtitle="Empty samples every interface">
-              <TagInput label="Sampled Interfaces" values={flows.interfaces ?? []} onChange={(v) => patch({ interfaces: v })} placeholder="wan" mono />
-            </ComboRow>
+            <TagInput title="Sampled Interfaces" help="Empty samples every interface" label="Sampled Interfaces" values={flows.interfaces ?? []} onChange={(v) => patch({ interfaces: v })} placeholder="wan" mono />
           </PreferencesGroup>
 
           <PreferencesGroup

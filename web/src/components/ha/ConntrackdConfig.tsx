@@ -1,6 +1,6 @@
 import { Conntrackd } from '@/components/ha/types'
 import { checkIP } from '@/lib/validate'
-import { Choice, ChoiceRow, ComboRow, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { Choice, ChoiceRow, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 
 type ConntrackdConfigShape = {
   cfg: Conntrackd | null
@@ -64,9 +64,7 @@ export function ConntrackdConfig({ cfg, ifaceNames, onChange }: ConntrackdConfig
           </PreferencesGroup>
 
           <PreferencesGroup>
-            <ComboRow title="Peer Addresses">
-              <TagInput label="Peer Addresses" values={cfg.peer_ips ?? []} onChange={(v) => set('peer_ips', v)} placeholder="10.255.0.2" mono validate={checkIP} />
-            </ComboRow>
+            <TagInput title="Peer Addresses" label="Peer Addresses" values={cfg.peer_ips ?? []} onChange={(v) => set('peer_ips', v)} placeholder="10.255.0.2" mono validate={checkIP} />
           </PreferencesGroup>
 
           <PreferencesGroup>

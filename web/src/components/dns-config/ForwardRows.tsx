@@ -1,5 +1,5 @@
 import { DnsForward } from '@/components/dns-config/shared'
-import { Button, ComboRow, EntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { Button, EntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 import { Plus, Trash2 } from 'lucide-react'
 
 type ForwardRowsShape = {
@@ -29,9 +29,7 @@ export function ForwardRows({ forwards, onChange }: ForwardRowsShape) {
           )}
         >
           <EntryRow title="Domain" value={f.domain} onChange={(e) => set(i, { ...f, domain: e.target.value })} placeholder="corp.example.com" className="font-mono" />
-          <ComboRow title="Recursors">
-            <TagInput values={f.servers ?? []} onChange={(v) => set(i, { ...f, servers: v.length ? v : undefined })} placeholder="10.0.0.53" mono />
-          </ComboRow>
+          <TagInput title="Recursors" values={f.servers ?? []} onChange={(v) => set(i, { ...f, servers: v.length ? v : undefined })} placeholder="10.0.0.53" mono />
           <SwitchRow title="DNSSEC Signed" checked={!!f.dnssec} onCheckedChange={(v) => set(i, { ...f, dnssec: v || undefined })} />
         </PreferencesGroup>
       ))}

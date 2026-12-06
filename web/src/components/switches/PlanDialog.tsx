@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Dialog, NoticeBanner, Spinner } from 'cheval-ui'
+import { CodeView, Dialog, NoticeBanner, Spinner } from 'cheval-ui'
 import { api } from '@/lib/client'
 
 type PlanDialogShape = { name: string; onClose: () => void }
@@ -21,9 +21,7 @@ export function PlanDialog({ name, onClose }: PlanDialogShape) {
       {error && <NoticeBanner intent="danger">{error}</NoticeBanner>}
       {!steps && !error && <Spinner />}
       {steps && (
-        <pre className="overflow-auto rounded-[var(--radius-control)] bg-muted p-3 font-mono text-xs leading-relaxed">
-          {steps.join('\n') || 'The switch already matches the draft.'}
-        </pre>
+        <CodeView code={steps.join('\n')} wrap label="Device changes" emptyLabel="The switch already matches the draft." />
       )}
     </Dialog>
   )

@@ -92,16 +92,13 @@ export function SSHVRFForm({ name, instance, vrfChoices, ifaces, mainPort, onNam
       <PreferencesGroup title="Firewall">
         <SwitchRow title="Automatic Firewall Rules" checked={!instance.disable_auto_rules} onCheckedChange={(v) => set({ disable_auto_rules: v ? undefined : true })} />
         {!instance.disable_auto_rules && (
-          <ComboRow title="Open on Interfaces">
-            <TagInput
+          <TagInput title="Open on Interfaces"
               values={instance.allow_inbound ?? []}
               onChange={(v) => set({ allow_inbound: v.length ? v : undefined })}
               suggestions={members}
               validate={(v) => (members.includes(v) ? null : 'Not an interface of this VRF')}
               placeholder={members[0] ?? 'eth0'}
-              mono
-            />
-          </ComboRow>
+              mono />
         )}
       </PreferencesGroup>
 
@@ -109,9 +106,7 @@ export function SSHVRFForm({ name, instance, vrfChoices, ifaces, mainPort, onNam
         <ComboRow title="Permit Root Login"><InheritSelect value={instance.permit_root_login} options={ROOT_LOGIN_OPTS} onChange={(v) => set({ permit_root_login: v })} /></ComboRow>
         <ComboRow title="Password Authentication"><InheritSelect value={instance.password_auth} options={YES_NO} onChange={(v) => set({ password_auth: v })} /></ComboRow>
         <ComboRow title="Pubkey Authentication"><InheritSelect value={instance.pubkey_auth} options={YES_NO} onChange={(v) => set({ pubkey_auth: v })} /></ComboRow>
-        <ComboRow title="Allow Users">
-          <TagInput values={instance.allow_users ?? []} onChange={(v) => set({ allow_users: v.length ? v : undefined })} placeholder="inherited" mono />
-        </ComboRow>
+        <TagInput title="Allow Users" values={instance.allow_users ?? []} onChange={(v) => set({ allow_users: v.length ? v : undefined })} placeholder="inherited" mono />
       </PreferencesGroup>
     </div>
   )

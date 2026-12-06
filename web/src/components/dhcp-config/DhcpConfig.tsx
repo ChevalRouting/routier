@@ -8,8 +8,8 @@ import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
-import { Button, NoticeBanner, PreferencesGroup, Spinner, SwitchRow } from 'cheval-ui'
-import { Plus } from 'lucide-react'
+import { NoticeBanner, PreferencesGroup, Spinner, SwitchRow } from 'cheval-ui'
+import { NewButton } from '@/components/ui/NewButton'
 import { useEffect, useState } from 'react'
 
 type DhcpConfigShape = { section: DhcpTab; onActionChange?: (action: React.ReactNode, compact?: React.ReactNode) => void }
@@ -50,8 +50,8 @@ export function DhcpConfig({ section: tab, onActionChange }: DhcpConfigShape) {
     }
     const handleAdd = () => setAdding(true)
     onActionChange?.(
-      <Button variant="suggested" onClick={handleAdd} disabled={!hasSubnets}><Plus className="h-4 w-4" />Add Reservation…</Button>,
-      <Button variant="ghost" size="icon" onClick={handleAdd} disabled={!hasSubnets} aria-label="Add Reservation…" title="Add Reservation…"><Plus className="h-6 w-6 text-primary" /></Button>
+      <NewButton label="Add Reservation…" onClick={handleAdd} disabled={!hasSubnets} />,
+      <NewButton compact label="Add Reservation…" onClick={handleAdd} disabled={!hasSubnets} />
     )
     return () => onActionChange?.(null)
   }, [tab, hasSubnets, onActionChange])

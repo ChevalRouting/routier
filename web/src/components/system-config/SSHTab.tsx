@@ -116,12 +116,8 @@ export function SSHTab({ onStateChange }: SSHTabShape) {
       </PreferencesGroup>
 
       <PreferencesGroup title="Access" description="Empty lists allow every user or group">
-        <ComboRow title="Allow Users">
-          <TagInput label="Allow Users" values={allowUsers} onChange={(v) => { setAllowUsers(v); markDirty() }} placeholder="username" mono />
-        </ComboRow>
-        <ComboRow title="Allow Groups">
-          <TagInput label="Allow Groups" values={allowGroups} onChange={(v) => { setAllowGroups(v); markDirty() }} placeholder="groupname" mono />
-        </ComboRow>
+        <TagInput title="Allow Users" label="Allow Users" values={allowUsers} onChange={(v) => { setAllowUsers(v); markDirty() }} placeholder="username" mono />
+        <TagInput title="Allow Groups" label="Allow Groups" values={allowGroups} onChange={(v) => { setAllowGroups(v); markDirty() }} placeholder="groupname" mono />
       </PreferencesGroup>
 
       <PreferencesGroup title="Banner" description="Sent to clients before authentication">

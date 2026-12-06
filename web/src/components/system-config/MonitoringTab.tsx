@@ -5,7 +5,7 @@ import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
-import { ComboRow, IntegerEntryRow, PreferencesGroup, Spinner, SwitchRow, TagInput } from 'cheval-ui'
+import { IntegerEntryRow, PreferencesGroup, Spinner, SwitchRow, TagInput } from 'cheval-ui'
 import { useCallback, useEffect, useState } from 'react'
 
 type MonitoringTabShape = { onStateChange: OnStateChange }
@@ -88,9 +88,7 @@ export function MonitoringTab({ onStateChange }: MonitoringTabShape) {
           </PreferencesGroup>
 
           <PreferencesGroup>
-            <ComboRow title="Interfaces" subtitle="Empty uses every interface">
-              <TagInput label="Interfaces" values={lldp.interfaces ?? []} onChange={(v) => patchLldp({ interfaces: v })} placeholder="eth1" mono />
-            </ComboRow>
+            <TagInput title="Interfaces" help="Empty uses every interface" label="Interfaces" values={lldp.interfaces ?? []} onChange={(v) => patchLldp({ interfaces: v })} placeholder="eth1" mono />
           </PreferencesGroup>
         </>
       )}

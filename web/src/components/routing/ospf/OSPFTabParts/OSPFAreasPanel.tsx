@@ -3,8 +3,9 @@ import { AreaRow } from '@/components/routing/ospf/OSPFTab'
 import { newId } from '@/components/routing/shared'
 import { OSPF_TYPES, OSPFArea } from '@/components/routing/types'
 import { checkCIDR } from '@/lib/validate'
-import { Badge, Button, ComboRow, EmptyState, EntryRow, PreferencesGroup, Sheet, SwitchRow, TagInput } from 'cheval-ui'
-import { Layers, Plus } from 'lucide-react'
+import { Badge, EmptyState, EntryRow, PreferencesGroup, Sheet, SwitchRow, TagInput } from 'cheval-ui'
+import { NewButton } from '@/components/ui/NewButton'
+import { Layers } from 'lucide-react'
 import { useSectionAction } from '@/components/routing/sectionAction'
 import { EntityRow } from '@/components/ui/EntityRow'
 import { NumberRow } from '@/components/ui/NumberRow'
@@ -42,7 +43,7 @@ export function OSPFAreasPanel({
 
   const openRow = rows.find((row) => row._rowId === openRowId) ?? null
 
-  const addButton = <Button variant="suggested" onClick={add}><Plus className="h-4 w-4" aria-hidden="true" />Add Area…</Button>
+  const addButton = <NewButton label="Add Area…" onClick={add} />
 
   useSectionAction('Add Area…', add)
 
@@ -71,13 +72,9 @@ export function OSPFAreasPanel({
                 <SwitchRow title="Totally Stubby (no-summary)" checked={!!openRow.stub_no_summary} onCheckedChange={(v) => upd(openRow._rowId, { stub_no_summary: v || undefined })} />
               )}
               <SelectRow title="Authentication" value={openRow.auth} onChange={(v) => upd(openRow._rowId, { auth: v ?? '' })} options={['simple', 'md5']} noneLabel="none" />
-              <ComboRow title="Networks">
-                <TagInput values={openRow.networks ?? []} onChange={(v) => upd(openRow._rowId, { networks: v })} placeholder="10.0.0.0/24" mono validate={checkCIDR} />
-              </ComboRow>
+              <TagInput title="Networks" values={openRow.networks ?? []} onChange={(v) => upd(openRow._rowId, { networks: v })} placeholder="10.0.0.0/24" mono validate={checkCIDR} />
               <NumberRow title="Default Cost" value={openRow.default_cost} onChange={(v) => upd(openRow._rowId, { default_cost: v })} placeholder="none" />
-              <ComboRow title="Ranges (summarize)">
-                <TagInput values={openRow.ranges ?? []} onChange={(v) => upd(openRow._rowId, { ranges: v.length ? v : undefined })} placeholder="10.0.0.0/16" mono validate={checkCIDR} />
-              </ComboRow>
+              <TagInput title="Ranges (summarize)" values={openRow.ranges ?? []} onChange={(v) => upd(openRow._rowId, { ranges: v.length ? v : undefined })} placeholder="10.0.0.0/16" mono validate={checkCIDR} />
             </PreferencesGroup>
             <ExtraDirectives label="Additional Area Directives" values={openRow.extra} onChange={(v) => upd(openRow._rowId, { extra: v })} placeholder="area 0.0.0.0 shortcut enable" />
           </div>

@@ -1,6 +1,7 @@
 import { EntityRow } from '@/components/ui/EntityRow'
 import { Badge, Button, EmptyState, EntryRow, IntegerEntryRow, PreferencesGroup, Sheet, SwitchRow } from 'cheval-ui'
-import { Plus, Timer } from 'lucide-react'
+import { NewButton } from '@/components/ui/NewButton'
+import { Timer } from 'lucide-react'
 import { useState } from 'react'
 import { useSectionAction } from './sectionAction'
 import { BFDProfile } from './types'
@@ -97,7 +98,7 @@ export function BFDTab({
         <EmptyState
           icon={<Timer />}
           title="No BFD Profiles"
-          action={<Button variant="suggested" onClick={handleAddNew}><Plus className="h-4 w-4" aria-hidden="true" />Add Profile…</Button>}
+          action={<NewButton label="Add Profile…" onClick={handleAddNew} />}
         />
       ) : (
         <PreferencesGroup title="Profiles">

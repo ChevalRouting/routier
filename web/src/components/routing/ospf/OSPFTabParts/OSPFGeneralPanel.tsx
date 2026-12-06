@@ -1,7 +1,7 @@
 import { ExtraDirectives } from '@/components/ExtraDirectives'
 import { OSPFConfig } from '@/components/routing/types'
 import { checkIP } from '@/lib/validate'
-import { ComboRow, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 
 type OSPFGeneralPanelShape = {
   ospf: OSPFConfig
@@ -27,12 +27,8 @@ export function OSPFGeneralPanel({
         />
         <IntegerEntryRow optional title="Reference Bandwidth" value={ospf.reference_bandwidth || null} onValueChange={(v) => upd({ reference_bandwidth: v ?? undefined })} placeholder="auto-cost" min={1} max={4294967} units={BANDWIDTH_UNITS} />
         <IntegerEntryRow optional title="Administrative Distance" value={ospf.distance || null} onValueChange={(v) => upd({ distance: v ?? undefined })} placeholder="110" min={1} max={255} />
-        <ComboRow title="Passive Interfaces">
-          <TagInput values={ospf.passive_interfaces} onChange={(v) => upd({ passive_interfaces: v })} placeholder="eth0" mono />
-        </ComboRow>
-        <ComboRow title="Redistribute">
-          <TagInput values={ospf.redistribute} onChange={(v) => upd({ redistribute: v })} placeholder="connected" />
-        </ComboRow>
+        <TagInput title="Passive Interfaces" values={ospf.passive_interfaces} onChange={(v) => upd({ passive_interfaces: v })} placeholder="eth0" mono />
+        <TagInput title="Redistribute" values={ospf.redistribute} onChange={(v) => upd({ redistribute: v })} placeholder="connected" />
       </PreferencesGroup>
       <ExtraDirectives label="Additional Directives (router ospf)" values={ospf.extra} onChange={(v) => upd({ extra: v })} placeholder="auto-cost reference-bandwidth 100000" />
     </div>

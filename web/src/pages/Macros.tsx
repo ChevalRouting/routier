@@ -3,8 +3,8 @@ import { ApplyDialog } from '@/components/macros/ApplyDialog'
 import { api } from '@/lib/client'
 import { useDataVersion } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
-import { AlertDialog, Badge, Button, EmptyState, MenuButton, PageHeader, ReloadButton, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, type MenuSections } from 'cheval-ui'
-import { Boxes, CloudOff, Ellipsis, Play, Trash2 } from 'lucide-react'
+import { AlertDialog, Badge, Button, EmptyState, type MenuSections, PageHeader, ReloadButton, Spinner, Table, TableActionsCell, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { Boxes, CloudOff, Play, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -82,11 +82,7 @@ export default function Macros() {
                     </TableCell>
                     <TableCell className="text-muted-foreground">{m.created_by} · {new Date(m.created_at).toLocaleDateString()}</TableCell>
                     <TableCell className="text-muted-foreground tabular-nums">{m.apply_count > 0 ? `${m.apply_count}×` : '-'}</TableCell>
-                    <TableCell className="w-[1%] whitespace-nowrap text-right">
-                      <MenuButton label={`Actions for ${m.name}`} tooltip="Actions" sections={menuFor(m)} align="end">
-                        <Ellipsis className="h-4 w-4" aria-hidden="true" />
-                      </MenuButton>
-                    </TableCell>
+                    <TableActionsCell label={`Actions for ${m.name}`} sections={menuFor(m)} />
                   </TableRow>
                 ))}
               </TableBody>

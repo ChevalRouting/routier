@@ -1,6 +1,6 @@
 import { api } from '@/lib/client'
 import { checkCIDR } from '@/lib/validate'
-import { Badge, Button, ComboRow, CopyButton, EntryRow, PreferencesGroup, Segmented, TagInput } from 'cheval-ui'
+import { Badge, Button, CopyButton, EntryRow, PreferencesGroup, Segmented, TagInput } from 'cheval-ui'
 import { NumberRow } from '@/components/ui/NumberRow'
 import { Download } from 'lucide-react'
 import { useState } from 'react'
@@ -100,9 +100,7 @@ export function PeerBody({ peer, onChange }: PeerBodyShape) {
       <PreferencesGroup>
         <EntryRow title="Name" value={peer.name} onChange={(e) => set('name', e.target.value)} placeholder="laptop" />
         <EntryRow title="Endpoint" value={peer.endpoint} onChange={(e) => set('endpoint', e.target.value)} placeholder="peer.example.com:51820" className="font-mono" />
-        <ComboRow title="Allowed IPs">
-          <TagInput values={peer.allowed_ips ?? []} onChange={(v) => set('allowed_ips', v)} placeholder="10.0.0.2/32" mono validate={checkCIDR} />
-        </ComboRow>
+        <TagInput title="Allowed IPs" values={peer.allowed_ips ?? []} onChange={(v) => set('allowed_ips', v)} placeholder="10.0.0.2/32" mono validate={checkCIDR} />
         <NumberRow title="Persistent Keepalive (s)" subtitle="0 disables it" value={peer.keepalive} onChange={(v) => set('keepalive', v ?? 0)} placeholder="0" />
       </PreferencesGroup>
 

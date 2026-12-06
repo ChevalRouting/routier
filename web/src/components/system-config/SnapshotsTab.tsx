@@ -1,8 +1,8 @@
 import type { TypesSnapshotInfo as SnapshotInfo } from '@/api'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { AlertDialog, EmptyState, MenuButton, type MenuSections, NoticeBanner, Pagination, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
-import { Ellipsis, FolderOpen, RotateCcw } from 'lucide-react'
+import { AlertDialog, EmptyState, type MenuSections, NoticeBanner, Pagination, Spinner, Table, TableActionsCell, TableBody, TableCell, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
+import { FolderOpen, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { SnapshotBrowser } from './SnapshotBrowser'
@@ -59,11 +59,7 @@ export function SnapshotsTab({ onChanged }: SnapshotsTabShape) {
                 <TableCell data-title className="font-mono text-xs">{new Date(s.time).toLocaleString()}</TableCell>
                 <TableCell className="font-mono text-xs text-muted-foreground">{s.id}</TableCell>
                 <TableCell>{(s.files ?? []).length}</TableCell>
-                <TableCell data-wide className="text-right">
-                  <MenuButton label={`Actions for ${s.id}`} sections={menu} align="end">
-                    <Ellipsis className="h-4 w-4" />
-                  </MenuButton>
-                </TableCell>
+                <TableActionsCell label={`Actions for ${s.id}`} sections={menu} />
               </TableRow>
               )
             })}

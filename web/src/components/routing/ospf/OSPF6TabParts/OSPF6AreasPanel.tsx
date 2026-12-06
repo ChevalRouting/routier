@@ -3,8 +3,9 @@ import { OSPF6AreaRow } from '@/components/routing/ospf/OSPF6Tab'
 import { newId } from '@/components/routing/shared'
 import { OSPF6Area } from '@/components/routing/types'
 import { checkCIDR } from '@/lib/validate'
-import { Badge, Button, ComboRow, EmptyState, EntryRow, PreferencesGroup, Sheet, SwitchRow, TagInput } from 'cheval-ui'
-import { Layers, Plus } from 'lucide-react'
+import { Badge, EmptyState, EntryRow, PreferencesGroup, Sheet, SwitchRow, TagInput } from 'cheval-ui'
+import { NewButton } from '@/components/ui/NewButton'
+import { Layers } from 'lucide-react'
 import { useSectionAction } from '@/components/routing/sectionAction'
 import { EntityRow } from '@/components/ui/EntityRow'
 import { NumberRow } from '@/components/ui/NumberRow'
@@ -32,7 +33,7 @@ export function OSPF6AreasPanel({ areas, onChange, onDirty }: OSPF6AreasPanelSha
   const upd = (id: number, patch: Partial<OSPF6AreaRow>) =>
     setRows((p) => p.map((r) => (r._rowId === id ? { ...r, ...patch } : r)))
   const openRow = rows.find((row) => row._rowId === openRowId) ?? null
-  const addButton = <Button variant="suggested" onClick={add}><Plus className="h-4 w-4" aria-hidden="true" />Add Area…</Button>
+  const addButton = <NewButton label="Add Area…" onClick={add} />
 
   useSectionAction('Add Area…', add)
 
@@ -60,9 +61,7 @@ export function OSPF6AreasPanel({ areas, onChange, onDirty }: OSPF6AreasPanelSha
               {openRow.type === 'stub' && (
                 <SwitchRow title="Totally Stubby (no-summary)" checked={!!openRow.stub_no_summary} onCheckedChange={(v) => upd(openRow._rowId, { stub_no_summary: v || undefined })} />
               )}
-              <ComboRow title="Ranges">
-                <TagInput values={openRow.ranges ?? []} onChange={(v) => upd(openRow._rowId, { ranges: v })} placeholder="2001:db8::/32" mono validate={checkCIDR} />
-              </ComboRow>
+              <TagInput title="Ranges" values={openRow.ranges ?? []} onChange={(v) => upd(openRow._rowId, { ranges: v })} placeholder="2001:db8::/32" mono validate={checkCIDR} />
               <NumberRow title="Default Cost" value={openRow.default_cost} onChange={(v) => upd(openRow._rowId, { default_cost: v })} placeholder="none" />
             </PreferencesGroup>
             <ExtraDirectives label="Additional Area Directives" values={openRow.extra} onChange={(v) => upd(openRow._rowId, { extra: v })} placeholder="area 0.0.0.0 range 2001:db8::/32 advertise" />

@@ -8,12 +8,16 @@ import {
   type DnsStats,
   type DnsSummary
 } from '@/lib/dnsApi'
-import { Badge, Button, EmptyState, MenuButton, type MenuSections, NoticeBanner, PreferencesGroup, ReloadButton, Row, Spinner, StatStrip, StatusChip, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
-import { Ellipsis, RotateCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Badge, Button, EmptyState, MenuButton, type MenuSections, NoticeBanner, PreferencesGroup, ReloadButton, Row, Spinner, StatStrip, StatusChip, Table, TableActionsCell, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { Ellipsis, Eraser, RefreshCw, RotateCw } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
-export function DnsPanel() {
+interface DnsPanelProps {
+  onActionChange?: (action: React.ReactNode, compact?: React.ReactNode) => void
+}
+
+export function DnsPanel({ onActionChange }: DnsPanelProps) {
   const [summary, setSummary] = useState<DnsSummary | null>(null)
   const [stats, setStats] = useState<DnsStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -74,13 +78,41 @@ export function DnsPanel() {
     }
   }
 
+  const handlers = useRef({ load, flush, restart })
+  handlers.current = { load, flush, restart }
+  const running = summary?.overview?.running ?? false
+
+  useEffect(() => {
+    onActionChange?.(
+      <>
+        <ReloadButton onClick={() => void handlers.current.load()} />
+        <Button onClick={() => void handlers.current.flush()} disabled={busy || !running}>Flush Cache</Button>
+        <Button onClick={() => void handlers.current.restart()} disabled={busy || !running}>Restart</Button>
+      </>,
+      <MenuButton
+        label="DNS Actions"
+        align="end"
+        sections={[
+          [{ key: 'reload', label: 'Reload', icon: RefreshCw, onSelect: () => void handlers.current.load() }],
+          [
+            { key: 'flush', label: 'Flush Cache', icon: Eraser, disabled: busy || !running, onSelect: () => void handlers.current.flush() },
+            { key: 'restart', label: 'Restart', icon: RotateCw, disabled: busy || !running, onSelect: () => void handlers.current.restart() },
+          ],
+        ]}
+      >
+        <Ellipsis className="h-5 w-5 text-primary" aria-hidden="true" />
+      </MenuButton>,
+    )
+  }, [onActionChange, busy, running])
+
+  useEffect(() => () => onActionChange?.(null), [onActionChange])
+
   if (loading) return <Spinner />
 
   if (!summary) {
     return <EmptyState title="No DNS Server" message="Enable dns.server to run a local name server" />
   }
 
-  const running = summary.overview?.running ?? false
   const zones = summary.overview?.zones ?? []
 
   return (
@@ -97,12 +129,6 @@ export function DnsPanel() {
           { key: 'recursed', label: 'Recursion Caused', value: String(statOf(stats, 'queries caused recursion')) },
         ]}
       />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <ReloadButton onClick={() => void load()} />
-        <Button variant="outline" onClick={() => void flush()} disabled={busy || !running}>Flush Cache</Button>
-        <Button variant="outline" onClick={() => void restart()} disabled={busy || !running}>Restart</Button>
-      </div>
 
       <PreferencesGroup title="Listening On">
         <Row title="Listen">
@@ -139,11 +165,7 @@ export function DnsPanel() {
                     <TableCell className="font-mono text-xs">{z.serial || '-'}</TableCell>
                     <TableCell className="tabular-nums">{(z.records ?? []).length}</TableCell>
                     <TableCell><StatusChip intent={z.answered ? 'success' : 'warning'} label={z.answered ? 'yes' : 'no'} /></TableCell>
-                    <TableCell data-wide className="text-right">
-                      <MenuButton label={`Actions for ${z.name}`} sections={menu} align="end">
-                        <Ellipsis className="h-4 w-4" />
-                      </MenuButton>
-                    </TableCell>
+                    <TableActionsCell label={`Actions for ${z.name}`} sections={menu} />
                   </TableRow>
                 )
               })}

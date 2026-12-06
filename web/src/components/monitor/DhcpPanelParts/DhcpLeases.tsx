@@ -1,8 +1,8 @@
 import type { DhcpLeaseView as DhcpLeaseRow, KeaSubnet } from '@/api'
 import { DnsServerSection, LeaseFamily, NO_ZONE, forwardZoneNames, subnetService } from '@/components/monitor/DhcpPanel'
 import { api } from '@/lib/client'
-import { AlertDialog, Badge, Button, ComboRow, EmptyState, EntryRow, MenuButton, type MenuSections, NoticeBanner, Pagination, PreferencesGroup, ReloadButton, Row, SearchInput, Segmented, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, Spinner, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
-import { Ellipsis, Pin, Trash2 } from 'lucide-react'
+import { AlertDialog, Badge, Button, ComboRow, EmptyState, EntryRow, type MenuSections, NoticeBanner, Pagination, PreferencesGroup, ReloadButton, Row, SearchInput, Segmented, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, Spinner, Table, TableActionsCell, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
+import { Pin, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -203,11 +203,7 @@ export function DhcpLeases() {
                         {l.reserved ? 'Reservation' : 'Dynamic'}
                       </Badge>
                     </TableCell>
-                    <TableCell data-wide className="text-right">
-                      <MenuButton label={`Actions for ${ip}`} sections={menu} align="end">
-                        <Ellipsis className="h-4 w-4" />
-                      </MenuButton>
-                    </TableCell>
+                    <TableActionsCell label={`Actions for ${ip}`} sections={menu} />
                   </TableRow>
                 )
               })}

@@ -1,7 +1,8 @@
 import { plural } from '@/lib/utils'
 import { EntityRow } from '@/components/ui/EntityRow'
 import { Badge, Button, EmptyState, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, StatusChip, PreferencesGroup } from 'cheval-ui'
-import { Plus, Radio } from 'lucide-react'
+import { NewButton } from '@/components/ui/NewButton'
+import { Radio } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { RowMenu } from './RowMenu'
@@ -175,7 +176,7 @@ export default function RadvdTab({
         <EmptyState
           icon={<Radio />}
           title="No RADVD Interfaces"
-          action={<Button variant="suggested" onClick={handleAddNew}><Plus className="h-4 w-4" aria-hidden="true" />Add Interface…</Button>}
+          action={<NewButton label="Add Interface…" onClick={handleAddNew} />}
         />
       ) : (
         <PreferencesGroup title="Interfaces">

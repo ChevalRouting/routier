@@ -84,7 +84,8 @@ export function BGPPanel({ onActionChange }: BGPPanelShape) {
   return (
     <div className="space-y-6">
       <StatStrip
-        className="grid-cols-1 sm:grid-cols-3 lg:grid-cols-3"
+        className="grid-cols-1"
+        columns={3}
         items={[
           { key: 'asn', label: 'Local AS', value: <span className="font-mono">{bgp.local_asn}</span> },
           { key: 'router-id', label: 'Router ID', value: <span className="font-mono">{bgp.router_id}</span> },

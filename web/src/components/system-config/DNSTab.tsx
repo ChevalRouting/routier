@@ -4,7 +4,7 @@ import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
 import { checkIP } from '@/lib/validate'
-import { ComboRow, PreferencesGroup, Spinner, TagInput } from 'cheval-ui'
+import { PreferencesGroup, Spinner, TagInput } from 'cheval-ui'
 import { useCallback, useEffect, useState } from 'react'
 
 type DNSTabShape = { onStateChange: OnStateChange }
@@ -29,12 +29,8 @@ export function DNSTab({ onStateChange }: DNSTabShape) {
   return (
     <div className="max-w-3xl space-y-6">
       <PreferencesGroup>
-        <ComboRow title="Nameservers">
-          <TagInput label="Nameservers" values={nameservers} onChange={(v) => { setNameservers(v); markDirty() }} placeholder="8.8.8.8" mono validate={checkIP} />
-        </ComboRow>
-        <ComboRow title="Search Domains">
-          <TagInput label="Search Domains" values={search} onChange={(v) => { setSearch(v); markDirty() }} placeholder="example.com" mono />
-        </ComboRow>
+        <TagInput title="Nameservers" label="Nameservers" values={nameservers} onChange={(v) => { setNameservers(v); markDirty() }} placeholder="8.8.8.8" mono validate={checkIP} />
+        <TagInput title="Search Domains" label="Search Domains" values={search} onChange={(v) => { setSearch(v); markDirty() }} placeholder="example.com" mono />
       </PreferencesGroup>
     </div>
   )

@@ -1,17 +1,16 @@
 import { ZoneTransfers } from '@/components/dns-config/ZoneTransfers'
 import { RecordRows } from '@/components/dns-config/RecordRows'
 import { DnsZone, impliedZoneRecords } from '@/components/dns-config/shared'
-import { Button, TagInput, PreferencesGroup, EntryRow, ComboRow, IntegerEntryRow, Row } from 'cheval-ui'
+import { TagInput, PreferencesGroup, EntryRow, IntegerEntryRow, Row } from 'cheval-ui'
 
 type ZoneEditorShape = {
   zone: DnsZone
   onChange: (z: DnsZone) => void
-  onRemove: () => void
   zones?: DnsZone[]
   onZonesChange?: (z: DnsZone[]) => void
 }
 
-export function ZoneEditor({ zone, onChange, onRemove, zones, onZonesChange }: ZoneEditorShape) {
+export function ZoneEditor({ zone, onChange, zones, onZonesChange }: ZoneEditorShape) {
   const secondary = (zone.primaries ?? []).length > 0
   const soa = zone.soa ?? {}
   const implied = impliedZoneRecords(zone)
@@ -28,15 +27,12 @@ export function ZoneEditor({ zone, onChange, onRemove, zones, onZonesChange }: Z
     <div className="space-y-6">
       <PreferencesGroup
         description={glueMissing ? 'A nameserver inside this zone has no A or AAAA record; BIND rejects the zone without one' : undefined}
-        header={<Button variant="ghost" className="text-destructive" onClick={onRemove}>Remove Zone</Button>}
       >
         <EntryRow title="Zone" value={zone.name} onChange={(e) => onChange({ ...zone, name: e.target.value })} className="font-mono" />
         <EntryRow title="Label" value={zone.label ?? ''} onChange={(e) => onChange({ ...zone, label: e.target.value || undefined })} placeholder="Shown instead of the zone name" />
         <IntegerEntryRow title="Default TTL (s)" optional min={0} value={zone.ttl} onValueChange={(v) => onChange({ ...zone, ttl: v ?? undefined })} placeholder="3600" />
         <EntryRow title="SOA E-Mail" value={soa.email ?? ''} onChange={(e) => onChange({ ...zone, soa: { ...soa, email: e.target.value || undefined } })} placeholder="hostmaster@example.net" className="font-mono" />
-        <ComboRow title="Nameservers">
-          <TagInput label="Nameservers" values={zone.nameservers ?? []} onChange={(v) => onChange({ ...zone, nameservers: v.length ? v : undefined })} placeholder="ns1.example.net." mono />
-        </ComboRow>
+        <TagInput title="Nameservers" label="Nameservers" values={zone.nameservers ?? []} onChange={(v) => onChange({ ...zone, nameservers: v.length ? v : undefined })} placeholder="ns1.example.net." mono />
       </PreferencesGroup>
 
         <ZoneTransfers key={zone.name} zone={zone} onChange={onChange} />

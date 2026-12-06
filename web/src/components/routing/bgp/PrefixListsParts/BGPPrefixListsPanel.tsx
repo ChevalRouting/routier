@@ -7,7 +7,8 @@ import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
 import { useSectionAction } from '@/components/routing/sectionAction'
 import { Badge, Button, Dialog, EmptyState, EntryRow, Row, Sheet, SwitchRow, PreferencesGroup } from 'cheval-ui'
-import { ListFilter, Plus, Trash2 } from 'lucide-react'
+import { NewButton } from '@/components/ui/NewButton'
+import { ListFilter, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 type BGPPrefixListsPanelShape = {
@@ -87,7 +88,7 @@ export function BGPPrefixListsPanel({
         <EmptyState
           icon={<ListFilter />}
           title="No Prefix Lists"
-          action={<Button variant="suggested" onClick={startCreate}><Plus className="h-4 w-4" aria-hidden="true" />Add Prefix List…</Button>}
+          action={<NewButton label="Add Prefix List…" onClick={startCreate} />}
         />
       ) : (
         <PreferencesGroup>

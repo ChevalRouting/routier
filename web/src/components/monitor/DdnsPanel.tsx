@@ -1,6 +1,6 @@
 import { dnsDdns, dnsDdnsDelete, type DnsDdnsZoneView } from '@/lib/dnsApi'
-import { AlertDialog, EmptyState, MenuButton, type MenuSections, NoticeBanner, ReloadButton, Spinner, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
-import { Ellipsis, Trash2 } from 'lucide-react'
+import { AlertDialog, EmptyState, type MenuSections, NoticeBanner, ReloadButton, Spinner, Table, TableActionsCell, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { Trash2 } from 'lucide-react'
 import { plural } from '@/lib/utils'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -100,11 +100,7 @@ export function DdnsPanel() {
                       <TableCell className="font-mono">{r.type}</TableCell>
                       <TableCell className="font-mono">{r.value}</TableCell>
                       <TableCell className="text-muted-foreground">{r.ttl ?? '-'}</TableCell>
-                      <TableCell data-wide className="text-right">
-                        <MenuButton label={`Actions for ${r.name}`} sections={menu} align="end">
-                          <Ellipsis className="h-4 w-4" />
-                        </MenuButton>
-                      </TableCell>
+                      <TableActionsCell label={`Actions for ${r.name}`} sections={menu} />
                     </TableRow>
                   )
                 })}

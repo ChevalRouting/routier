@@ -1,5 +1,5 @@
 import { checkCIDR } from '@/lib/validate'
-import { Badge, ComboRow, EmptyState, EntryRow, MenuButton, PreferencesGroup, Sheet, SwitchRow, TagInput, type MenuItem } from 'cheval-ui'
+import { Badge, EmptyState, EntryRow, MenuButton, PreferencesGroup, Sheet, SwitchRow, TagInput, type MenuItem } from 'cheval-ui'
 import { Layers, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { EntityRow } from '@/components/ui/EntityRow'
@@ -73,17 +73,11 @@ export function BGPAddressFamiliesPanel({
         {open && (
           <div className="space-y-6">
             <PreferencesGroup>
-              <ComboRow title="Networks to Advertise">
-                <TagInput values={open.networks ?? []} onChange={(v) => set({ networks: v })} placeholder="10.0.0.0/24" mono validate={checkCIDR} />
-              </ComboRow>
-              <ComboRow title="Redistribute">
-                <TagInput values={open.redistribute ?? []} onChange={(v) => set({ redistribute: v })} placeholder="connected" />
-              </ComboRow>
+              <TagInput title="Networks to Advertise" values={open.networks ?? []} onChange={(v) => set({ networks: v })} placeholder="10.0.0.0/24" mono validate={checkCIDR} />
+              <TagInput title="Redistribute" values={open.redistribute ?? []} onChange={(v) => set({ redistribute: v })} placeholder="connected" />
               <NumberRow title="Maximum Paths" value={open.maximum_paths} onChange={(v) => set({ maximum_paths: v })} placeholder="1" />
               <SwitchRow title="Default Originate" checked={!!open.default_originate} onCheckedChange={(v) => set({ default_originate: v })} />
-              <ComboRow title="Import VRF">
-                <TagInput values={open.import_vrf ?? []} onChange={(v) => set({ import_vrf: v })} placeholder={vrfNames[0] ?? 'vrf name'} suggestions={vrfNames} />
-              </ComboRow>
+              <TagInput title="Import VRF" values={open.import_vrf ?? []} onChange={(v) => set({ import_vrf: v })} placeholder={vrfNames[0] ?? 'vrf name'} suggestions={vrfNames} />
             </PreferencesGroup>
 
             {isUnicast && (
@@ -95,12 +89,8 @@ export function BGPAddressFamiliesPanel({
             {isUnicast && (
               <PreferencesGroup title="VPN Route Leaking" description="Requires a route distinguisher, matching route targets, and import or export in each VRF">
                 <EntryRow title="Route Distinguisher" value={open.rd ?? ''} onChange={(e) => set({ rd: e.target.value || undefined })} placeholder="65000:1" className="font-mono" />
-                <ComboRow title="Import Route Targets">
-                  <TagInput values={open.rt_vpn_import ?? []} onChange={(v) => set({ rt_vpn_import: v.length ? v : undefined })} placeholder="65000:1" mono />
-                </ComboRow>
-                <ComboRow title="Export Route Targets">
-                  <TagInput values={open.rt_vpn_export ?? []} onChange={(v) => set({ rt_vpn_export: v.length ? v : undefined })} placeholder="65000:1" mono />
-                </ComboRow>
+                <TagInput title="Import Route Targets" values={open.rt_vpn_import ?? []} onChange={(v) => set({ rt_vpn_import: v.length ? v : undefined })} placeholder="65000:1" mono />
+                <TagInput title="Export Route Targets" values={open.rt_vpn_export ?? []} onChange={(v) => set({ rt_vpn_export: v.length ? v : undefined })} placeholder="65000:1" mono />
                 <SwitchRow title="Import VPN" checked={!!open.import_vpn} onCheckedChange={(v) => set({ import_vpn: v || undefined })} />
                 <SwitchRow title="Export VPN" checked={!!open.export_vpn} onCheckedChange={(v) => set({ export_vpn: v || undefined })} />
                 <SwitchRow title="Auto Label" checked={!!open.label_vpn_export_auto} onCheckedChange={(v) => set({ label_vpn_export_auto: v || undefined })} />
@@ -114,15 +104,9 @@ export function BGPAddressFamiliesPanel({
                 <SwitchRow title="All VNIs" checked={!!open.advertise_all_vni} onCheckedChange={(v) => set({ advertise_all_vni: v })} />
                 <SwitchRow title="Default Gateway" checked={!!open.advertise_default_gateway} onCheckedChange={(v) => set({ advertise_default_gateway: v })} />
                 <SwitchRow title="SVI IP" checked={!!open.advertise_svi_ip} onCheckedChange={(v) => set({ advertise_svi_ip: v })} />
-                <ComboRow title="Advertise Address Families">
-                  <TagInput values={open.advertise ?? []} onChange={(v) => set({ advertise: v })} suggestions={['ipv4-unicast', 'ipv6-unicast']} validate={(v) => ['ipv4-unicast', 'ipv6-unicast'].includes(v) ? null : 'Use ipv4-unicast or ipv6-unicast'} mono />
-                </ComboRow>
-                <ComboRow title="Import Route Targets">
-                  <TagInput values={open.route_target_import ?? []} onChange={(v) => set({ route_target_import: v })} placeholder="65001:100" mono />
-                </ComboRow>
-                <ComboRow title="Export Route Targets">
-                  <TagInput values={open.route_target_export ?? []} onChange={(v) => set({ route_target_export: v })} placeholder="65001:100" mono />
-                </ComboRow>
+                <TagInput title="Advertise Address Families" values={open.advertise ?? []} onChange={(v) => set({ advertise: v })} suggestions={['ipv4-unicast', 'ipv6-unicast']} validate={(v) => ['ipv4-unicast', 'ipv6-unicast'].includes(v) ? null : 'Use ipv4-unicast or ipv6-unicast'} mono />
+                <TagInput title="Import Route Targets" values={open.route_target_import ?? []} onChange={(v) => set({ route_target_import: v })} placeholder="65001:100" mono />
+                <TagInput title="Export Route Targets" values={open.route_target_export ?? []} onChange={(v) => set({ route_target_export: v })} placeholder="65001:100" mono />
               </PreferencesGroup>
             )}
           </div>

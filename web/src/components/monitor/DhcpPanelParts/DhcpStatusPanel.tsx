@@ -5,7 +5,11 @@ import { Button, StateChip } from 'cheval-ui'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
-export function DhcpStatusPanel() {
+interface DhcpStatusPanelProps {
+  onActionChange?: (action: React.ReactNode) => void
+}
+
+export function DhcpStatusPanel({ onActionChange }: DhcpStatusPanelProps) {
   const [stats, setStats] = useState<DhcpStats | null>(null)
   const [restarting, setRestarting] = useState(false)
 
@@ -21,7 +25,10 @@ export function DhcpStatusPanel() {
 
   const running = (stats?.services ?? []).some((s) => s.running)
 
-  const restart = async () => {
+
+  useEffect(() => () => onActionChange?.(null), [onActionChange])
+
+  const restart = useCallback(async () => {
     setRestarting(true)
     try {
       await apiRequest('/api/dhcp/restart', { method: 'POST' })
@@ -32,7 +39,11 @@ export function DhcpStatusPanel() {
     } finally {
       setRestarting(false)
     }
-  }
+  }, [load])
+
+  useEffect(() => {
+    onActionChange?.(<Button disabled={!running} busy={restarting} onClick={() => void restart()}>Restart</Button>)
+  }, [onActionChange, running, restarting, restart])
 
   return (
     <div className="space-y-6">
@@ -43,7 +54,6 @@ export function DhcpStatusPanel() {
             <StateChip state={s.running ? 'RUNNING' : 'STOPPED'} />
           </div>
         ))}
-        <Button variant="outline" disabled={!running} busy={restarting} onClick={() => void restart()}>Restart</Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

@@ -216,16 +216,10 @@ export function IfaceForm({ name, iface, vrfNames, parents, transports = [], nic
 
       {!isVxlanBridge && (
         <PreferencesGroup>
-          <ComboRow title="Addresses">
-            <TagInput label="Addresses" values={iface.addresses ?? []} onChange={(v) => set('addresses', v)} placeholder="192.168.1.1/24, dhcp, slaac" mono validate={checkInterfaceAddress} />
-          </ComboRow>
-          <ComboRow title="Proxy Neighbors" subtitle="Answer ARP and NDP on this interface for these addresses (proxy_ndp is turned on for IPv6)">
-            <TagInput label="Proxy Neighbors" values={iface.proxy_neighbors ?? []} onChange={(v) => set('proxy_neighbors', v)} placeholder="10.250.1.2, 2001:db8::2" mono validate={checkIP} />
-          </ComboRow>
+          <TagInput title="Addresses" label="Addresses" values={iface.addresses ?? []} onChange={(v) => set('addresses', v)} placeholder="192.168.1.1/24, dhcp, slaac" mono validate={checkInterfaceAddress} />
+          <TagInput title="Proxy Neighbors" help="Answer ARP and NDP on this interface for these addresses (proxy_ndp is turned on for IPv6)" label="Proxy Neighbors" values={iface.proxy_neighbors ?? []} onChange={(v) => set('proxy_neighbors', v)} placeholder="10.250.1.2, 2001:db8::2" mono validate={checkIP} />
           {!isTunnel && (
-            <ComboRow title="DHCP Options">
-              <TagInput label="DHCP Options" values={iface.dhcp_options ?? []} onChange={(v) => set('dhcp_options', v)} placeholder="option:dns-server,8.8.8.8" />
-            </ComboRow>
+            <TagInput title="DHCP Options" label="DHCP Options" values={iface.dhcp_options ?? []} onChange={(v) => set('dhcp_options', v)} placeholder="option:dns-server,8.8.8.8" />
           )}
         </PreferencesGroup>
       )}

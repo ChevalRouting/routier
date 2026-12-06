@@ -1,7 +1,8 @@
 import { ZoneEditor } from '@/components/dns-config/ZoneEditor'
 import { DnsZone, isReverseZone } from '@/components/dns-config/shared'
 import { Badge, Button, EmptyState, Pagination, PreferencesGroup, Row, SearchInput, Segmented, Sheet, usePagination } from 'cheval-ui'
-import { Globe, Plus, SearchX, Trash2 } from 'lucide-react'
+import { NewButton } from '@/components/ui/NewButton'
+import { Globe, SearchX, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 type ZoneKind = 'all' | 'forward' | 'reverse'
@@ -52,8 +53,8 @@ export function ZoneList({ zones, onChange, onActionChange }: ZoneListShape) {
   useEffect(() => {
     const handleAdd = () => addRef.current()
     onActionChange?.(
-      <Button variant="suggested" onClick={handleAdd}><Plus className="h-4 w-4" />Add Zone</Button>,
-      <Button variant="ghost" size="icon" onClick={handleAdd} aria-label="Add Zone" title="Add Zone"><Plus className="h-6 w-6 text-primary" /></Button>
+      <NewButton label="Add Zone" onClick={handleAdd} />,
+      <NewButton compact label="Add Zone" onClick={handleAdd} />
     )
     return () => onActionChange?.(null)
   }, [onActionChange])
@@ -104,12 +105,12 @@ export function ZoneList({ zones, onChange, onActionChange }: ZoneListShape) {
         onClose={() => setOpen(null)}
         dirty={false}
         title={current ? current.label?.trim() || current.name || 'New Zone' : ''}
+        footer={open !== null && <Button variant="destructive" onClick={() => remove(open)}>Remove Zone</Button>}
       >
         {current && open !== null && (
           <ZoneEditor
             zone={current}
             onChange={(z) => onChange(zones.map((x, j) => (j === open ? z : x)))}
-            onRemove={() => remove(open)}
             zones={zones}
             onZonesChange={onChange}
           />

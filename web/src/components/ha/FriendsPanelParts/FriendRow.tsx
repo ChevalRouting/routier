@@ -1,8 +1,8 @@
 import type { TypesFriendInfo as FriendInfo, TypesFriendStatus as FriendStatus } from '@/api'
 import { EditFriendSheet } from '@/components/ha/FriendsPanel'
 import { api } from '@/lib/client'
-import { AlertDialog, Badge, MenuButton, type MenuSections, StatusChip, TableCell, TableRow } from 'cheval-ui'
-import { Ellipsis, Pencil, Send, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
+import { AlertDialog, Badge, type MenuSections, RowActions, StatusChip, TableCell, TableRow } from 'cheval-ui'
+import { Pencil, Send, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -84,14 +84,14 @@ export function FriendRow({ info, status, onOpen, onChanged }: FriendRowShape) {
 
   return (
     <TableRow openLabel={info.name} onClick={onOpen} rowMenu={menu}>
-      <TableCell data-title>
+      <TableCell data-title className="whitespace-nowrap">
         <div className="font-medium">{info.name}</div>
         {info.hostname && info.hostname !== info.name && <div className="font-mono text-xs text-muted-foreground">{info.hostname}</div>}
       </TableCell>
       <TableCell>
         <div className="space-y-1">
           {reachability(status)}
-          {status && !status.reachable && status.last_error && <div className="text-xs text-muted-foreground break-all">{status.last_error}</div>}
+          {status && !status.reachable && status.last_error && <div className="line-clamp-2 max-w-md break-all text-xs text-muted-foreground" title={status.last_error}>{status.last_error}</div>}
           {status && !status.identity_match && <div className="flex items-center gap-1 text-xs text-danger"><ShieldAlert className="h-3 w-3" />identity mismatch</div>}
           {status?.reachable && !status.encryption && <div className="flex items-center gap-1 text-xs text-warning"><ShieldAlert className="h-3 w-3" />no encryption</div>}
         </div>
@@ -116,9 +116,7 @@ export function FriendRow({ info, status, onOpen, onChanged }: FriendRowShape) {
         {info.fingerprint && <div className="mt-0.5 break-all">{info.fingerprint}</div>}
       </TableCell>
       <TableCell data-wide className="text-right">
-        <MenuButton label={`Actions for ${info.name}`} sections={menu} align="end">
-          <Ellipsis className="h-4 w-4" />
-        </MenuButton>
+        <RowActions label={`Actions for ${info.name}`} sections={menu} />
         {editOpen && <EditFriendSheet info={info} onClose={() => setEditOpen(false)} onSaved={onChanged} />}
         <AlertDialog
           open={confirmRemove}

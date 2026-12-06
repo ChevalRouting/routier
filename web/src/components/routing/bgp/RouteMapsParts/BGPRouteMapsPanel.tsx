@@ -7,7 +7,8 @@ import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
 import { useSectionAction } from '@/components/routing/sectionAction'
 import { Badge, Button, Dialog, EmptyState, EntryRow, Row, Sheet, SwitchRow, PreferencesGroup } from 'cheval-ui'
-import { Plus, Signpost, Trash2 } from 'lucide-react'
+import { NewButton } from '@/components/ui/NewButton'
+import { Signpost, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 type BGPRouteMapsPanelShape = {
@@ -104,7 +105,7 @@ export function BGPRouteMapsPanel({
         <EmptyState
           icon={<Signpost />}
           title="No Route Maps"
-          action={<Button variant="suggested" onClick={startCreate}><Plus className="h-4 w-4" aria-hidden="true" />Add Route Map…</Button>}
+          action={<NewButton label="Add Route Map…" onClick={startCreate} />}
         />
       ) : (
         <PreferencesGroup>

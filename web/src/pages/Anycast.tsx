@@ -6,8 +6,8 @@ import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
 import { Button, EmptyState, PageHeader, Pagination, ReloadButton, Sheet, Spinner, usePagination, PreferencesGroup } from 'cheval-ui'
+import { NewButton } from '@/components/ui/NewButton'
 import {
-  Plus,
   Radio
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -72,10 +72,10 @@ export default function Anycast() {
         action={
           <div className="flex items-center gap-2">
             <ReloadButton onClick={handleClick} />
-            <Button variant="suggested" onClick={handleAddNew}><Plus className="h-4 w-4" />Add Service…</Button>
+            <NewButton label="Add Service…" onClick={handleAddNew} />
           </div>
         }
-        compactAction={<Button variant="ghost" size="icon" onClick={handleAddNew} aria-label="Add Service…" title="Add Service…"><Plus className="h-6 w-6 text-primary" /></Button>}
+        compactAction={<NewButton compact label="Add Service…" onClick={handleAddNew} />}
       />
 
       {services.length === 0 ? (

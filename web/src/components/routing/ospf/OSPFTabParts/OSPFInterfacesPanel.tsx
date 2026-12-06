@@ -4,8 +4,9 @@ import { newId } from '@/components/routing/shared'
 import { OSPF_NETWORK_TYPES, OSPFInterfaceConfig } from '@/components/routing/types'
 import { NumberRow } from '@/components/ui/NumberRow'
 import { SelectRow } from '@/components/ui/SelectRow'
-import { Button, EmptyState, EntryRow, PreferencesGroup, Sheet, SwitchRow , Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
-import { Network, Plus, Trash2 } from 'lucide-react'
+import { EmptyState, EntryRow, PreferencesGroup, Sheet, SwitchRow , Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { NewButton } from '@/components/ui/NewButton'
+import { Network, Trash2 } from 'lucide-react'
 import { RowMenu } from '@/components/routing/RowMenu'
 import { useSectionAction } from '@/components/routing/sectionAction'
 import { useEffect, useRef, useState } from 'react'
@@ -50,7 +51,7 @@ export function OSPFInterfacesPanel({
 
   const openRow = rows.find((row) => row._rowId === openRowId) ?? null
 
-  const addButton = <Button variant="suggested" onClick={add}><Plus className="h-4 w-4" aria-hidden="true" />Add Interface…</Button>
+  const addButton = <NewButton label="Add Interface…" onClick={add} />
 
   useSectionAction('Add Interface…', add)
 

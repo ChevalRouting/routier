@@ -8,10 +8,8 @@ import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
 import { Button, EmptyState, PageHeader, Pagination, ReloadButton, Segmented, Sheet, Spinner, Table, TableBody, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
-import {
-  Network,
-  Plus
-} from 'lucide-react'
+import { NewButton } from '@/components/ui/NewButton'
+import { Network } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -114,10 +112,10 @@ export default function Interfaces() {
         action={
           <div className="flex items-center gap-2">
             <ReloadButton onClick={reloadAll} />
-            <Button variant="suggested" onClick={handleAddNew}><Plus className="h-4 w-4" />Add Interface…</Button>
+            <NewButton label="Add Interface…" onClick={handleAddNew} />
           </div>
         }
-        compactAction={<Button variant="ghost" size="icon" onClick={handleAddNew} aria-label="Add Interface…" title="Add Interface…"><Plus className="h-6 w-6 text-primary" /></Button>}
+        compactAction={<NewButton compact label="Add Interface…" onClick={handleAddNew} />}
       />
 
       {names.length === 0 ? (

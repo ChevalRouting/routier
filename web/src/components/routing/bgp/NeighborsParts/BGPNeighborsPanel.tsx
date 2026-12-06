@@ -4,7 +4,8 @@ import { useSectionAction } from '@/components/routing/sectionAction'
 import { BGPNeighbor } from '@/components/routing/types'
 import { checkIP } from '@/lib/validate'
 import { Badge, Button, EmptyState, Sheet, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
-import { Plus, Trash2, Users } from 'lucide-react'
+import { NewButton } from '@/components/ui/NewButton'
+import { Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 
 type BGPNeighborsPanelShape = {
@@ -50,7 +51,7 @@ export function BGPNeighborsPanel({
         <EmptyState
           icon={<Users />}
           title="No Neighbors"
-          action={<Button variant="suggested" onClick={handleAddNew}><Plus className="h-4 w-4" aria-hidden="true" />Add Neighbor…</Button>}
+          action={<NewButton label="Add Neighbor…" onClick={handleAddNew} />}
         />
       ) : (
         <Table>

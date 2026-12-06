@@ -101,7 +101,7 @@ function InterfaceStatus({ name }: InterfaceStatusShape) {
       {!data && !error && <Spinner />}
       {data && <>
         <Section title="Link Status" fields={{ ...link, ...kind }} />
-        {data.addr && <DetailSection title="Addresses"><CodeBlock className="bg-transparent px-0">{data.addr.trimEnd()}</CodeBlock></DetailSection>}
+        {data.addr && <DetailSection title="Addresses"><CodeBlock className="rounded-none bg-transparent py-0 [box-shadow:none]">{data.addr.trimEnd()}</CodeBlock></DetailSection>}
         {isRecord(info_data) && <Section title={`${String(info.info_kind ?? 'Interface')} details`} fields={info_data} />}
         {isRecord(info_slave_data) && <Section title={`${String(info.info_slave_kind ?? 'Interface')} member details`} fields={info_slave_data} />}
         {bond && <>

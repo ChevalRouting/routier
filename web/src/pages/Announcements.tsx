@@ -1,8 +1,9 @@
 import type { TypesAnnouncement as Announcement, TypesAnnouncementLevelEnum as AnnouncementLevel } from '@/api'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { AlertDialog, Badge, Button, ChoiceRow, EmptyState, MenuButton, PageHeader, PreferencesGroup, Sheet, Spinner, SwitchRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextAreaRow, type MenuSections } from 'cheval-ui'
-import { Ellipsis, Megaphone, Plus, Trash2 } from 'lucide-react'
+import { AlertDialog, Badge, Button, ChoiceRow, EmptyState, type MenuSections, PageHeader, PreferencesGroup, Sheet, Spinner, SwitchRow, Table, TableActionsCell, TableBody, TableCell, TableHead, TableHeader, TableRow, TextAreaRow } from 'cheval-ui'
+import { NewButton } from '@/components/ui/NewButton'
+import { Megaphone, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -119,9 +120,7 @@ export default function Announcements() {
       <PageHeader
         title="Announcements"
         action={(
-          <Button variant="suggested" onClick={() => setAdding(true)}>
-            <Plus className="h-4 w-4" />New Announcement…
-          </Button>
+          <NewButton label="New Announcement…" onClick={() => setAdding(true)} />
         )}
         compactAction={(
           <Button variant="ghost" size="icon" onClick={() => setAdding(true)} aria-label="New Announcement…" title="New Announcement…">
@@ -152,11 +151,7 @@ export default function Announcements() {
                 <TableCell data-title className="whitespace-pre-wrap break-words">{a.message}</TableCell>
                 <TableCell><Badge variant="outline">{a.level}</Badge></TableCell>
                 <TableCell>{a.enabled ? <span className="text-muted-foreground">Enabled</span> : <Badge variant="secondary">disabled</Badge>}</TableCell>
-                <TableCell className="w-[1%] whitespace-nowrap text-right">
-                  <MenuButton label="Actions for Announcement" tooltip="Actions" sections={menuFor(a)} align="end">
-                    <Ellipsis className="h-4 w-4" aria-hidden="true" />
-                  </MenuButton>
-                </TableCell>
+                <TableActionsCell label="Actions for Announcement" sections={menuFor(a)} />
               </TableRow>
             ))}
           </TableBody>

@@ -1,7 +1,7 @@
 import { RowMenu } from '@/components/routing/RowMenu'
 import { NameChoiceRow } from '@/components/routing/shared'
 import { BGPNeighborAF, STANDARD_AFS } from '@/components/routing/types'
-import { ComboRow, IntegerEntryRow, MenuButton, PreferencesGroup, Row, SwitchRow, TableGroup, TagInput } from 'cheval-ui'
+import { IntegerEntryRow, MenuButton, PreferencesGroup, Row, SwitchRow, TableGroup, TagInput } from 'cheval-ui'
 import { Plus } from 'lucide-react'
 
 type NeighborAFEditorShape = {
@@ -65,9 +65,7 @@ export function NeighborAFEditor({
             <NameChoiceRow title="Outbound Prefix List" value={af.prefix_list_out} onChange={(v) => upd(afName, { prefix_list_out: v })} names={prefixListNames} />
             <NameChoiceRow title="Inbound Route Map" value={af.route_map_in} onChange={(v) => upd(afName, { route_map_in: v })} names={routeMapNames} />
             <NameChoiceRow title="Outbound Route Map" value={af.route_map_out} onChange={(v) => upd(afName, { route_map_out: v })} names={routeMapNames} />
-            <ComboRow title="Additional Directives">
-              <TagInput values={af.extra ?? []} onChange={(v) => upd(afName, { extra: v.length ? v : undefined })} placeholder="send-community extended" mono />
-            </ComboRow>
+            <TagInput title="Additional Directives" values={af.extra ?? []} onChange={(v) => upd(afName, { extra: v.length ? v : undefined })} placeholder="send-community extended" mono />
           </PreferencesGroup>
         )
       })}

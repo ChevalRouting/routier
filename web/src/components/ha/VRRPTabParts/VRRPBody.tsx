@@ -1,7 +1,7 @@
 import { VRRPInstance } from '@/components/ha/types'
 import { VRRPPrependGroup } from '@/components/ha/VRRPTabParts/VRRPPrependGroup'
 import { checkIPOrCIDR } from '@/lib/validate'
-import { ComboRow, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 import { SelectRow } from '@/components/ui/SelectRow'
 
 type VRRPBodyShape = {
@@ -21,9 +21,7 @@ export function VRRPBody({ v, ifaceNames, onChange }: VRRPBodyShape) {
         <IntegerEntryRow title="VRRP ID" optional min={1} max={255} value={v.id || null} onValueChange={(val) => set('id', val ?? 0)} placeholder="1" />
         <IntegerEntryRow title="Priority" optional min={1} max={254} value={v.priority || null} onValueChange={(val) => set('priority', val ?? 0)} placeholder="100" />
         <SelectRow title="Transport" value={v.transport} onChange={(val) => set('transport', val)} options={ifaceNames} noneLabel="Same as interface" />
-        <ComboRow title="Virtual IPs">
-          <TagInput values={v.vips ?? []} onChange={(val) => set('vips', val)} placeholder="10.0.0.1/24" mono validate={checkIPOrCIDR} />
-        </ComboRow>
+        <TagInput title="Virtual IPs" values={v.vips ?? []} onChange={(val) => set('vips', val)} placeholder="10.0.0.1/24" mono validate={checkIPOrCIDR} />
         <EntryRow title="Password" type="password" value={v.password ?? ''} onChange={(e) => set('password', e.target.value)} />
         <SwitchRow title="Allow Inbound" subtitle="Opens the VRRP protocol on this interface in the firewall" checked={!!v.allow_inbound} onCheckedChange={(val) => set('allow_inbound', val)} />
       </PreferencesGroup>

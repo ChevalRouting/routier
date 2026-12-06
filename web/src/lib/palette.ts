@@ -1,31 +1,31 @@
 
 export const PROTO = {
-  routier: '#16a34a',
-  static: '#22c55e',
-  ospf: '#9333ea',
-  ospf6: '#0d9488',
-  bgp: '#2563eb',
-  zebra: '#3b82f6',
-  kernel: '#6b7280',
-  boot: '#9ca3af',
-  dhcp: '#f59e0b',
-  dhcpcd: '#f59e0b',
-  ra: '#06b6d4',
+  routier: '#248a3d',
+  static: '#34c759',
+  ospf: '#af52de',
+  ospf6: '#00a39b',
+  bgp: '#007aff',
+  zebra: '#32ade6',
+  kernel: '#8e8e93',
+  boot: '#aeaeb2',
+  dhcp: '#ff9500',
+  dhcpcd: '#ff9500',
+  ra: '#30b0c7',
 } as const
 
 export const TOPO = {
-  bgp: '#2563eb',
-  static: '#16a34a',
-  ospf: '#9333ea',
-  ospf6: '#0d9488',
-  anycast: '#ea580c',
-  tunnel: '#0891b2',
-  wireguard: '#4f46e5',
-  vrrp: '#0f766e',
-  vrf: '#b45309',
+  bgp: '#007aff',
+  static: '#248a3d',
+  ospf: '#af52de',
+  ospf6: '#00a39b',
+  anycast: '#c93400',
+  tunnel: '#0071a4',
+  wireguard: '#5856d6',
+  vrrp: '#d30f45',
+  vrf: '#7f6545',
 } as const
 
-const FALLBACK = '#6b7280'
+const FALLBACK = '#8e8e93'
 
 export function protoColor(protocol: string): string {
   const p = protocol.toLowerCase()

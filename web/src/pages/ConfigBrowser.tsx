@@ -2,7 +2,7 @@ import { DraftControls } from '@/components/DraftControls'
 import { SectionCard, orderedSections } from '@/components/ConfigView'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Textarea, Button, Card, CardContent, PageHeader, Spinner, useClipboard, Segmented, ReloadButton } from 'cheval-ui'
+import { Textarea, Button, Card, CardContent, CodeView, PageHeader, Spinner, useClipboard, Segmented, ReloadButton } from 'cheval-ui'
 import { Check, Copy, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -145,9 +145,7 @@ export default function ConfigBrowser() {
                 }}
               />
             ) : (
-              <pre className="whitespace-pre-wrap break-all p-4 text-xs font-mono leading-5 text-foreground">
-                {yamlText || '# empty config'}
-              </pre>
+              <CodeView code={yamlText || '# empty config'} lineNumbers label="Configuration YAML" className="rounded-none bg-transparent [box-shadow:none]" />
             )}
           </CardContent>
         </Card>

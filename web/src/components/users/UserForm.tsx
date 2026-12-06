@@ -1,6 +1,6 @@
 import { activeBaseUrl } from '@/lib/instance'
 import { getToken } from '@/lib/utils'
-import { Button, ComboRow, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { Button, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -90,12 +90,8 @@ export function UserFields({ user, onChange }: UserFieldsShape) {
       </PreferencesGroup>
 
       <PreferencesGroup title="Access">
-        <ComboRow title="Groups" subtitle="Additional groups for this account">
-          <TagInput values={user.groups ?? []} onChange={(v) => set('groups', v)} placeholder="Add group…" />
-        </ComboRow>
-        <ComboRow title="SSH Keys" subtitle="Public keys allowed to sign in">
-          <TagInput values={user.ssh_keys ?? []} onChange={(v) => set('ssh_keys', v)} placeholder="ssh-ed25519 AAAA…" mono />
-        </ComboRow>
+        <TagInput title="Groups" help="Additional groups for this account" values={user.groups ?? []} onChange={(v) => set('groups', v)} placeholder="Add group…" />
+        <TagInput title="SSH Keys" help="Public keys allowed to sign in" values={user.ssh_keys ?? []} onChange={(v) => set('ssh_keys', v)} placeholder="ssh-ed25519 AAAA…" mono />
       </PreferencesGroup>
     </div>
   )

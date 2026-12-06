@@ -1,8 +1,8 @@
 import { resultBadge } from '@/components/system-config/shared'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Badge, Button, Dialog, EmptyState, MenuButton, type MenuSections, NoticeBanner, Pagination, ReloadButton, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
-import { Ellipsis, FileText, FolderOpen, History } from 'lucide-react'
+import { Badge, Button, Dialog, EmptyState, type MenuSections, NoticeBanner, Pagination, ReloadButton, Spinner, Table, TableActionsCell, TableBody, TableCell, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
+import { FileText, FolderOpen, History } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { CodeBlock } from '@/components/ui/CodeBlock'
 import type { TypesSnapshotInfo } from '@/api'
@@ -87,11 +87,7 @@ export function ApplyHistoryTab({ onActionChange }: ApplyHistoryTabShape) {
                   <TableCell className="font-mono text-xs text-muted-foreground">
                     {r.snap_id ? <span>{r.snap_id}{snapshotData && !snapshots.has(r.snap_id) ? ' (unavailable)' : ''}</span> : '-'}
                   </TableCell>
-                  <TableCell data-wide className="text-right">
-                    <MenuButton label={`Actions for ${r.id}`} sections={menu} align="end">
-                      <Ellipsis className="h-4 w-4" />
-                    </MenuButton>
-                  </TableCell>
+                  <TableActionsCell label={`Actions for ${r.id}`} sections={menu} />
                 </TableRow>
               )
             })}

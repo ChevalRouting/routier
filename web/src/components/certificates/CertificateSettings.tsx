@@ -8,7 +8,7 @@ import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
 import { checkPort } from '@/lib/validate'
-import { ComboRow, EntryRow, NoticeBanner, PreferencesGroup, Row, Segmented, Spinner, TagInput } from 'cheval-ui'
+import { EntryRow, NoticeBanner, PreferencesGroup, Row, Segmented, Spinner, TagInput } from 'cheval-ui'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -191,9 +191,7 @@ export function CertificateSettings({ onStateChange }: CertificateSettingsShape)
             className="font-mono"
           />
           <EntryRow title="Contact Email" type="email" value={email} onChange={(e) => edit(setEmail)(e.target.value)} />
-          <ComboRow title="Domains">
-            <TagInput label="Domains" values={domains} mono placeholder="router.example.com" validate={validDomain} onChange={edit(setDomains)} />
-          </ComboRow>
+          <TagInput title="Domains" label="Domains" values={domains} mono placeholder="router.example.com" validate={validDomain} onChange={edit(setDomains)} />
           <EntryRow
             title="Challenge Port"
             value={httpPort}

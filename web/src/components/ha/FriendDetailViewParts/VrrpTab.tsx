@@ -4,8 +4,8 @@ import type {
 import { LoadingState, VrrpConfigInstance } from '@/components/ha/FriendDetailView'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Badge, Button, ComboRow, EmptyState, IntegerEntryRow, MenuButton, type MenuSections, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StateChip, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow, TagInput } from 'cheval-ui'
-import { Ellipsis, Trash2 } from 'lucide-react'
+import { Badge, Button, ComboRow, EmptyState, IntegerEntryRow, type MenuSections, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StateChip, Table, TableActionsCell, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow, TagInput } from 'cheval-ui'
+import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -111,11 +111,7 @@ export function VrrpTab({ friendName, vrrpStatus }: VrrpTabShape) {
                     </TableCell>
                     <TableCell>{s ? <StateChip state={s.state} /> : '-'}</TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">{s?.master_ip || '-'}</TableCell>
-                    <TableCell data-wide className="text-right">
-                      <MenuButton label={`Actions for ${v.name || ifn}`} sections={menu} align="end">
-                        <Ellipsis className="h-4 w-4" />
-                      </MenuButton>
-                    </TableCell>
+                    <TableActionsCell label={`Actions for ${v.name || ifn}`} sections={menu} />
                   </TableRow>
                 )
               })}
@@ -151,9 +147,7 @@ export function VrrpTab({ friendName, vrrpStatus }: VrrpTabShape) {
           </ComboRow>
           <IntegerEntryRow title="VRID" optional min={1} max={255} value={vrid} onValueChange={setVrid} placeholder="51" />
           <IntegerEntryRow title="Priority" optional min={1} max={254} value={priority} onValueChange={setPriority} placeholder="150" />
-          <ComboRow title="Virtual IPs">
-            <TagInput values={vips} onChange={setVips} placeholder="10.0.0.1/24" mono />
-          </ComboRow>
+          <TagInput title="Virtual IPs" values={vips} onChange={setVips} placeholder="10.0.0.1/24" mono />
         </PreferencesGroup>
       )}
     </div>

@@ -1,7 +1,7 @@
 import type { TypesArtifactContent, TypesFailureRecord } from '@/api'
 import type { ApplyFailure } from '@/lib/applyFailure'
 import { api, apiRequest } from '@/lib/client'
-import { Button, ChoiceRow, Dialog, NoticeBanner, PreferencesGroup, Spinner } from 'cheval-ui'
+import { Button, ChoiceRow, CodeView, Dialog, NoticeBanner, PreferencesGroup, Spinner } from 'cheval-ui'
 import { useEffect, useState } from 'react'
 
 type ApplyFailureModalShape = { failure: ApplyFailure; onClose: () => void }
@@ -86,7 +86,7 @@ export default function ApplyFailureModal({ failure, onClose }: ApplyFailureModa
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">Apply Log</h3>
           {failure.logID && <p className="font-mono text-xs text-muted-foreground">{failure.logID}</p>}
-          {logs !== null ? <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded bg-muted/40 p-3 text-xs">{logs || 'No log output was recorded.'}</pre>
+          {logs !== null ? <CodeView code={logs} wrap label="Apply log" emptyLabel="No log output was recorded." className="max-h-[60vh]" />
             : !loading && !failure.logID && <p className="text-xs text-muted-foreground">No apply log</p>}
         </div>
         <div className="space-y-2">
@@ -101,8 +101,7 @@ export default function ApplyFailureModal({ failure, onClose }: ApplyFailureModa
               />
             </PreferencesGroup>
             {artifactError && <NoticeBanner intent="danger">{artifactError}</NoticeBanner>}
-            {content !== null ? <pre className="max-h-80 overflow-auto rounded bg-muted/40 p-3 text-xs">{content.split('\n').map((line, index) =>
-              <span key={index} className={`block ${errorLines.has(index + 1) ? 'bg-danger/15 text-danger' : ''}`}><span className="mr-4 inline-block w-8 select-none text-right text-muted-foreground">{index + 1}</span>{line || ' '}</span>)}</pre>
+            {content !== null ? <CodeView code={content} lineNumbers highlight={errorLines} label={artifact} className="max-h-80" />
               : !artifactError && <p role="status" className="text-xs text-muted-foreground">Loading artifact…</p>}
           </> : !loading && <p className="text-xs text-muted-foreground">No rendered artifacts</p>}
         </div>
