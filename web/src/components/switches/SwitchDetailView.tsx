@@ -113,7 +113,7 @@ export function SwitchDetailView({ name }: SwitchDetailViewShape) {
       <PageHeader
         title={name}
         description={[model?.name, definition?.host ?? current?.host].filter(Boolean).join(' · ')}
-        back={{ to: '/switches', label: 'Switches' }}
+        back={{ to: '/switches', label: 'Switches', history: true }}
         action={actions}
         compactAction={compactAction}
       />

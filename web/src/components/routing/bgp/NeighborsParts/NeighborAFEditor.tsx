@@ -1,7 +1,7 @@
 import { RowMenu } from '@/components/routing/RowMenu'
 import { NameChoiceRow } from '@/components/routing/shared'
 import { BGPNeighborAF, STANDARD_AFS } from '@/components/routing/types'
-import { IntegerEntryRow, MenuButton, PreferencesGroup, Row, SwitchRow, TableGroup, TagInput } from 'cheval-ui'
+import { IntegerEntryRow, PullDownButton, PreferencesGroup, Row, SwitchRow, TableGroup, TagInput } from 'cheval-ui'
 import { Plus } from 'lucide-react'
 
 type NeighborAFEditorShape = {
@@ -35,9 +35,7 @@ export function NeighborAFEditor({
       title="Per-Neighbor Address Families"
       className="space-y-4"
       header={available.length > 0 && (
-        <MenuButton label="Add Address Family" sections={[available.map((af) => ({ key: af, label: af, onSelect: () => add(af) }))]} className="h-[var(--control-height-sm)] px-2">
-          <Plus className="h-4 w-4" aria-hidden="true" />Add Address Family
-        </MenuButton>
+        <PullDownButton label="Add Address Family" icon={Plus} sections={[available.map((af) => ({ key: af, label: af, onSelect: () => add(af) }))]} />
       )}
     >
       {configured.length === 0 && (

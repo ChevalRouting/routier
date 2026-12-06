@@ -1,4 +1,4 @@
-import { Button, ChoiceRow, ComboRow, EntryRow, PreferencesGroup } from 'cheval-ui'
+import { ChoiceRow, ComboRow, EntryRow, PreferencesGroup, ToggleChips } from 'cheval-ui'
 import { BOND_MODES } from '@/lib/switchPortEdit'
 
 type BondFieldsShape = {
@@ -19,13 +19,7 @@ export function BondFields({ name, mode, members, candidates, onName, onMode, on
       <EntryRow title="Name" value={name} onChange={(e) => onName(e.target.value)} className="font-mono" />
       <ChoiceRow title="Mode" value={mode} choices={BOND_MODES.map((value) => ({ value, label: value }))} onChange={onMode} />
       <ComboRow title="Members">
-        <div className="flex flex-wrap gap-1.5">
-          {candidates.map((port) => (
-            <Button key={port} size="sm" variant={members.includes(port) ? 'suggested' : 'outline'} aria-pressed={members.includes(port)} className="font-mono" onClick={() => handleToggle(port)}>
-              {port}
-            </Button>
-          ))}
-        </div>
+        <ToggleChips label="Members" mono options={candidates.map((port) => ({ value: port }))} selected={members} onToggle={handleToggle} />
       </ComboRow>
     </PreferencesGroup>
   )

@@ -161,7 +161,7 @@ export function BGPPrefixListsPanel({
         </PreferencesGroup>
       </Dialog>
 
-      <Sheet open={openName !== null} onClose={() => setOpenName(null)} title={openName ? `Prefix List ${openName}` : 'Prefix List'} dirty={false}>
+      <Sheet open={openName !== null} onClose={() => setOpenName(null)} title={openName ? `Prefix List ${openName}` : 'Prefix List'} dirty={false} className="max-w-2xl">
         {openName !== null && local[openName] && (
           <div className="space-y-6">
             <PreferencesGroup>

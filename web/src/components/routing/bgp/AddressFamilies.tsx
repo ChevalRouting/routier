@@ -1,5 +1,5 @@
 import { checkCIDR } from '@/lib/validate'
-import { Badge, EmptyState, EntryRow, MenuButton, PreferencesGroup, Sheet, SwitchRow, TagInput, type MenuItem } from 'cheval-ui'
+import { Badge, EmptyState, EntryRow, PullDownButton, PreferencesGroup, Sheet, SwitchRow, TagInput, type MenuItem } from 'cheval-ui'
 import { Layers, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { EntityRow } from '@/components/ui/EntityRow'
@@ -43,9 +43,7 @@ export function BGPAddressFamiliesPanel({
   const addItems: MenuItem[][] = [available.map((af) => ({ key: af, label: af, onSelect: () => add(af) }))]
 
   const addButton = (
-    <MenuButton label="Add Address Family" sections={addItems} className="h-[var(--control-height)] px-2.5">
-      <Plus className="h-4 w-4" aria-hidden="true" />Add Address Family
-    </MenuButton>
+    <PullDownButton label="Add Address Family" icon={Plus} suggested sections={addItems} />
   )
 
   useSectionMenu(available.length ? 'Add Address Family' : null, available.map((af) => ({ key: af, label: af })), add)

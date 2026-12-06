@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
-const BACK = { to: '/system?system-config=users', label: 'Users' }
+const BACK = { to: '/system?system-config=users', label: 'Users', history: true }
 
 export default function UserDetail() {
   const { name = '' } = useParams()

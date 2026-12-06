@@ -2,14 +2,14 @@ import { DraftControls } from '@/components/DraftControls'
 import type { TypesSystemNic as SystemNic } from '@/api'
 import { IfaceCard } from '@/components/interfaces/IfaceCard'
 import { IfaceForm } from '@/components/interfaces/IfaceForm'
-import { emptyIface, Iface, IfaceMap, IfaceRow, matchNic, NEW_KEY } from '@/components/interfaces/shared'
+import { emptyIface, Iface, IfaceMap, IfaceRow, ifaceMatches, matchNic, NEW_KEY } from '@/components/interfaces/shared'
 import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
-import { Button, EmptyState, PageHeader, Pagination, ReloadButton, Segmented, Sheet, Spinner, Table, TableBody, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
+import { Button, EmptyState, PageHeader, Pagination, ReloadButton, SearchInput, Segmented, Sheet, Spinner, Table, TableBody, TableHead, TableHeader, TableRow, useMediaQuery, usePagination } from 'cheval-ui'
 import { NewButton } from '@/components/ui/NewButton'
-import { Network } from 'lucide-react'
+import { Network, SearchX } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -43,6 +43,8 @@ export default function Interfaces() {
   const [openSheet, setOpenSheet] = useState<string | null>(null)
   const [formDraft, setFormDraft] = useState<Iface | null>(null)
   const [pendingName, setPendingName] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const phone = useMediaQuery('(max-width: 767px)')
   const { isDirty, markDirty, save, saving, reset } = usePageSave('interfaces')
 
   useDataRefresh(() => { setEntries(null); reset() })
@@ -98,7 +100,8 @@ export default function Interfaces() {
 
   const names = Object.keys(current)
   const parentNames = names.filter((n) => current[n].type !== 'tunnel' && current[n].type !== 'vlan')
-  const { page, setPage, totalPages, pageItems, total, pageSize } = usePagination(names, 12)
+  const shown = names.filter((n) => ifaceMatches(query, n, current[n], nicFor(current[n], n)))
+  const { page, setPage, totalPages, pageItems, total, pageSize } = usePagination(shown, 12)
 
   const setViewMode = (v: 'cards' | 'list') => { localStorage.setItem('interfaces-view', v); setView(v) }
 
@@ -111,6 +114,7 @@ export default function Interfaces() {
         title="Interfaces"
         action={
           <div className="flex items-center gap-2">
+            <SearchInput value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} placeholder="Name or address" aria-label="Search interfaces" className="w-56" />
             <ReloadButton onClick={reloadAll} />
             <NewButton label="Add Interface…" onClick={handleAddNew} />
           </div>
@@ -127,7 +131,10 @@ export default function Interfaces() {
         />
       ) : (
         <div className="space-y-3">
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {phone && (
+              <SearchInput value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} placeholder="Name or address" aria-label="Search interfaces" className="min-w-0 flex-1" />
+            )}
             <Segmented
               value={view}
               onChange={setViewMode}
@@ -135,7 +142,9 @@ export default function Interfaces() {
               options={[{ value: 'cards', label: 'Cards' }, { value: 'list', label: 'List' }]}
             />
           </div>
-          {view === 'cards' ? (
+          {shown.length === 0 ? (
+            <EmptyState icon={<SearchX />} title="No Matching Interfaces" message={`Nothing matches “${query.trim()}”`} />
+          ) : view === 'cards' ? (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {pageItems.map((name) => (
                 <IfaceCard

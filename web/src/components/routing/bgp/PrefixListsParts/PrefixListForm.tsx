@@ -2,7 +2,7 @@ import { PREFIX_PRESETS, PrefixListRow } from '@/components/routing/bgp/PrefixLi
 import { newId } from '@/components/routing/shared'
 import { PrefixEntry } from '@/components/routing/types'
 import { RowMenu } from '@/components/routing/RowMenu'
-import { Button, Input, MenuButton, NumberInput, PreferencesGroup, Row, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { Button, Input, PullDownButton, NumberInput, PreferencesGroup, Row, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
 import { Plus, Trash2 } from 'lucide-react'
 
 type PrefixListFormShape = {
@@ -28,14 +28,11 @@ export function PrefixListForm({
       title="Entries"
       header={(
         <>
-          <MenuButton
+          <PullDownButton
             label="Add From Preset"
             sections={[PREFIX_PRESETS.map((p) => ({ key: p.label, label: `${p.label} (${p.desc})`, onSelect: () => applyPreset(p.entries) }))]}
-            className="h-[var(--control-height-sm)] px-2"
-          >
-            Add From Preset
-          </MenuButton>
-          <Button variant="ghost" size="sm" onClick={addEntry}>
+          />
+          <Button onClick={addEntry}>
             <Plus className="h-4 w-4" aria-hidden="true" />Add Entry
           </Button>
         </>
@@ -49,11 +46,11 @@ export function PrefixListForm({
         <Table cards={false}>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-20">Seq</TableHead>
-              <TableHead className="w-28">Action</TableHead>
+              <TableHead className="w-16">Seq</TableHead>
+              <TableHead className="w-24">Action</TableHead>
               <TableHead>Prefix</TableHead>
-              <TableHead className="w-20">GE</TableHead>
-              <TableHead className="w-20">LE</TableHead>
+              <TableHead className="w-16">GE</TableHead>
+              <TableHead className="w-16">LE</TableHead>
               <TableHead className="w-[1%]" />
             </TableRow>
           </TableHeader>
@@ -65,12 +62,12 @@ export function PrefixListForm({
                     value={row.seq || undefined}
                     onChange={(v) => upd(row._id, { seq: v ?? 0 })}
                     aria-label="Sequence"
-                    className="w-16 font-mono"
+                    className="w-14 font-mono"
                   />
                 </TableCell>
                 <TableCell>
                   <Select value={row.action} onValueChange={(v) => upd(row._id, { action: v as 'permit' | 'deny' })}>
-                    <SelectTrigger aria-label="Action" className="w-24 font-mono"><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Action" className="w-[5.5rem] font-mono"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="permit">permit</SelectItem>
                       <SelectItem value="deny">deny</SelectItem>
@@ -83,7 +80,7 @@ export function PrefixListForm({
                     onChange={(e) => upd(row._id, { prefix: e.target.value })}
                     placeholder="10.0.0.0/8 or any"
                     aria-label="Prefix"
-                    className="font-mono"
+                    className="min-w-[9rem] font-mono"
                   />
                 </TableCell>
                 <TableCell>
@@ -92,7 +89,7 @@ export function PrefixListForm({
                     onChange={(v) => upd(row._id, { ge: v })}
                     placeholder="–"
                     aria-label="Minimum Length"
-                    className="w-16 font-mono"
+                    className="w-14 font-mono"
                   />
                 </TableCell>
                 <TableCell>
@@ -101,7 +98,7 @@ export function PrefixListForm({
                     onChange={(v) => upd(row._id, { le: v })}
                     placeholder="–"
                     aria-label="Maximum Length"
-                    className="w-16 font-mono"
+                    className="w-14 font-mono"
                   />
                 </TableCell>
                 <TableCell className="w-[1%] whitespace-nowrap text-right">

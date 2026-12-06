@@ -1,9 +1,6 @@
 import { plural } from '@/lib/utils'
 import { EntityRow } from '@/components/ui/EntityRow'
-import { Badge, Button, Input, Label, StatusChip } from 'cheval-ui'
-import {
-  Plus, Trash2
-} from 'lucide-react'
+import { Badge, KeyValueEditor, type KeyValueEntry, StatusChip } from 'cheval-ui'
 
 export interface HTTPCheck {
   verb?: string
@@ -64,43 +61,21 @@ export interface HeadersEditorProps {
 }
 
 export function HeadersEditor({ headers, onChange }: HeadersEditorProps) {
-  const entries = Object.entries(headers)
-
-  const set = (oldKey: string, newKey: string, val: string) => {
-    const next: Record<string, string> = {}
-    for (const [k, v] of Object.entries(headers)) {
-      next[k === oldKey ? newKey : k] = k === oldKey ? val : v
-    }
-    onChange(next)
-  }
-
-  const remove = (key: string) => {
-    const next = { ...headers }
-    delete next[key]
-    onChange(next)
-  }
+  const entries = Object.entries(headers).map(([key, value]) => ({ key, value }))
+  const handleChange = (next: KeyValueEntry[]) => onChange(Object.fromEntries(next.map((entry) => [entry.key, entry.value])))
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
-        <Label>Headers</Label>
-        <Button type="button" variant="outline" size="sm" onClick={() => onChange({ ...headers, '': '' })} className="gap-1.5">
-          <Plus className="h-4 w-4" />Add Header
-        </Button>
-      </div>
-      {entries.length === 0 && (
-        <p className="text-sm text-muted-foreground">No custom headers</p>
-      )}
-      {entries.map(([k, v], idx) => (
-        <div key={idx} className="flex flex-wrap items-center gap-1.5">
-          <Input value={k} onChange={(e) => set(k, e.target.value, v)} placeholder="Header-Name" aria-label="Header Name" className="min-w-0 flex-1 basis-48 font-mono" />
-          <Input value={v} onChange={(e) => set(k, k, e.target.value)} placeholder="value" aria-label="Header Value" className="min-w-0 flex-[2] basis-64 font-mono" />
-          <Button type="button" variant="ghost" size="icon" onClick={() => remove(k)} aria-label="Remove Header" title="Remove Header" className="shrink-0 text-muted-foreground hover:text-destructive">
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      ))}
-    </div>
+    <KeyValueEditor
+      title="Headers"
+      entries={entries}
+      onChange={handleChange}
+      keyLabel="Header Name"
+      valueLabel="Header Value"
+      keyPlaceholder="Header-Name"
+      valuePlaceholder="value"
+      addLabel="Add Header"
+      emptyLabel="No custom headers"
+    />
   )
 }
 

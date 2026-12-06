@@ -81,7 +81,7 @@ export function FriendDetailView({ name }: FriendDetailViewShape) {
       <PageHeader
         title={`Friend: ${name}`}
         description={st?.hostname}
-        back={{ to: pathname, label: 'Friends' }}
+        back={{ to: pathname, label: 'Friends', history: true }}
         action={
           <div className="flex items-center gap-2">
             {paired === false && (

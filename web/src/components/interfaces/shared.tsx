@@ -278,6 +278,13 @@ export function IfaceRow({ name, iface, nic, onEdit, onDelete }: IfaceCardProps)
   )
 }
 
+export function ifaceMatches(query: string, name: string, iface: Iface, nic?: SystemNic): boolean {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return true
+  const haystack = [name, iface.select, nic?.name, nic?.mac, ...(iface.addresses ?? []), ...(nic?.addrs ?? [])]
+  return haystack.some((value) => value?.toLowerCase().includes(needle))
+}
+
 export function matchNic(nics: SystemNic[], iface: Iface, name: string): SystemNic | undefined {
   const byKey = nics.find((n) => n.name === name)
   if (byKey) return byKey

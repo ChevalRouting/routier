@@ -4,7 +4,7 @@ import { nat64DraftError, nat64Payload, nat64Rows, type NAT64Row } from './NatPa
 import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
-import { Badge, EmptyState, MenuButton, Sheet, Spinner, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { Badge, EmptyState, PullDownButton, Sheet, Spinner, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
 import { ArrowLeftRight, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -117,9 +117,7 @@ export default function NatPanel({ onStateChange }: NatPanelShape) {
           icon={<ArrowLeftRight />}
           title="No NAT Rules"
           action={(
-            <MenuButton label="Add Rule" sections={[KINDS.map((kind) => ({ key: kind, label: KIND_LABEL[kind], onSelect: () => add(kind) }))]} className="h-[var(--control-height)] px-2.5">
-              <Plus className="h-4 w-4" aria-hidden="true" />Add Rule
-            </MenuButton>
+            <PullDownButton label="Add Rule" icon={Plus} suggested sections={[KINDS.map((kind) => ({ key: kind, label: KIND_LABEL[kind], onSelect: () => add(kind) }))]} />
           )}
         />
       ) : (
