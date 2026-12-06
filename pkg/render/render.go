@@ -128,6 +128,12 @@ func All(cfg *config.Config, opts ...Option) ([]Output, error) {
 	}
 
 	out = append(out, vrfDNS...)
+	vrfSSH, err := renderSSHVRFs(cfg, tpls[sshConfName])
+	if err != nil {
+		return nil, err
+	}
+
+	out = append(out, vrfSSH...)
 	dhcpcdOut, err := renderDhcpcd(cfg)
 	if err != nil {
 		return nil, err
@@ -241,7 +247,7 @@ func NameForDest(dest string) string {
 		return SwitchArtifactPrefix + filepath.Base(dest)
 	}
 
-	return ""
+	return sshVRFNameForDest(dest)
 }
 
 func destFor(name string) string {

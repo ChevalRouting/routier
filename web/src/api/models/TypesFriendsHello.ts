@@ -83,6 +83,12 @@ export interface TypesFriendsHello {
     signature?: string;
     /**
      *
+     * @type {boolean}
+     * @memberof TypesFriendsHello
+     */
+    ssh_vrf: boolean;
+    /**
+     *
      * @type {number}
      * @memberof TypesFriendsHello
      */
@@ -118,6 +124,7 @@ export function instanceOfTypesFriendsHello(value: object): value is TypesFriend
     if (!('hostname' in value) || value['hostname'] === undefined) return false;
     if (!('identity_fingerprint' in value) || value['identity_fingerprint'] === undefined) return false;
     if (!('identity_public_key' in value) || value['identity_public_key'] === undefined) return false;
+    if (!('ssh_vrf' in value) || value['ssh_vrf'] === undefined) return false;
     if (!('uptime_sec' in value) || value['uptime_sec'] === undefined) return false;
     if (!('version' in value) || value['version'] === undefined) return false;
     return true;
@@ -142,6 +149,7 @@ export function TypesFriendsHelloFromJSONTyped(json: any, ignoreDiscriminator: b
         'identity_public_key': json['identity_public_key'],
         'os': json['os'] == null ? undefined : json['os'],
         'signature': json['signature'] == null ? undefined : json['signature'],
+        'ssh_vrf': json['ssh_vrf'],
         'uptime_sec': json['uptime_sec'],
         'version': json['version'],
         'vrrp': json['vrrp'] == null ? undefined : ((json['vrrp'] as Array<any>).map(TypesFriendVRRPRoleFromJSON)),
@@ -169,6 +177,7 @@ export function TypesFriendsHelloToJSONTyped(value?: TypesFriendsHello | null, i
         'identity_public_key': value['identity_public_key'],
         'os': value['os'],
         'signature': value['signature'],
+        'ssh_vrf': value['ssh_vrf'],
         'uptime_sec': value['uptime_sec'],
         'version': value['version'],
         'vrrp': value['vrrp'] == null ? undefined : ((value['vrrp'] as Array<any>).map(TypesFriendVRRPRoleToJSON)),

@@ -36,6 +36,7 @@ func Hello(w http.ResponseWriter, r *http.Request) {
 func buildHello(app *appctx.App, cfg *cfgpkg.Config) types.FriendsHello {
 	resp := types.FriendsHello{
 		DNSVRF:    true,
+		SSHVRF:    true,
 		Version:   appctx.Version,
 		OS:        osInfo(),
 		UptimeSec: int64(time.Since(appctx.StartTime).Seconds()),

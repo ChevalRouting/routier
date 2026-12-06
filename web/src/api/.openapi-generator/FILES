@@ -112,6 +112,7 @@ models/ConfigRouteMapEntry.ts
 models/ConfigRouting.ts
 models/ConfigRuleMatch.ts
 models/ConfigSSH.ts
+models/ConfigSSHVRF.ts
 models/ConfigService.ts
 models/ConfigServiceConfig.ts
 models/ConfigStaticRoute.ts

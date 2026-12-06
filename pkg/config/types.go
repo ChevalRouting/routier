@@ -967,6 +967,27 @@ type DNSRecord struct {
 }
 
 type SSH struct {
+	VRFs                map[string]*SSHVRF `yaml:"vrfs,omitempty"                  json:"vrfs,omitempty" validate:"optional"`
+	Port                int                `yaml:"port,omitempty"                  json:"port,omitempty" validate:"optional"`
+	PermitRootLogin     string             `yaml:"permit_root_login,omitempty"     json:"permit_root_login,omitempty" validate:"optional"`
+	PasswordAuth        string             `yaml:"password_auth,omitempty"         json:"password_auth,omitempty" validate:"optional"`
+	PubkeyAuth          string             `yaml:"pubkey_auth,omitempty"           json:"pubkey_auth,omitempty" validate:"optional"`
+	AllowTcpForwarding  string             `yaml:"allow_tcp_forwarding,omitempty"  json:"allow_tcp_forwarding,omitempty" validate:"optional"`
+	X11Forwarding       string             `yaml:"x11_forwarding,omitempty"        json:"x11_forwarding,omitempty" validate:"optional"`
+	MaxAuthTries        int                `yaml:"max_auth_tries,omitempty"        json:"max_auth_tries,omitempty" validate:"optional"`
+	LoginGraceTime      int                `yaml:"login_grace_time,omitempty"      json:"login_grace_time,omitempty" validate:"optional"`
+	ClientAliveInterval int                `yaml:"client_alive_interval,omitempty" json:"client_alive_interval,omitempty" validate:"optional"`
+	ClientAliveCountMax int                `yaml:"client_alive_count_max,omitempty" json:"client_alive_count_max,omitempty" validate:"optional"`
+	AllowUsers          []string           `yaml:"allow_users,omitempty"           json:"allow_users,omitempty" validate:"optional"`
+	AllowGroups         []string           `yaml:"allow_groups,omitempty"          json:"allow_groups,omitempty" validate:"optional"`
+	Banner              string             `yaml:"banner,omitempty"                json:"banner,omitempty" validate:"optional"`
+}
+
+type SSHVRF struct {
+	Enabled             bool     `yaml:"enabled,omitempty"               json:"enabled,omitempty" validate:"optional"`
+	Listen              []string `yaml:"listen,omitempty"                json:"listen,omitempty" validate:"optional"`
+	AllowInbound        []string `yaml:"allow_inbound,omitempty"         json:"allow_inbound,omitempty" validate:"optional"`
+	DisableAutoRules    bool     `yaml:"disable_auto_rules,omitempty"    json:"disable_auto_rules,omitempty" validate:"optional"`
 	Port                int      `yaml:"port,omitempty"                  json:"port,omitempty" validate:"optional"`
 	PermitRootLogin     string   `yaml:"permit_root_login,omitempty"     json:"permit_root_login,omitempty" validate:"optional"`
 	PasswordAuth        string   `yaml:"password_auth,omitempty"         json:"password_auth,omitempty" validate:"optional"`

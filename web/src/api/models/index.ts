@@ -84,6 +84,7 @@ export * from './ConfigRouteMapEntry';
 export * from './ConfigRouting';
 export * from './ConfigRuleMatch';
 export * from './ConfigSSH';
+export * from './ConfigSSHVRF';
 export * from './ConfigService';
 export * from './ConfigServiceConfig';
 export * from './ConfigStaticRoute';

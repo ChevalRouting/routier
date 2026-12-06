@@ -21,6 +21,7 @@ type FriendPoll struct {
 
 type FriendsHello struct {
 	DNSVRF              bool             `json:"dns_vrf"`
+	SSHVRF              bool             `json:"ssh_vrf"`
 	Hostname            string           `json:"hostname"`
 	IdentityFingerprint string           `json:"identity_fingerprint"`
 	IdentityPublicKey   string           `json:"identity_public_key"`

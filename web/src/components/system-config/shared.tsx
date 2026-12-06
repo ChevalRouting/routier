@@ -62,6 +62,15 @@ export interface SSHConfig {
   allow_tcp_forwarding?: string; x11_forwarding?: string; max_auth_tries?: number
   login_grace_time?: number; client_alive_interval?: number; client_alive_count_max?: number
   allow_users?: string[]; allow_groups?: string[]; banner?: string
+  vrfs?: Record<string, SSHVRFConfig>
+}
+
+export interface SSHVRFConfig {
+  enabled?: boolean; listen?: string[]; allow_inbound?: string[]; disable_auto_rules?: boolean
+  port?: number; permit_root_login?: string; password_auth?: string; pubkey_auth?: string
+  allow_tcp_forwarding?: string; x11_forwarding?: string; max_auth_tries?: number
+  login_grace_time?: number; client_alive_interval?: number; client_alive_count_max?: number
+  allow_users?: string[]; allow_groups?: string[]; banner?: string
 }
 
 export const YES_NO = ['yes', 'no']

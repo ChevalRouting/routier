@@ -2765,6 +2765,84 @@ const docTemplate = `{
                     "pubkey_auth": {
                         "type": "string"
                     },
+                    "vrfs": {
+                        "additionalProperties": {
+                            "$ref": "#/components/schemas/config.SSHVRF"
+                        },
+                        "type": "object"
+                    },
+                    "x11_forwarding": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "config.SSHVRF": {
+                "properties": {
+                    "allow_groups": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "allow_inbound": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "allow_tcp_forwarding": {
+                        "type": "string"
+                    },
+                    "allow_users": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "banner": {
+                        "type": "string"
+                    },
+                    "client_alive_count_max": {
+                        "type": "integer"
+                    },
+                    "client_alive_interval": {
+                        "type": "integer"
+                    },
+                    "disable_auto_rules": {
+                        "type": "boolean"
+                    },
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "listen": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "login_grace_time": {
+                        "type": "integer"
+                    },
+                    "max_auth_tries": {
+                        "type": "integer"
+                    },
+                    "password_auth": {
+                        "type": "string"
+                    },
+                    "permit_root_login": {
+                        "type": "string"
+                    },
+                    "port": {
+                        "type": "integer"
+                    },
+                    "pubkey_auth": {
+                        "type": "string"
+                    },
                     "x11_forwarding": {
                         "type": "string"
                     }
@@ -5945,6 +6023,9 @@ const docTemplate = `{
                     "signature": {
                         "type": "string"
                     },
+                    "ssh_vrf": {
+                        "type": "boolean"
+                    },
                     "uptime_sec": {
                         "type": "integer"
                     },
@@ -5970,6 +6051,7 @@ const docTemplate = `{
                     "hostname",
                     "identity_fingerprint",
                     "identity_public_key",
+                    "ssh_vrf",
                     "uptime_sec",
                     "version"
                 ],

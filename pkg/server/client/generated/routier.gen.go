@@ -975,12 +975,34 @@ type ConfigRuleMatch struct {
 
 // ConfigSSH defines model for config.SSH.
 type ConfigSSH struct {
+	AllowGroups         *[]string                `json:"allow_groups,omitempty"`
+	AllowTcpForwarding  *string                  `json:"allow_tcp_forwarding,omitempty"`
+	AllowUsers          *[]string                `json:"allow_users,omitempty"`
+	Banner              *string                  `json:"banner,omitempty"`
+	ClientAliveCountMax *int                     `json:"client_alive_count_max,omitempty"`
+	ClientAliveInterval *int                     `json:"client_alive_interval,omitempty"`
+	LoginGraceTime      *int                     `json:"login_grace_time,omitempty"`
+	MaxAuthTries        *int                     `json:"max_auth_tries,omitempty"`
+	PasswordAuth        *string                  `json:"password_auth,omitempty"`
+	PermitRootLogin     *string                  `json:"permit_root_login,omitempty"`
+	Port                *int                     `json:"port,omitempty"`
+	PubkeyAuth          *string                  `json:"pubkey_auth,omitempty"`
+	Vrfs                *map[string]ConfigSSHVRF `json:"vrfs,omitempty"`
+	X11Forwarding       *string                  `json:"x11_forwarding,omitempty"`
+}
+
+// ConfigSSHVRF defines model for config.SSHVRF.
+type ConfigSSHVRF struct {
 	AllowGroups         *[]string `json:"allow_groups,omitempty"`
+	AllowInbound        *[]string `json:"allow_inbound,omitempty"`
 	AllowTcpForwarding  *string   `json:"allow_tcp_forwarding,omitempty"`
 	AllowUsers          *[]string `json:"allow_users,omitempty"`
 	Banner              *string   `json:"banner,omitempty"`
 	ClientAliveCountMax *int      `json:"client_alive_count_max,omitempty"`
 	ClientAliveInterval *int      `json:"client_alive_interval,omitempty"`
+	DisableAutoRules    *bool     `json:"disable_auto_rules,omitempty"`
+	Enabled             *bool     `json:"enabled,omitempty"`
+	Listen              *[]string `json:"listen,omitempty"`
 	LoginGraceTime      *int      `json:"login_grace_time,omitempty"`
 	MaxAuthTries        *int      `json:"max_auth_tries,omitempty"`
 	PasswordAuth        *string   `json:"password_auth,omitempty"`
@@ -2052,6 +2074,7 @@ type TypesFriendsHello struct {
 	IdentityPublicKey   string                 `json:"identity_public_key"`
 	Os                  *string                `json:"os,omitempty"`
 	Signature           *string                `json:"signature,omitempty"`
+	SshVrf              bool                   `json:"ssh_vrf"`
 	UptimeSec           int                    `json:"uptime_sec"`
 	Version             string                 `json:"version"`
 	Vrrp                *[]TypesFriendVRRPRole `json:"vrrp,omitempty"`

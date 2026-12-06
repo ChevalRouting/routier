@@ -13,6 +13,14 @@
  */
 
 import { mapValues } from '../runtime';
+import type { ConfigSSHVRF } from './ConfigSSHVRF';
+import {
+    ConfigSSHVRFFromJSON,
+    ConfigSSHVRFFromJSONTyped,
+    ConfigSSHVRFToJSON,
+    ConfigSSHVRFToJSONTyped,
+} from './ConfigSSHVRF';
+
 /**
  *
  * @export
@@ -93,6 +101,12 @@ export interface ConfigSSH {
     pubkey_auth?: string;
     /**
      *
+     * @type {{ [key: string]: ConfigSSHVRF; }}
+     * @memberof ConfigSSH
+     */
+    vrfs?: { [key: string]: ConfigSSHVRF; };
+    /**
+     *
      * @type {string}
      * @memberof ConfigSSH
      */
@@ -128,6 +142,7 @@ export function ConfigSSHFromJSONTyped(json: any, ignoreDiscriminator: boolean):
         'permit_root_login': json['permit_root_login'] == null ? undefined : json['permit_root_login'],
         'port': json['port'] == null ? undefined : json['port'],
         'pubkey_auth': json['pubkey_auth'] == null ? undefined : json['pubkey_auth'],
+        'vrfs': json['vrfs'] == null ? undefined : (mapValues(json['vrfs'], ConfigSSHVRFFromJSON)),
         'x11_forwarding': json['x11_forwarding'] == null ? undefined : json['x11_forwarding'],
     };
 }
@@ -155,6 +170,7 @@ export function ConfigSSHToJSONTyped(value?: ConfigSSH | null, ignoreDiscriminat
         'permit_root_login': value['permit_root_login'],
         'port': value['port'],
         'pubkey_auth': value['pubkey_auth'],
+        'vrfs': value['vrfs'] == null ? undefined : (mapValues(value['vrfs'], ConfigSSHVRFToJSON)),
         'x11_forwarding': value['x11_forwarding'],
     };
 }

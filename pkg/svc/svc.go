@@ -151,6 +151,10 @@ func ReloadFromOutputs(names []string, cfg *config.Config, dryRun bool, warn ...
 		return err
 	}
 
+	if err := applySSHVRFs(cfg); err != nil {
+		return err
+	}
+
 	if err := applyDNSVRFs(cfg); err != nil {
 		return err
 	}

@@ -36,6 +36,72 @@ Fields: `port`, `permit_root_login`, `password_auth`, `pubkey_auth`,
 `login_grace_time`, `client_alive_interval`, `client_alive_count_max`,
 `allow_users`, `allow_groups`, `banner`.
 
+These settings are written to `/etc/ssh/sshd_config.d/routier.conf` and apply
+to the system sshd service, which listens in the default VRF.
+
+### SSH in VRFs
+
+```yaml
+vrfs:
+  mgmt: {table: 1001}
+
+interfaces:
+  oob:
+    device: eth3
+    vrf: mgmt
+    addresses: ["192.0.2.10/24"]
+
+ssh:
+  password_auth: "no"
+  vrfs:
+    mgmt:
+      enabled: true
+      listen: ["iface(oob)"]
+      allow_inbound: [oob]
+```
+
+`ssh.vrfs` maps an existing VRF name to an sshd instance of its own. Each
+entry takes the same fields as `ssh`, plus `enabled`, `listen`,
+`allow_inbound` and `disable_auto_rules`. Fields left unset inherit the value
+from `ssh`; `allow_users` and `allow_groups` replace the inherited list rather
+than extending it.
+
+Each enabled instance runs `sshd` through `ip vrf exec`, so its listening
+sockets belong to that VRF. Its configuration is written to
+`/etc/ssh/vrfs/<name>/sshd_config` and is complete on its own: the merged
+settings, one `ListenAddress` per resolved `listen` entry, the host keys of
+the system sshd (`/etc/ssh/ssh_host_*_key`), and a PID file under
+`/etc/ssh/vrfs/<name>/run/`. Listen addresses must belong to interfaces in the
+named VRF. Without `listen`, the instance accepts connections on every address
+of the VRF.
+
+The system sshd service and its configuration are not changed by these
+instances and keep serving the default VRF. Instances on the same port as the
+system sshd rely on `net.ipv4.tcp_l3mdev_accept` staying at its default of
+`0`, which keeps default-VRF sockets from accepting connections that arrive in
+a VRF.
+
+Apply validates each configuration with `sshd -t`, starts missing instances
+and reloads running ones with SIGHUP. Removing or disabling an entry stops its
+listener; sessions already open through it stay up until they end. Reapplying,
+including the apply at boot, restarts instances that are missing. An instance
+that fails to start fails the apply. Without `ssh.vrfs` entries, apply starts
+and stops nothing.
+
+Sessions opened through a VRF instance run inside that VRF. Commands started
+from such a shell, including `ping`, `ssh` and package downloads, resolve
+routes in the VRF table, so outbound traffic follows the routes and route
+leaks of that VRF rather than the default table. Open a session through the
+system sshd for default-VRF traffic.
+
+Use `allow_inbound` with interfaces of the VRF to accept SSH from their
+subnets in the generated firewall, or write explicit rules matching the VRF
+device as the input interface (`iifname "mgmt"`). The host needs Linux VRF process support
+(`ip vrf exec` and its cgroup support).
+
+Friend hello reports `ssh_vrf: true`, so fleet controllers can refuse to stage
+these settings on routers that do not support them.
+
 ## sysctl
 
 ```yaml

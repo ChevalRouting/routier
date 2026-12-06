@@ -41,7 +41,7 @@ func validateDNSVRFs(cfg *Config, server *DNSServer, add addfunc) {
 			}
 
 			for _, address := range addresses {
-				if !dnsVRFAddress(cfg, name, address) {
+				if !vrfAddress(cfg, name, address) {
 					add("dns.server.vrfs.%s: listen address %s does not belong to the VRF", name, address)
 				}
 			}
@@ -132,7 +132,7 @@ func dnsVRFErrors(name string, add addfunc) addfunc {
 	}
 }
 
-func dnsVRFAddress(cfg *Config, name, address string) bool {
+func vrfAddress(cfg *Config, name, address string) bool {
 	for _, iface := range cfg.Interfaces {
 		if iface.VRF != name {
 			continue

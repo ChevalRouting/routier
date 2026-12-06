@@ -1,4 +1,5 @@
-import { OnStateChange, ROOT_LOGIN_OPTS, SSHConfig, TCP_FWD_OPTS, YES_NO } from '@/components/system-config/shared'
+import { OnStateChange, ROOT_LOGIN_OPTS, SSHConfig, SSHVRFConfig, TCP_FWD_OPTS, YES_NO } from '@/components/system-config/shared'
+import { SSHIface, SSHVRFInstances } from '@/components/system-config/SSHVRFInstances'
 import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
@@ -12,6 +13,8 @@ type SSHTabShape = { onStateChange: OnStateChange }
 
 export function SSHTab({ onStateChange }: SSHTabShape) {
   const { data, isLoading } = useFetch<SSHConfig>(() => api.apiConfigSectionGet({ section: 'ssh' }) as Promise<SSHConfig>)
+  const { data: vrfData } = useFetch<Record<string, unknown> | null>(() => api.apiConfigSectionGet({ section: 'vrfs' }) as Promise<Record<string, unknown> | null>)
+  const { data: ifaceData } = useFetch<Record<string, SSHIface> | null>(() => api.apiConfigSectionGet({ section: 'interfaces' }) as Promise<Record<string, SSHIface> | null>)
   const [port, setPort] = useState('')
   const [permitRootLogin, setPermitRootLogin] = useState('')
   const [passwordAuth, setPasswordAuth] = useState('')
@@ -25,6 +28,7 @@ export function SSHTab({ onStateChange }: SSHTabShape) {
   const [allowUsers, setAllowUsers] = useState<string[]>([])
   const [allowGroups, setAllowGroups] = useState<string[]>([])
   const [banner, setBanner] = useState('')
+  const [vrfs, setVrfs] = useState<Record<string, SSHVRFConfig>>({})
   const [newUser, setNewUser] = useState('')
   const [newGroup, setNewGroup] = useState('')
   const [initialized, setInitialized] = useState(false)
@@ -41,7 +45,7 @@ export function SSHTab({ onStateChange }: SSHTabShape) {
       setClientAliveInterval(data?.client_alive_interval ? String(data.client_alive_interval) : '')
       setClientAliveCountMax(data?.client_alive_count_max ? String(data.client_alive_count_max) : '')
       setAllowUsers(data?.allow_users ?? []); setAllowGroups(data?.allow_groups ?? [])
-      setBanner(data?.banner ?? ''); setInitialized(true)
+      setBanner(data?.banner ?? ''); setVrfs(data?.vrfs ?? {}); setInitialized(true)
     }
   }, [data, initialized])
 
@@ -60,8 +64,9 @@ export function SSHTab({ onStateChange }: SSHTabShape) {
     if (allowUsers.length > 0) cfg.allow_users = allowUsers
     if (allowGroups.length > 0) cfg.allow_groups = allowGroups
     if (banner) cfg.banner = banner
+    if (Object.keys(vrfs).length > 0) cfg.vrfs = vrfs
     return Object.keys(cfg).length === 0 ? null : cfg
-  }, [port, permitRootLogin, passwordAuth, pubkeyAuth, allowTcpForwarding, x11Forwarding, maxAuthTries, loginGraceTime, clientAliveInterval, clientAliveCountMax, allowUsers, allowGroups, banner])
+  }, [port, permitRootLogin, passwordAuth, pubkeyAuth, allowTcpForwarding, x11Forwarding, maxAuthTries, loginGraceTime, clientAliveInterval, clientAliveCountMax, allowUsers, allowGroups, banner, vrfs])
 
   const handleSave = useCallback(() => save(buildPayload()), [save, buildPayload])
   useEffect(() => { onStateChange({ isDirty, saving, save: handleSave }) }, [isDirty, saving, handleSave, onStateChange])
@@ -86,6 +91,8 @@ export function SSHTab({ onStateChange }: SSHTabShape) {
     if (!t || list.includes(t)) return
     set([...list, t]); setVal(''); markDirty()
   }
+
+  const handleVrfs = (next: Record<string, SSHVRFConfig>) => { setVrfs(next); markDirty() }
 
   if (isLoading) return <Spinner />
 
@@ -145,6 +152,8 @@ export function SSHTab({ onStateChange }: SSHTabShape) {
       <PreferencesGroup title="Banner" description="Sent to clients before authentication">
         <EntryRow title="Banner File" value={banner} onChange={(e) => { setBanner(e.target.value); markDirty() }} placeholder="/etc/issue.net" className="font-mono" />
       </PreferencesGroup>
+
+      <SSHVRFInstances instances={vrfs} vrfNames={Object.keys(vrfData ?? {})} ifaces={ifaceData ?? {}} mainPort={port} onChange={handleVrfs} />
     </div>
   )
 }

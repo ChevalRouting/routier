@@ -2307,45 +2307,50 @@ func validateSSH(cfg *Config, add addfunc) {
 		return
 	}
 
+	validateSSHSettings("ssh", s, add)
+	validateSSHVRFs(cfg, s, add)
+}
+
+func validateSSHSettings(path string, s *SSH, add addfunc) {
 	if s.Port != 0 && !isValidPort(s.Port) {
-		add("ssh: port must be between 1 and 65535")
+		add("%s: port must be between 1 and 65535", path)
 	}
 
 	yesNo := []string{"yes", "no"}
 	if s.PermitRootLogin != "" && !slices.Contains([]string{"yes", "no", "prohibit-password", "forced-commands-only"}, s.PermitRootLogin) {
-		add("ssh: permit_root_login must be yes, no, prohibit-password, or forced-commands-only")
+		add("%s: permit_root_login must be yes, no, prohibit-password, or forced-commands-only", path)
 	}
 
 	if s.PasswordAuth != "" && !slices.Contains(yesNo, s.PasswordAuth) {
-		add("ssh: password_auth must be yes or no")
+		add("%s: password_auth must be yes or no", path)
 	}
 
 	if s.PubkeyAuth != "" && !slices.Contains(yesNo, s.PubkeyAuth) {
-		add("ssh: pubkey_auth must be yes or no")
+		add("%s: pubkey_auth must be yes or no", path)
 	}
 
 	if s.AllowTcpForwarding != "" && !slices.Contains([]string{"yes", "no", "local", "remote"}, s.AllowTcpForwarding) {
-		add("ssh: allow_tcp_forwarding must be yes, no, local, or remote")
+		add("%s: allow_tcp_forwarding must be yes, no, local, or remote", path)
 	}
 
 	if s.X11Forwarding != "" && !slices.Contains(yesNo, s.X11Forwarding) {
-		add("ssh: x11_forwarding must be yes or no")
+		add("%s: x11_forwarding must be yes or no", path)
 	}
 
 	if s.MaxAuthTries < 0 {
-		add("ssh: max_auth_tries must be positive")
+		add("%s: max_auth_tries must be positive", path)
 	}
 
 	if s.LoginGraceTime < 0 {
-		add("ssh: login_grace_time must be positive")
+		add("%s: login_grace_time must be positive", path)
 	}
 
 	if s.ClientAliveInterval < 0 {
-		add("ssh: client_alive_interval must be positive")
+		add("%s: client_alive_interval must be positive", path)
 	}
 
 	if s.ClientAliveCountMax < 0 {
-		add("ssh: client_alive_count_max must be positive")
+		add("%s: client_alive_count_max must be positive", path)
 	}
 }
 
