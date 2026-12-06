@@ -1,5 +1,6 @@
 import { ExtraDirectives } from '@/components/ExtraDirectives'
-import { ComboRow, EntryRow, NumberInput, PreferencesGroup, SwitchRow } from 'cheval-ui'
+import { checkIP } from '@/lib/validate'
+import { EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow } from 'cheval-ui'
 import { BGPConfig } from '../types'
 
 type BGPGeneralPanelShape = {
@@ -27,10 +28,8 @@ export function BGPGeneralPanel({
   return (
     <div className="space-y-6">
       <PreferencesGroup>
-        <ComboRow title="ASN">
-          <NumberInput value={bgp.asn || undefined} onChange={(v) => upd({ asn: v ?? 0 })} placeholder="65000" className="font-mono" />
-        </ComboRow>
-        <EntryRow title="Router ID" value={bgp.router_id} onChange={(e) => upd({ router_id: e.target.value })} placeholder="10.0.0.1" className="font-mono" />
+        <IntegerEntryRow optional title="ASN" value={bgp.asn || null} onValueChange={(v) => upd({ asn: v ?? 0 })} placeholder="65000" min={1} max={4294967295} stepper={false} />
+        <EntryRow title="Router ID" validate={checkIP} value={bgp.router_id} onChange={(e) => upd({ router_id: e.target.value })} placeholder="10.0.0.1" className="font-mono" />
       </PreferencesGroup>
       <PreferencesGroup title="Options">
         {boolOpts.map(({ key, label, desc }) => (

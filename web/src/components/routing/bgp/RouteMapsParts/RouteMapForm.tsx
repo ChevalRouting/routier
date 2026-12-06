@@ -1,6 +1,6 @@
 import { RouteMapEntryCard, RouteMapRow } from '@/components/routing/bgp/RouteMaps'
 import { newId } from '@/components/routing/shared'
-import { Button } from 'cheval-ui'
+import { Button, PreferencesGroup, Row, TableGroup } from 'cheval-ui'
 import { Plus } from 'lucide-react'
 
 type RouteMapFormShape = {
@@ -8,11 +8,10 @@ type RouteMapFormShape = {
   onChange: (v: RouteMapRow[]) => void
   prefixListNames: string[]
   callTargets: string[]
-  onDone: () => void
 }
 
 export function RouteMapForm({
-  rows, onChange, prefixListNames, callTargets, onDone,
+  rows, onChange, prefixListNames, callTargets,
 }: RouteMapFormShape) {
   const updEntry = (id: number, patch: Partial<RouteMapRow>) =>
     onChange(rows.map((r) => (r._id === id ? { ...r, ...patch } : r)))
@@ -23,9 +22,15 @@ export function RouteMapForm({
   }
 
   return (
-    <div className="space-y-4">
+    <TableGroup
+      title="Entries"
+      className="space-y-4"
+      header={<Button variant="ghost" size="sm" onClick={addEntry}><Plus className="h-4 w-4" aria-hidden="true" />Add Entry</Button>}
+    >
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground px-1">No entries</p>
+        <PreferencesGroup>
+          <Row title={<span className="text-muted-foreground">No entries</span>} />
+        </PreferencesGroup>
       ) : (
         [...rows].sort((a, b) => a.seq - b.seq).map((row) => (
           <RouteMapEntryCard
@@ -38,12 +43,6 @@ export function RouteMapForm({
           />
         ))
       )}
-      <div className="flex items-center justify-between pt-1">
-        <Button variant="outline" size="sm" className="gap-1.5" onClick={addEntry}>
-          <Plus className="h-3.5 w-3.5" />Add Entry
-        </Button>
-        <Button variant="outline" onClick={onDone}>Close</Button>
-      </div>
-    </div>
+    </TableGroup>
   )
 }

@@ -1,5 +1,6 @@
 import type { ConfigRouteMapEntry, RenderImportedRouteMap } from '@/api'
-import { Badge, Button, Dialog, PreferencesGroup, Row } from 'cheval-ui'
+import { Badge, Button, Dialog, EmptyState, PreferencesGroup, Row } from 'cheval-ui'
+import { Signpost } from 'lucide-react'
 
 type ImportedRouteMapDialogShape = {
   map: RenderImportedRouteMap
@@ -16,7 +17,7 @@ type EntryGroupShape = { entry: ConfigRouteMapEntry }
 function ClauseRows({ title, clauses }: ClauseRowsShape) {
   return Object.entries(clauses ?? {}).map(([key, value]) => (
     <Row key={`${title}-${key}`} title={`${title} ${key}`}>
-      <span className="font-mono text-xs">{value}</span>
+      <span className="font-mono">{value}</span>
     </Row>
   ))
 }
@@ -53,12 +54,12 @@ export function ImportedRouteMapDialog({ map, onClose }: ImportedRouteMapDialogS
       onClose={onClose}
       title={`Route Map ${map.name}`}
       description={`Imported from ${map.sources.join(', ')}, edit it on the friend that shares it`}
-      className="max-w-2xl"
+      size="lg"
       footer={<Button variant="outline" onClick={onClose}>Close</Button>}
     >
       <div className="space-y-4">
         {entries.length === 0
-          ? <p className="text-sm text-muted-foreground">No entries</p>
+          ? <EmptyState icon={<Signpost />} title="No Entries" />
           : entries.map((entry) => <EntryGroup key={entry.seq} entry={entry} />)}
       </div>
     </Dialog>

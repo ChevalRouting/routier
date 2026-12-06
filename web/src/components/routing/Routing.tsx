@@ -20,11 +20,13 @@ import {
   VRFRouting,
 } from '@/components/routing/types'
 import { VRFRow, VRFsTab } from '@/components/routing/VRFsTab'
+import { SectionAction, SectionActionContext } from '@/components/routing/sectionAction'
 import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
-import { ComboRow, PageHeader, PreferencesGroup, SectionNav, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner, useTabState } from 'cheval-ui'
+import { Button, ChoiceRow, MenuButton, type MenuItem, PageHeader, PreferencesGroup, SectionNav, Spinner, useTabState } from 'cheval-ui'
+import { Plus } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -33,6 +35,10 @@ type RoutingShape2 = { table: number }
 type RoutingShape = { table: number }
 
 type VrfsPayloadShape = { table: number }
+
+function sectionMenu(action: SectionAction): MenuItem[] {
+  return (action.items ?? []).map((item) => ({ key: item.key, label: item.label, onSelect: () => action.onSelect?.(item.key) }))
+}
 
 export default function Routing() {
   const { data, isLoading } = useFetch<RoutingConfig>(
@@ -67,6 +73,7 @@ export default function Routing() {
   const [vrfRows, setVrfRows] = useState<VRFRow[]>([])
 
   const [vrfContext, setVrfContext] = useState<string>('global')
+  const [sectionAction, setSectionAction] = useState<SectionAction | null>(null)
   const [vrfRoutings, setVrfRoutings] = useState<Record<string, VRFRouting>>({})
 
   const { data: ifacesData } = useFetch<Record<string, unknown>>(
@@ -294,98 +301,112 @@ export default function Routing() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Routing" action={
-        activeTab === 'nat'
-          ? natState && <DraftControls isDirty={natState.isDirty} saving={natState.saving} onClick={natState.save} onCancel={natState.cancel} />
-          : <DraftControls isDirty={isDirty} saving={saving} onClick={handleSave} />
-      } />
+      <PageHeader
+        title="Routing"
+        action={sectionAction && (sectionAction.items ? (
+          <MenuButton label={sectionAction.label} sections={[sectionMenu(sectionAction)]} align="end" className="h-[var(--control-height)] px-2.5">
+            <Plus className="h-4 w-4" aria-hidden="true" />{sectionAction.label}
+          </MenuButton>
+        ) : (
+          <Button variant="suggested" onClick={sectionAction.onClick}>
+            <Plus className="h-4 w-4" aria-hidden="true" />{sectionAction.label}
+          </Button>
+        ))}
+        compactAction={sectionAction && (sectionAction.items ? (
+          <MenuButton label={sectionAction.label} sections={[sectionMenu(sectionAction)]} align="end" className="h-[var(--control-height)] w-[var(--control-height)]">
+            <Plus className="h-6 w-6 text-primary" aria-hidden="true" />
+          </MenuButton>
+        ) : (
+          <Button variant="ghost" size="icon" aria-label={sectionAction.label} title={sectionAction.label} onClick={sectionAction.onClick}>
+            <Plus className="h-6 w-6 text-primary" aria-hidden="true" />
+          </Button>
+        ))}
+      />
+      {activeTab === 'nat'
+        ? natState && <DraftControls isDirty={natState.isDirty} saving={natState.saving} onClick={natState.save} onCancel={natState.cancel} />
+        : <DraftControls isDirty={isDirty} saving={saving} onClick={handleSave} />}
 
       <SectionNav items={sections} active={activeTab} onChange={setActiveTab} initiallyEntered={deepLinked}>
         {showVrfContext && (
           <PreferencesGroup className="mb-6 max-w-3xl">
-            <ComboRow title="VRF">
-              <Select value={vrfContext} onValueChange={setVrfContext}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="global">global</SelectItem>
-                  {vrfNames.map((name) => (
-                    <SelectItem key={name} value={name}>{name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </ComboRow>
+            <ChoiceRow
+              title="VRF"
+              value={vrfContext}
+              choices={[{ value: 'global', label: 'global' }, ...vrfNames.map((name) => ({ value: name, label: name }))]}
+              onChange={setVrfContext}
+            />
           </PreferencesGroup>
         )}
 
-        <div key={refreshKey} className="max-w-3xl">
-          {activeTab === 'static' && (
-            <StaticRoutesTab
-              rows={vrfContext === 'global' ? staticRows : getVRFStaticRows()}
-              setRows={setVRFStaticRows}
-              onDirty={markDirty}
-            />
-          )}
-          {bgpSection && (
-            <BGPTab
-              key={vrfContext}
-              section={bgpSection}
-              bgp={getVRFBGP()}
-              setBGP={setVRFBGP}
-              enabled={getVRFBGPEnabled()}
-              setEnabled={setVRFBGPEnabled}
-              vrfNames={vrfNames}
-              bfdProfileNames={bfdProfiles.map((p) => p.name).filter(Boolean)}
-              prefixLists={bgp.prefix_lists ?? {}}
-              setPrefixLists={(prefix_lists) => { setBGP({ ...bgp, prefix_lists }); markDirty() }}
-              routeMaps={bgp.route_maps ?? {}}
-              setRouteMaps={(route_maps) => { setBGP({ ...bgp, route_maps }); markDirty() }}
-              sharedPrefixLists={bgp.shared_prefix_lists ?? []}
-              setSharedPrefixLists={(shared_prefix_lists) => { setBGP({ ...bgp, shared_prefix_lists }); markDirty() }}
-              sharedRouteMaps={bgp.shared_route_maps ?? []}
-              setSharedRouteMaps={(shared_route_maps) => { setBGP({ ...bgp, shared_route_maps }); markDirty() }}
-              onDirty={markDirty}
-            />
-          )}
-          {activeTab === 'bfd' && (
-            <BFDTab profiles={bfdProfiles} setProfiles={setBfdProfiles} onDirty={markDirty} />
-          )}
-          {ospfSection && (
-            <OSPFTab
-              key={vrfContext}
-              section={ospfSection}
-              ospf={getVRFOSPF()}
-              setOSPF={setVRFOSPF}
-              enabled={getVRFOSPFEnabled()}
-              setEnabled={setVRFOSPFEnabled}
-              onDirty={markDirty}
-              ifaceNames={ifaceNames}
-            />
-          )}
-          {ospf6Section && (
-            <OSPF6Tab
-              key={vrfContext}
-              section={ospf6Section}
-              ospf6={getVRFOSPF6()}
-              setOSPF6={setVRFOSPF6}
-              enabled={getVRFOSPF6Enabled()}
-              setEnabled={setVRFOSPF6Enabled}
-              onDirty={markDirty}
-              ifaceNames={ifaceNames}
-            />
-          )}
-          {activeTab === 'radvd' && (
-            <RadvdTab radvd={radvd} onChange={setRadvd} onDirty={markDirty} ifaceNames={ifaceNames} />
-          )}
-          {activeTab === 'vrfs' && (
-            <VRFsTab rows={vrfRows} setRows={setVrfRows} onDirty={markDirty} />
-          )}
-          {pbrSection && (
-            <PBRTab section={pbrSection} pbr={pbr} setPBR={setPBR} vrfNames={vrfNames} onDirty={markDirty} />
-          )}
-          {activeTab === 'nat' && <NatPanel onStateChange={setNatState} />}
-        </div>
+        <SectionActionContext.Provider value={setSectionAction}>
+          <div key={refreshKey} className="max-w-3xl">
+            {activeTab === 'static' && (
+              <StaticRoutesTab
+                rows={vrfContext === 'global' ? staticRows : getVRFStaticRows()}
+                setRows={setVRFStaticRows}
+                onDirty={markDirty}
+              />
+            )}
+            {bgpSection && (
+              <BGPTab
+                key={vrfContext}
+                section={bgpSection}
+                bgp={getVRFBGP()}
+                setBGP={setVRFBGP}
+                enabled={getVRFBGPEnabled()}
+                setEnabled={setVRFBGPEnabled}
+                vrfNames={vrfNames}
+                bfdProfileNames={bfdProfiles.map((p) => p.name).filter(Boolean)}
+                prefixLists={bgp.prefix_lists ?? {}}
+                setPrefixLists={(prefix_lists) => { setBGP({ ...bgp, prefix_lists }); markDirty() }}
+                routeMaps={bgp.route_maps ?? {}}
+                setRouteMaps={(route_maps) => { setBGP({ ...bgp, route_maps }); markDirty() }}
+                sharedPrefixLists={bgp.shared_prefix_lists ?? []}
+                setSharedPrefixLists={(shared_prefix_lists) => { setBGP({ ...bgp, shared_prefix_lists }); markDirty() }}
+                sharedRouteMaps={bgp.shared_route_maps ?? []}
+                setSharedRouteMaps={(shared_route_maps) => { setBGP({ ...bgp, shared_route_maps }); markDirty() }}
+                onDirty={markDirty}
+              />
+            )}
+            {activeTab === 'bfd' && (
+              <BFDTab profiles={bfdProfiles} setProfiles={setBfdProfiles} onDirty={markDirty} />
+            )}
+            {ospfSection && (
+              <OSPFTab
+                key={vrfContext}
+                section={ospfSection}
+                ospf={getVRFOSPF()}
+                setOSPF={setVRFOSPF}
+                enabled={getVRFOSPFEnabled()}
+                setEnabled={setVRFOSPFEnabled}
+                onDirty={markDirty}
+                ifaceNames={ifaceNames}
+              />
+            )}
+            {ospf6Section && (
+              <OSPF6Tab
+                key={vrfContext}
+                section={ospf6Section}
+                ospf6={getVRFOSPF6()}
+                setOSPF6={setVRFOSPF6}
+                enabled={getVRFOSPF6Enabled()}
+                setEnabled={setVRFOSPF6Enabled}
+                onDirty={markDirty}
+                ifaceNames={ifaceNames}
+              />
+            )}
+            {activeTab === 'radvd' && (
+              <RadvdTab radvd={radvd} onChange={setRadvd} onDirty={markDirty} ifaceNames={ifaceNames} />
+            )}
+            {activeTab === 'vrfs' && (
+              <VRFsTab rows={vrfRows} setRows={setVrfRows} onDirty={markDirty} />
+            )}
+            {pbrSection && (
+              <PBRTab section={pbrSection} pbr={pbr} setPBR={setPBR} vrfNames={vrfNames} onDirty={markDirty} />
+            )}
+            {activeTab === 'nat' && <NatPanel onStateChange={setNatState} />}
+          </div>
+        </SectionActionContext.Provider>
       </SectionNav>
     </div>
   )

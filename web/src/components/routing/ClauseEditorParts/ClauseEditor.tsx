@@ -1,7 +1,8 @@
 import { ClauseOp, ClauseValueInput, CUSTOM_OP } from '@/components/routing/ClauseEditor'
+import { RowMenu } from '@/components/routing/RowMenu'
 import { KVPair, newId } from '@/components/routing/shared'
 import { Button, Input, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from 'cheval-ui'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
 type ClauseEditorShape = {
@@ -42,18 +43,18 @@ export function ClauseEditor({
         return (
           <div key={_id} className="flex items-start gap-1.5">
             <Select value={selectValue} onValueChange={(v) => pickOp(_id, v)}>
-              <SelectTrigger className="h-7 text-xs w-40 shrink-0"><SelectValue placeholder={`${verb}…`} /></SelectTrigger>
+              <SelectTrigger className="w-40 shrink-0"><SelectValue placeholder={`${verb}…`} /></SelectTrigger>
               <SelectContent>
                 {groups.map((g) => (
                   <SelectGroup key={g}>
-                    <SelectLabel className="text-xs font-semibold text-muted-foreground">{g}</SelectLabel>
+                    <SelectLabel>{g}</SelectLabel>
                     {catalog.filter((o) => o.group === g).map((o) => (
-                      <SelectItem key={o.key} value={o.key} className="text-xs">{o.label}</SelectItem>
+                      <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>
                     ))}
                   </SelectGroup>
                 ))}
                 <SelectGroup>
-                  <SelectItem value={CUSTOM_OP} className="text-xs">Custom…</SelectItem>
+                  <SelectItem value={CUSTOM_OP}>Custom…</SelectItem>
                 </SelectGroup>
               </SelectContent>
             </Select>
@@ -65,13 +66,13 @@ export function ClauseEditor({
                     value={key}
                     onChange={(e) => upd(_id, { key: e.target.value })}
                     placeholder={`raw ${verb} token`}
-                    className="font-mono h-7 text-xs w-full"
+                    className="font-mono w-full"
                   />
                   <Input
                     value={value}
                     onChange={(e) => upd(_id, { value: e.target.value })}
                     placeholder="value"
-                    className="font-mono h-7 text-xs w-full"
+                    className="font-mono w-full"
                   />
                 </>
               ) : (
@@ -82,24 +83,12 @@ export function ClauseEditor({
               )}
             </div>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-              onClick={() => remove(_id)}
-             aria-label="Remove Clause" title="Remove Clause">
-              <Trash2 className="h-3 w-3" />
-            </Button>
+            <RowMenu label="Clause Actions" removeLabel="Remove Clause" onRemove={() => remove(_id)} />
           </div>
         )
       })}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-6 text-xs gap-1 text-muted-foreground px-1"
-        onClick={add}
-      >
-        <Plus className="h-3 w-3" />Add {verb}
+      <Button variant="ghost" size="sm" onClick={add}>
+        <Plus className="h-4 w-4" aria-hidden="true" />{verb === 'match' ? 'Add Match' : 'Add Set'}
       </Button>
     </div>
   )

@@ -5,8 +5,9 @@ import { RouteMapEntry } from '@/components/routing/types'
 import { ImportedRouteMapDialog } from '@/components/routing/bgp/RouteMapsParts/ImportedRouteMapDialog'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Badge, Button, EmptyState, Input, Label, Row, Sheet, Switch, PreferencesGroup } from 'cheval-ui'
-import { Plus, Share2, Trash2 } from 'lucide-react'
+import { useSectionAction } from '@/components/routing/sectionAction'
+import { Badge, Button, Dialog, EmptyState, EntryRow, Row, Sheet, SwitchRow, PreferencesGroup } from 'cheval-ui'
+import { Plus, Signpost, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 type BGPRouteMapsPanelShape = {
@@ -47,6 +48,7 @@ export function BGPRouteMapsPanel({
     )
   )
   const [newName, setNewName] = useState('')
+  const [creating, setCreating] = useState(false)
   const [openName, setOpenName] = useState<string | null>(null)
   const [importedOpen, setImportedOpen] = useState<RenderImportedRouteMap | null>(null)
   const firstRun = useRef(true)
@@ -76,8 +78,10 @@ export function BGPRouteMapsPanel({
     if (!name || name in local) return
     setLocal((p) => ({ ...p, [name]: [] }))
     setNewName('')
+    setCreating(false)
     setOpenName(name)
   }
+  const startCreate = () => { setNewName(''); setCreating(true) }
 
   const deleteMap = (name: string) => {
     setLocal((p) => { const next = { ...p }; delete next[name]; return next })
@@ -89,102 +93,103 @@ export function BGPRouteMapsPanel({
 
   const names = Object.keys(local)
 
-  const addForm = (
-    <div className="flex items-center gap-2">
-      <Input
-        value={newName}
-        onChange={(e) => setNewName(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && addMap()}
-        placeholder="Route map name (RM-IN)"
-        className="font-mono text-sm max-w-xs"
-      />
-      <Button variant="outline" size="sm" onClick={addMap} disabled={!newName.trim()} className="gap-1.5">
-        <Plus className="h-4 w-4" />Add Map
-      </Button>
-    </div>
-  )
+  const trimmedName = newName.trim().toUpperCase()
+  const nameError = trimmedName in local ? 'A route map with this name exists' : null
+
+  useSectionAction('Add Route Map…', startCreate)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {names.length === 0 ? (
         <EmptyState
+          icon={<Signpost />}
           title="No Route Maps"
-          action={addForm}
+          action={<Button variant="suggested" onClick={startCreate}><Plus className="h-4 w-4" aria-hidden="true" />Add Route Map…</Button>}
         />
       ) : (
-        <>
-          {addForm}
-          <PreferencesGroup>
-            {names.map((name) => {
-              const rows = local[name]
-              return (
-                <Row
-                  key={name}
-                  title={(
-                    <span className="flex items-center gap-2">
-                      <Button variant="link" onClick={() => setOpenName(name)} className="h-auto p-0 font-mono text-foreground">
-                        {name}
-                      </Button>
-                      {shared.includes(name) && (
-                        <Badge variant="secondary" className="gap-1 text-xs"><Share2 className="h-3 w-3" />Shared</Badge>
-                      )}
-                    </span>
-                  )}
-                  subtitle={`${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}`}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <Label htmlFor={`shared-rm-${name}`} className="text-xs text-muted-foreground cursor-pointer">Shared</Label>
-                    <Switch id={`shared-rm-${name}`} checked={shared.includes(name)} onCheckedChange={(v) => toggleShared(name, v)} />
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                    onClick={() => deleteMap(name)}
-                   aria-label="Delete Route Map" title="Delete Route Map">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </Row>
-              )
-            })}
-          </PreferencesGroup>
-        </>
+        <PreferencesGroup>
+          {names.map((name) => {
+            const rows = local[name]
+            const isShared = shared.includes(name)
+            return (
+              <Row
+                key={name}
+                onClick={() => setOpenName(name)}
+                title={<span className="font-mono">{name}</span>}
+                subtitle={`${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}`}
+                menu={[
+                  [{ key: 'shared', label: 'Share With Friends', checked: isShared, onSelect: () => toggleShared(name, !isShared) }],
+                  [{ key: 'delete', label: 'Delete Route Map', icon: Trash2, destructive: true, onSelect: () => deleteMap(name) }],
+                ]}
+              >
+                {isShared && <Badge variant="secondary">Shared</Badge>}
+              </Row>
+            )
+          })}
+        </PreferencesGroup>
       )}
 
       {importedMaps.length > 0 && (
-        <div className="space-y-2">
-          <div className="text-xs font-semibold text-muted-foreground">Imported from Friends (read-only)</div>
-          <PreferencesGroup>
-            {importedMaps.map((rm) => (
-              <Row
-                key={rm.name}
-                onClick={() => setImportedOpen(rm)}
-                title={(
-                  <span className="flex items-center gap-2">
-                    <span className="font-mono">{rm.name}</span>
-                    {rm.shared
-                      ? <Badge variant="secondary" className="gap-1 text-xs"><Share2 className="h-3 w-3" />Shared</Badge>
-                      : <Badge variant="outline" className="text-xs">{rm.sources.join(', ')}</Badge>}
-                  </span>
-                )}
-                subtitle={`${rm.entries.length} ${rm.entries.length === 1 ? 'entry' : 'entries'}${rm.shared ? ` · from ${rm.sources.join(', ')}` : ''}`}
-              />
-            ))}
-          </PreferencesGroup>
-        </div>
+        <PreferencesGroup title="Imported From Friends" description="Read-only, edit them on the friend that shares them">
+          {importedMaps.map((rm) => (
+            <Row
+              key={rm.name}
+              onClick={() => setImportedOpen(rm)}
+              title={(
+                <span className="flex items-center gap-2">
+                  <span className="font-mono">{rm.name}</span>
+                  {rm.shared
+                    ? <Badge variant="secondary">Shared</Badge>
+                    : <Badge variant="outline">{rm.sources.join(', ')}</Badge>}
+                </span>
+              )}
+              subtitle={`${rm.entries.length} ${rm.entries.length === 1 ? 'entry' : 'entries'}${rm.shared ? ` · from ${rm.sources.join(', ')}` : ''}`}
+            />
+          ))}
+        </PreferencesGroup>
       )}
 
       {importedOpen && <ImportedRouteMapDialog map={importedOpen} onClose={() => setImportedOpen(null)} />}
 
-      <Sheet open={openName !== null} onClose={() => setOpenName(null)} title={openName ? `Route map ${openName}` : 'Route map'}>
-        {openName !== null && local[openName] && (
-          <RouteMapForm
-            rows={local[openName]}
-            onChange={(rows) => setRows(openName, rows)}
-            prefixListNames={prefixListNames}
-            callTargets={names.filter((n) => n !== openName)}
-            onDone={() => setOpenName(null)}
+      <Dialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        title="Add Route Map"
+        size="sm"
+        footer={(
+          <>
+            <Button variant="outline" onClick={() => setCreating(false)}>Cancel</Button>
+            <Button variant="suggested" onClick={addMap} disabled={!trimmedName || !!nameError}>Add Route Map</Button>
+          </>
+        )}
+      >
+        <PreferencesGroup>
+          <EntryRow
+            title="Name"
+            autoFocus
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && addMap()}
+            placeholder="RM-IN"
+            error={nameError}
+            className="font-mono"
           />
+        </PreferencesGroup>
+      </Dialog>
+
+      <Sheet open={openName !== null} onClose={() => setOpenName(null)} title={openName ? `Route Map ${openName}` : 'Route Map'} dirty={false}>
+        {openName !== null && local[openName] && (
+          <div className="space-y-6">
+            <PreferencesGroup>
+              <SwitchRow title="Share With Friends" checked={shared.includes(openName)} onCheckedChange={(v) => toggleShared(openName, v)} />
+            </PreferencesGroup>
+            <RouteMapForm
+              rows={local[openName]}
+              onChange={(rows) => setRows(openName, rows)}
+              prefixListNames={prefixListNames}
+              callTargets={names.filter((n) => n !== openName)}
+            />
+          </div>
         )}
       </Sheet>
     </div>

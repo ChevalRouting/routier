@@ -4,20 +4,20 @@ import { nat64DraftError, nat64Payload, nat64Rows, type NAT64Row } from './NatPa
 import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
-import { Badge, Button, Card, EmptyState, Spinner } from 'cheval-ui'
-import { Plus, Trash2 } from 'lucide-react'
+import { Badge, EmptyState, MenuButton, Sheet, Spinner, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { ArrowLeftRight, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { NatBody } from './NatPanelParts/NatBody'
-
-type NatSummaryShape = { spec: NatSpec }
+import { RowMenu } from './RowMenu'
+import { useSectionMenu } from './sectionAction'
 
 type NatPanelShape = { onStateChange?: (s: NatSaveState) => void }
 
 export const KIND_LABEL: Record<NatKind, string> = {
   masquerade: 'Masquerade',
   snat: 'SNAT',
-  dnat: 'Port forward (DNAT)',
+  dnat: 'Port Forward (DNAT)',
 }
 
 export interface NatSaveState {
@@ -27,20 +27,16 @@ export interface NatSaveState {
   cancel: () => void
 }
 
-export function NatSummary({ spec }: NatSummaryShape) {
-  const detail =
-    spec.kind === 'dnat'
-      ? `${spec.in || 'any'} ${spec.proto || 'tcp'}/${spec.dport || '?'} → ${spec.to || '?'}`
-      : spec.kind === 'snat'
-        ? `${spec.source || 'any'} → ${spec.to || '?'}${spec.out ? ` out ${spec.out}` : ''}`
-        : `out ${spec.out || 'any'}${spec.source ? ` from ${spec.source}` : ''}`
-  return (
-    <div className="flex min-w-0 flex-1 items-center gap-3">
-      <Badge variant="secondary" className="shrink-0 text-xs">{KIND_LABEL[spec.kind]}</Badge>
-      <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{detail}</span>
-      {spec.comment && <span className="hidden shrink-0 truncate text-xs text-muted-foreground sm:block">{spec.comment}</span>}
-    </div>
-  )
+const KINDS: NatKind[] = ['masquerade', 'snat', 'dnat']
+
+const KIND_ITEMS = KINDS.map((kind) => ({ key: kind, label: KIND_LABEL[kind] }))
+
+export function natDetail(spec: NatSpec): string {
+  return spec.kind === 'dnat'
+    ? `${spec.in || 'any'} ${spec.proto || 'tcp'}/${spec.dport || '?'} → ${spec.to || '?'}`
+    : spec.kind === 'snat'
+      ? `${spec.source || 'any'} → ${spec.to || '?'}${spec.out ? ` out ${spec.out}` : ''}`
+      : `out ${spec.out || 'any'}${spec.source ? ` from ${spec.source}` : ''}`
 }
 
 export default function NatPanel({ onStateChange }: NatPanelShape) {
@@ -51,6 +47,7 @@ export default function NatPanel({ onStateChange }: NatPanelShape) {
   const [initialized, setInitialized] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [openIndex, setOpenIndex] = useState<number | null>(null)
   const revision = useRef(0)
 
   useDataRefresh(() => { revision.current += 1; setInitialized(false); setDirty(false) })
@@ -76,9 +73,14 @@ export default function NatPanel({ onStateChange }: NatPanelShape) {
   const updateNAT64 = (next: NAT64Row[]) => { revision.current += 1; setNat64(next); setDirty(true) }
   const setSpec = (i: number, patch: Partial<NatSpec>) =>
     update(specs.map((s, j) => (j === i ? { ...s, ...patch } : s)))
-  const add = (kind: NatKind) =>
+  const add = (kind: NatKind) => {
     update([...specs, kind === 'dnat' ? { kind, proto: 'tcp' } : { kind }])
-  const remove = (i: number) => update(specs.filter((_, j) => j !== i))
+    setOpenIndex(specs.length)
+  }
+  const remove = (i: number) => {
+    update(specs.filter((_, j) => j !== i))
+    setOpenIndex(null)
+  }
 
   const save = useCallback(async () => {
     const error = nat64DraftError(nat64)
@@ -102,41 +104,60 @@ export default function NatPanel({ onStateChange }: NatPanelShape) {
     onStateChange?.({ isDirty: dirty, saving, save, cancel })
   }, [dirty, saving, save, cancel, onStateChange])
 
+  useSectionMenu('Add Rule', KIND_ITEMS, (key) => add(key as NatKind))
+
   if (isLoading) return <Spinner />
 
-  const addButtons = (
-    <div className="flex gap-2">
-      {(['masquerade', 'snat', 'dnat'] as NatKind[]).map((k) => (
-        <Button key={k} variant="outline" size="sm" className="gap-1 h-8 text-xs" onClick={() => add(k)}>
-          <Plus className="h-3 w-3" />{KIND_LABEL[k]}
-        </Button>
-      ))}
-    </div>
-  )
+  const openSpec = openIndex !== null ? specs[openIndex] : undefined
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {specs.length === 0 ? (
         <EmptyState
+          icon={<ArrowLeftRight />}
           title="No NAT Rules"
-          action={addButtons}
+          action={(
+            <MenuButton label="Add Rule" sections={[KINDS.map((kind) => ({ key: kind, label: KIND_LABEL[kind], onSelect: () => add(kind) }))]} className="h-[var(--control-height)] px-2.5">
+              <Plus className="h-4 w-4" aria-hidden="true" />Add Rule
+            </MenuButton>
+          )}
         />
       ) : (
-        <div className="grid gap-3">
-          {addButtons}
-          {specs.map((spec, index) => (
-            <Card key={index} className="space-y-4 p-4">
-              <div className="flex items-center gap-3">
-                <NatSummary spec={spec} />
-                <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive" onClick={() => remove(index)} aria-label="Remove Rule" title="Remove Rule">
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-              <NatBody spec={spec} ifaceVars={ifaceVars} addrVars={addrVars} onChange={(patch) => setSpec(index, patch)} />
-            </Card>
-          ))}
-        </div>
+        <TableGroup title="Rules">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Kind</TableHead>
+                <TableHead>Rule</TableHead>
+                <TableHead priority={3}>Comment</TableHead>
+                <TableHead className="w-[1%]" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {specs.map((spec, index) => (
+                <TableRow
+                  key={index}
+                  onClick={() => setOpenIndex(index)}
+                  openLabel={`${KIND_LABEL[spec.kind]} ${natDetail(spec)}`}
+                  rowMenu={[[{ key: 'remove', label: 'Remove Rule', icon: Trash2, destructive: true, onSelect: () => remove(index) }]]}
+                >
+                  <TableCell data-title><Badge variant="secondary">{KIND_LABEL[spec.kind]}</Badge></TableCell>
+                  <TableCell className="font-mono">{natDetail(spec)}</TableCell>
+                  <TableCell className="text-muted-foreground">{spec.comment}</TableCell>
+                  <TableCell className="w-[1%] whitespace-nowrap text-right">
+                    <RowMenu label={`Actions for ${KIND_LABEL[spec.kind]}`} removeLabel="Remove Rule" onRemove={() => remove(index)} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableGroup>
       )}
+      <Sheet open={openSpec !== undefined} onClose={() => setOpenIndex(null)} title={openSpec ? KIND_LABEL[openSpec.kind] : 'NAT Rule'} dirty={false}>
+        {openSpec && openIndex !== null && (
+          <NatBody spec={openSpec} ifaceVars={ifaceVars} addrVars={addrVars} onChange={(patch) => setSpec(openIndex, patch)} />
+        )}
+      </Sheet>
       <NAT64Panel available={data?.nat64_available ?? false} subnets={nat64} onChange={updateNAT64} />
     </div>
   )

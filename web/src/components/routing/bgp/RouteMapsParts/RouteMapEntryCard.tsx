@@ -1,9 +1,9 @@
 import { ClauseEditor, MATCH_OPS, SET_OPS } from '@/components/routing/ClauseEditor'
 import { RouteMapRow } from '@/components/routing/bgp/RouteMaps'
-import { Button, ComboRow, PreferencesGroup, Segmented } from 'cheval-ui'
+import { RowMenu } from '@/components/routing/RowMenu'
+import { ComboRow, PreferencesGroup, Segmented } from 'cheval-ui'
 import { NumberRow } from '@/components/ui/NumberRow'
 import { SelectRow } from '@/components/ui/SelectRow'
-import { Trash2 } from 'lucide-react'
 
 type RouteMapEntryCardShape = {
   row: RouteMapRow
@@ -24,19 +24,18 @@ export function RouteMapEntryCard({
     <PreferencesGroup
       title={`Entry ${row.seq || ''}`.trim()}
       header={(
-        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={onDelete} aria-label="Remove Entry" title="Remove Entry">
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <RowMenu label="Entry Actions" removeLabel="Remove Entry" onRemove={onDelete} />
       )}
     >
       <NumberRow title="Seq" value={row.seq} onChange={(v) => onChange({ seq: v ?? 0 })} />
       <ComboRow title="Action">
         <Segmented
+          label="Action"
           value={row.action}
           onChange={(v) => onChange({ action: v })}
           options={[
-            { value: 'permit', label: 'permit', activeClass: 'bg-success text-success-foreground' },
-            { value: 'deny', label: 'deny', activeClass: 'bg-danger text-danger-foreground' },
+            { value: 'permit', label: 'permit' },
+            { value: 'deny', label: 'deny' },
           ]}
         />
       </ComboRow>
@@ -51,6 +50,7 @@ export function RouteMapEntryCard({
       <SelectRow title="Call Route Map" value={row.call} onChange={(v) => onChange({ call: v ?? '' })} options={callTargets} noneLabel="None" />
       <ComboRow title="On Match">
         <Segmented
+          label="On Match"
           value={onMatchMode}
           onChange={(m) => onChange({ on_match: m === 'none' ? '' : m === 'next' ? 'next' : `goto ${gotoSeq || row.seq + 10}` })}
           options={[{ value: 'none', label: 'default' }, { value: 'next', label: 'next' }, { value: 'goto', label: 'goto' }]}

@@ -2,8 +2,8 @@ import { NumberRow } from '@/components/ui/NumberRow'
 import { SelectRow } from '@/components/ui/SelectRow'
 import type { PBRMapEntry } from '@/components/routing/types'
 import { checkCIDR, checkIP } from '@/lib/validate'
-import { Button, ComboRow, EntryRow, PreferencesGroup, Segmented } from 'cheval-ui'
-import { Trash2 } from 'lucide-react'
+import { RowMenu } from '@/components/routing/RowMenu'
+import { ComboRow, EntryRow, PreferencesGroup, Segmented } from 'cheval-ui'
 import { useState } from 'react'
 
 type PBRAction = 'group' | 'nexthop' | 'vrf'
@@ -54,16 +54,14 @@ export function PBRMapEntryCard({ entry, groupNames, vrfNames, onChange, onRemov
     <PreferencesGroup
       title={`Entry ${entry.seq || ''}`.trim()}
       header={(
-        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={onRemove} aria-label="Remove Entry" title="Remove Entry">
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <RowMenu label="Entry Actions" removeLabel="Remove Entry" onRemove={onRemove} />
       )}
     >
       <NumberRow title="Seq" value={entry.seq} placeholder="10" onChange={(v) => onChange({ seq: v ?? 0 })} />
       <EntryRow title="Source" value={entry.match_src ?? ''} placeholder="10.0.0.0/8" error={checkCIDR(entry.match_src ?? '')} onChange={(e) => onChange({ match_src: e.target.value })} className="font-mono" />
       <EntryRow title="Destination" value={entry.match_dst ?? ''} placeholder="0.0.0.0/0" error={checkCIDR(entry.match_dst ?? '')} onChange={(e) => onChange({ match_dst: e.target.value })} className="font-mono" />
       <ComboRow title="Action">
-        <Segmented value={action} onChange={handleAction} options={ACTION_OPTIONS} />
+        <Segmented label="Action" value={action} onChange={handleAction} options={ACTION_OPTIONS} />
       </ComboRow>
       {action === 'group' && (
         <SelectRow title="Nexthop Group" value={entry.set_nexthop_group} placeholder="Select a group" options={groupNames} onChange={(v) => onChange(actionPatch('group', v ?? ''))} />

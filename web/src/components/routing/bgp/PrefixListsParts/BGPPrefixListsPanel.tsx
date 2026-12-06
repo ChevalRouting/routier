@@ -5,8 +5,9 @@ import { PrefixEntry } from '@/components/routing/types'
 import { ImportedPrefixListDialog } from '@/components/routing/bgp/PrefixListsParts/ImportedPrefixListDialog'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Badge, Button, EmptyState, Input, Label, Row, Sheet, Switch, PreferencesGroup } from 'cheval-ui'
-import { Plus, Share2, Trash2 } from 'lucide-react'
+import { useSectionAction } from '@/components/routing/sectionAction'
+import { Badge, Button, Dialog, EmptyState, EntryRow, Row, Sheet, SwitchRow, PreferencesGroup } from 'cheval-ui'
+import { ListFilter, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 type BGPPrefixListsPanelShape = {
@@ -37,6 +38,7 @@ export function BGPPrefixListsPanel({
     )
   )
   const [newName, setNewName] = useState('')
+  const [creating, setCreating] = useState(false)
   const [openName, setOpenName] = useState<string | null>(null)
   const [importedOpen, setImportedOpen] = useState<RenderImportedPrefixList | null>(null)
   const firstRun = useRef(true)
@@ -59,8 +61,10 @@ export function BGPPrefixListsPanel({
     if (!name || name in local) return
     setLocal((p) => ({ ...p, [name]: [] }))
     setNewName('')
+    setCreating(false)
     setOpenName(name)
   }
+  const startCreate = () => { setNewName(''); setCreating(true) }
 
   const deleteList = (name: string) => {
     setLocal((p) => { const next = { ...p }; delete next[name]; return next })
@@ -72,96 +76,98 @@ export function BGPPrefixListsPanel({
 
   const names = Object.keys(local)
 
-  const addForm = (
-    <div className="flex items-center gap-2">
-      <Input
-        value={newName}
-        onChange={(e) => setNewName(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && addList()}
-        placeholder="List name (MY-LIST-IN)"
-        className="font-mono text-sm max-w-xs"
-      />
-      <Button variant="outline" size="sm" onClick={addList} disabled={!newName.trim()} className="gap-1.5">
-        <Plus className="h-4 w-4" />Add List
-      </Button>
-    </div>
-  )
+  const trimmedName = newName.trim().toUpperCase()
+  const nameError = trimmedName in local ? 'A prefix list with this name exists' : null
+
+  useSectionAction('Add Prefix List…', startCreate)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {names.length === 0 ? (
         <EmptyState
+          icon={<ListFilter />}
           title="No Prefix Lists"
-          action={addForm}
+          action={<Button variant="suggested" onClick={startCreate}><Plus className="h-4 w-4" aria-hidden="true" />Add Prefix List…</Button>}
         />
       ) : (
-        <>
-          {addForm}
-          <PreferencesGroup>
-            {names.map((name) => {
-              const rows = local[name]
-              return (
-                <Row
-                  key={name}
-                  title={(
-                    <span className="flex items-center gap-2">
-                      <Button variant="link" onClick={() => setOpenName(name)} className="h-auto p-0 font-mono text-foreground">
-                        {name}
-                      </Button>
-                      {shared.includes(name) && (
-                        <Badge variant="secondary" className="gap-1 text-xs"><Share2 className="h-3 w-3" />Shared</Badge>
-                      )}
-                    </span>
-                  )}
-                  subtitle={`${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}`}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <Label htmlFor={`shared-pl-${name}`} className="text-xs text-muted-foreground cursor-pointer">Shared</Label>
-                    <Switch id={`shared-pl-${name}`} checked={shared.includes(name)} onCheckedChange={(v) => toggleShared(name, v)} />
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                    onClick={() => deleteList(name)}
-                   aria-label="Delete Prefix List" title="Delete Prefix List">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </Row>
-              )
-            })}
-          </PreferencesGroup>
-        </>
+        <PreferencesGroup>
+          {names.map((name) => {
+            const rows = local[name]
+            const isShared = shared.includes(name)
+            return (
+              <Row
+                key={name}
+                onClick={() => setOpenName(name)}
+                title={<span className="font-mono">{name}</span>}
+                subtitle={`${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}`}
+                menu={[
+                  [{ key: 'shared', label: 'Share With Friends', checked: isShared, onSelect: () => toggleShared(name, !isShared) }],
+                  [{ key: 'delete', label: 'Delete Prefix List', icon: Trash2, destructive: true, onSelect: () => deleteList(name) }],
+                ]}
+              >
+                {isShared && <Badge variant="secondary">Shared</Badge>}
+              </Row>
+            )
+          })}
+        </PreferencesGroup>
       )}
 
       {importedLists.length > 0 && (
-        <div className="space-y-2">
-          <div className="text-xs font-semibold text-muted-foreground">Imported from Friends (read-only)</div>
-          <PreferencesGroup>
-            {importedLists.map((pl) => (
-              <Row
-                key={pl.name}
-                onClick={() => setImportedOpen(pl)}
-                title={(
-                  <span className="flex items-center gap-2">
-                    <span className="font-mono">{pl.name}</span>
-                    {pl.shared
-                      ? <Badge variant="secondary" className="gap-1 text-xs"><Share2 className="h-3 w-3" />Shared</Badge>
-                      : <Badge variant="outline" className="text-xs">{pl.sources.join(', ')}</Badge>}
-                  </span>
-                )}
-                subtitle={`${pl.entries.length} ${pl.entries.length === 1 ? 'entry' : 'entries'}${pl.shared ? ` · from ${pl.sources.join(', ')}` : ''}`}
-              />
-            ))}
-          </PreferencesGroup>
-        </div>
+        <PreferencesGroup title="Imported From Friends" description="Read-only, edit them on the friend that shares them">
+          {importedLists.map((pl) => (
+            <Row
+              key={pl.name}
+              onClick={() => setImportedOpen(pl)}
+              title={(
+                <span className="flex items-center gap-2">
+                  <span className="font-mono">{pl.name}</span>
+                  {pl.shared
+                    ? <Badge variant="secondary">Shared</Badge>
+                    : <Badge variant="outline">{pl.sources.join(', ')}</Badge>}
+                </span>
+              )}
+              subtitle={`${pl.entries.length} ${pl.entries.length === 1 ? 'entry' : 'entries'}${pl.shared ? ` · from ${pl.sources.join(', ')}` : ''}`}
+            />
+          ))}
+        </PreferencesGroup>
       )}
 
       {importedOpen && <ImportedPrefixListDialog list={importedOpen} onClose={() => setImportedOpen(null)} />}
 
-      <Sheet open={openName !== null} onClose={() => setOpenName(null)} title={openName ? `Prefix list ${openName}` : 'Prefix list'}>
+      <Dialog
+        open={creating}
+        onClose={() => setCreating(false)}
+        title="Add Prefix List"
+        size="sm"
+        footer={(
+          <>
+            <Button variant="outline" onClick={() => setCreating(false)}>Cancel</Button>
+            <Button variant="suggested" onClick={addList} disabled={!trimmedName || !!nameError}>Add Prefix List</Button>
+          </>
+        )}
+      >
+        <PreferencesGroup>
+          <EntryRow
+            title="Name"
+            autoFocus
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && addList()}
+            placeholder="MY-LIST-IN"
+            error={nameError}
+            className="font-mono"
+          />
+        </PreferencesGroup>
+      </Dialog>
+
+      <Sheet open={openName !== null} onClose={() => setOpenName(null)} title={openName ? `Prefix List ${openName}` : 'Prefix List'} dirty={false}>
         {openName !== null && local[openName] && (
-          <PrefixListForm rows={local[openName]} onChange={(rows) => setRows(openName, rows)} />
+          <div className="space-y-6">
+            <PreferencesGroup>
+              <SwitchRow title="Share With Friends" checked={shared.includes(openName)} onCheckedChange={(v) => toggleShared(openName, v)} />
+            </PreferencesGroup>
+            <PrefixListForm rows={local[openName]} onChange={(rows) => setRows(openName, rows)} />
+          </div>
         )}
       </Sheet>
     </div>

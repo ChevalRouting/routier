@@ -2,7 +2,8 @@ import type { TypesKernelRoute as KernelRoute } from '@/api'
 import { api } from '@/lib/client'
 import { protoColor } from '@/lib/palette'
 import '@xyflow/react/dist/style.css'
-import { cn, Pagination, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { cn, EmptyState, Pagination, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { RouteOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PROTO_FILTER } from './graph'
 
@@ -33,43 +34,44 @@ export function KernelRouteTable({ proto }: KernelRouteTableShape2) {
   const totalPages = Math.max(1, Math.ceil(total / ROUTE_PAGE_SIZE))
 
   if (!loading && total === 0) {
-    return <p className="px-2 py-4 text-xs text-muted-foreground">No kernel routes</p>
+    return <EmptyState icon={<RouteOff />} title="No Kernel Routes" />
   }
 
   return (
     <div className="space-y-2">
-      <div className="max-h-96 overflow-auto rounded-xl bg-card shadow-[var(--card-shadow)]">
-        <Table className="w-full text-xs font-mono">
-          <TableHeader className="sticky top-0 z-10 bg-card">
-            <TableRow className="border-b border-border text-muted-foreground">
-              {['Destination', 'Gateway', 'Dev', 'Protocol', 'Metric', 'Family'].map((h) => (
-                <TableHead key={h} className="px-3 py-2 text-left font-medium">{h}</TableHead>
-              ))}
+      <Table className={cn('transition-opacity', loading && 'opacity-50')}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Destination</TableHead>
+            <TableHead>Gateway</TableHead>
+            <TableHead priority={2}>Dev</TableHead>
+            <TableHead priority={2}>Protocol</TableHead>
+            <TableHead priority={3}>Metric</TableHead>
+            <TableHead priority={3}>Family</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {routes.map((r, i) => (
+            <TableRow key={i}>
+              <TableCell data-title className="font-mono">{r.dst}</TableCell>
+              <TableCell className="font-mono text-muted-foreground">{r.gateway || '-'}</TableCell>
+              <TableCell className="font-mono text-muted-foreground">{r.dev || '-'}</TableCell>
+              <TableCell>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full" style={{ background: protoColor(r.protocol) }} aria-hidden="true" />
+                  {r.protocol}
+                </span>
+              </TableCell>
+              <TableCell className="font-mono">{r.metric || '-'}</TableCell>
+              <TableCell className="text-muted-foreground">{r.family}</TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody className={cn('transition-opacity', loading && 'opacity-50')}>
-            {routes.map((r, i) => (
-              <TableRow key={i} className="border-b border-border/40 last:border-0 hover:bg-muted/30">
-                <TableCell className="px-3 py-1">{r.dst}</TableCell>
-                <TableCell className="px-3 py-1 text-muted-foreground">{r.gateway || '-'}</TableCell>
-                <TableCell className="px-3 py-1 text-muted-foreground">{r.dev || '-'}</TableCell>
-                <TableCell className="px-3 py-1">
-                  <span className="inline-flex items-center gap-1.5 text-xs">
-                    <span className="h-2 w-2 rounded-full" style={{ background: protoColor(r.protocol) }} />
-                    {r.protocol}
-                  </span>
-                </TableCell>
-                <TableCell className="px-3 py-1">{r.metric || '-'}</TableCell>
-                <TableCell className="px-3 py-1 text-muted-foreground">{r.family}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+          ))}
+        </TableBody>
+      </Table>
       {totalPages > 1 ? (
         <Pagination page={page} totalPages={totalPages} total={total} pageSize={ROUTE_PAGE_SIZE} onPage={setPage} unit="routes" />
       ) : (
-        <p className="text-xs text-muted-foreground">{total.toLocaleString()} route{total !== 1 ? 's' : ''}</p>
+        <p className="px-4 text-xs text-muted-foreground">{total.toLocaleString()} route{total !== 1 ? 's' : ''}</p>
       )}
     </div>
   )

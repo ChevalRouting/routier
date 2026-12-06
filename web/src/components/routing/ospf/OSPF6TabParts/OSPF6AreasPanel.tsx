@@ -4,7 +4,8 @@ import { newId } from '@/components/routing/shared'
 import { OSPF6Area } from '@/components/routing/types'
 import { checkCIDR } from '@/lib/validate'
 import { Badge, Button, ComboRow, EmptyState, EntryRow, PreferencesGroup, Sheet, SwitchRow, TagInput } from 'cheval-ui'
-import { Plus } from 'lucide-react'
+import { Layers, Plus } from 'lucide-react'
+import { useSectionAction } from '@/components/routing/sectionAction'
 import { EntityRow } from '@/components/ui/EntityRow'
 import { NumberRow } from '@/components/ui/NumberRow'
 import { SelectRow } from '@/components/ui/SelectRow'
@@ -31,17 +32,16 @@ export function OSPF6AreasPanel({ areas, onChange, onDirty }: OSPF6AreasPanelSha
   const upd = (id: number, patch: Partial<OSPF6AreaRow>) =>
     setRows((p) => p.map((r) => (r._rowId === id ? { ...r, ...patch } : r)))
   const openRow = rows.find((row) => row._rowId === openRowId) ?? null
-  const addButton = <Button variant="outline" size="sm" onClick={add} className="gap-1.5"><Plus className="h-4 w-4" />Add Area</Button>
+  const addButton = <Button variant="suggested" onClick={add}><Plus className="h-4 w-4" aria-hidden="true" />Add Area…</Button>
+
+  useSectionAction('Add Area…', add)
 
   return (
     <div className="space-y-6">
       {rows.length === 0 ? (
-        <EmptyState className="py-10" title="No Areas" action={addButton} />
+        <EmptyState icon={<Layers />} title="No Areas" action={addButton} />
       ) : (
-        <PreferencesGroup
-          title="Areas"
-          header={addButton}
-        >
+        <PreferencesGroup title="Areas">
           {rows.map((row) => (
             <EntityRow key={row._rowId} title={row.id} placeholder="New area" onOpen={() => setOpenRowId(row._rowId)} onRemove={() => remove(row._rowId)} removeLabel="Remove Area">
               <Badge variant="secondary">{row.type || 'normal'}</Badge>
@@ -51,7 +51,7 @@ export function OSPF6AreasPanel({ areas, onChange, onDirty }: OSPF6AreasPanelSha
         </PreferencesGroup>
       )}
 
-      <Sheet open={openRow !== null} onClose={() => setOpenRowId(null)} title={openRow?.id || 'OSPFv3 Area'}>
+      <Sheet open={openRow !== null} onClose={() => setOpenRowId(null)} title={openRow?.id || 'OSPFv3 Area'} dirty={false}>
         {openRow && (
           <div className="space-y-6">
             <PreferencesGroup>

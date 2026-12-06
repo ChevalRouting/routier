@@ -33,7 +33,7 @@ export function NatBody({ spec, ifaceVars, addrVars, onChange }: NatBodyShape) {
       )}
       {source && spec.source && (
         <ComboRow title="Source Family">
-          <Segmented value={spec.family || 'ip'} onChange={(v) => onChange({ family: v })} options={FAMILIES} />
+          <Segmented label="Source Family" value={spec.family || 'ip'} onChange={(v) => onChange({ family: v })} options={FAMILIES} />
         </ComboRow>
       )}
       {spec.kind === 'dnat' && (
@@ -42,7 +42,7 @@ export function NatBody({ spec, ifaceVars, addrVars, onChange }: NatBodyShape) {
             <VarPickerInput value={spec.in ?? ''} onChange={(v) => onChange({ in: v })} vars={ifaceVars} placeholder="$wan_interfaces" mono />
           </ComboRow>
           <ComboRow title="Protocol">
-            <Segmented value={spec.proto || 'tcp'} onChange={(v) => onChange({ proto: v })} options={PROTOCOLS} />
+            <Segmented label="Protocol" value={spec.proto || 'tcp'} onChange={(v) => onChange({ proto: v })} options={PROTOCOLS} />
           </ComboRow>
           <EntryRow title="Destination Port" value={spec.dport ?? ''} onChange={(e) => onChange({ dport: e.target.value })} placeholder="443" className="font-mono" />
           <EntryRow title="Forward To" value={spec.to ?? ''} onChange={(e) => onChange({ to: e.target.value })} placeholder="10.0.0.5:8443" className="font-mono" />

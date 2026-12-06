@@ -42,7 +42,7 @@ export function GroupNode({ data }: NodeProps) {
   const d = data as DShape
   const base = S[d.style ?? ''] ?? S.bgp
   return (
-    <div style={{ ...base, outline: d.selected ? '2px solid white' : 'none', outlineOffset: 2, cursor: 'pointer' }}>
+    <div style={{ ...base, outline: d.selected ? `2px solid ${PRIMARY}` : 'none', outlineOffset: 2, cursor: 'pointer' }}>
       {(['Left','Right','Top','Bottom'] as const).map((p) => (
         <>
           <Handle key={`s-${p}`} type="source" position={Position[p]} id={p.toLowerCase()} style={HH} />

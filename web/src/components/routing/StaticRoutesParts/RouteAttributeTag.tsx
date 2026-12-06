@@ -18,17 +18,17 @@ export function RouteAttributeTag({ spec, value, autoFocus, onChange, onRemove }
   const error = spec.check?.(value) ?? null
   return (
     <span
-      className={cn('inline-flex h-8 items-center gap-0.5 rounded-md border border-input bg-muted/40 pl-2 font-mono text-xs focus-within:ring-1 focus-within:ring-ring', error && 'border-danger')}
+      className={cn('inline-flex min-h-[var(--control-height)] items-center gap-0.5 rounded-[var(--radius-control)] border border-field-border bg-field pl-2 font-mono focus-within:ring-1 focus-within:ring-ring', error && 'border-danger')}
       title={error ?? undefined}
     >
       <span className="text-muted-foreground">{spec.key}</span>
       {spec.options ? (
         <Select value={value || undefined} onValueChange={onChange} defaultOpen={autoFocus}>
-          <SelectTrigger aria-label={spec.label} className="h-7 w-auto select-none gap-1 border-0 bg-transparent px-1 font-mono text-xs [box-shadow:none] focus:ring-0 focus:ring-offset-0">
+          <SelectTrigger aria-label={spec.label} className="h-auto min-h-0 w-auto select-none gap-1 border-0 bg-transparent px-1 py-0 font-mono [box-shadow:none] focus:ring-0 focus:ring-offset-0">
             <SelectValue placeholder={spec.placeholder} />
           </SelectTrigger>
           <SelectContent>
-            {spec.options.map((option) => <SelectItem key={option} value={option} className="font-mono text-xs">{option}</SelectItem>)}
+            {spec.options.map((option) => <SelectItem key={option} value={option} className="font-mono">{option}</SelectItem>)}
           </SelectContent>
         </Select>
       ) : (
@@ -41,11 +41,11 @@ export function RouteAttributeTag({ spec, value, autoFocus, onChange, onRemove }
           aria-invalid={error ? true : undefined}
           onChange={(e) => onChange(e.target.value)}
           style={fieldWidth(value, spec.placeholder, '0.5rem')}
-          className="h-7 border-0 bg-transparent px-1 font-mono text-xs [box-shadow:none] focus-visible:ring-0 focus-visible:ring-offset-0"
+          className="h-auto border-0 bg-transparent px-1 py-0 font-mono [box-shadow:none] focus-visible:ring-0 focus-visible:ring-offset-0"
         />
       )}
-      <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive" onClick={onRemove} aria-label={`Remove ${spec.label}`} title={`Remove ${spec.label}`}>
-        <X className="h-3 w-3" />
+      <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" onClick={onRemove} aria-label={`Remove ${spec.label}`} title={`Remove ${spec.label}`}>
+        <X className="h-3.5 w-3.5" />
       </Button>
     </span>
   )

@@ -114,12 +114,12 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
         data: {
           label: (
             <div className="text-center leading-tight">
-              <div className="font-bold font-mono text-[11px]">{r.dst}</div>
-              {r.via && <div className="opacity-80 text-[10px]">via {r.via}</div>}
-              {r.dev && !r.via && <div className="opacity-80 text-[10px]">dev {r.dev}</div>}
+              <div className="font-bold font-mono text-xs">{r.dst}</div>
+              {r.via && <div className="opacity-80 text-[length:var(--text-caption)]">via {r.via}</div>}
+              {r.dev && !r.via && <div className="opacity-80 text-[length:var(--text-caption)]">dev {r.dev}</div>}
               {r.proto && (
                 <div className="mt-0.5">
-                  <span className="inline-block px-1 py-0.5 rounded text-[9px]" style={{ background: routeProtoColor, color: ON_COLOR }}>{r.proto}</span>
+                  <span className="inline-block px-1 py-0.5 rounded text-[length:var(--text-caption)]" style={{ background: routeProtoColor, color: ON_COLOR }}>{r.proto}</span>
                 </div>
               )}
             </div>
@@ -184,10 +184,10 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
         data: {
           label: (
             <div className="text-center leading-tight">
-              <div className={single && single.address === peer.name ? 'font-bold font-mono text-[11px]' : 'font-bold'}>{peer.name}</div>
-              {single && single.address !== peer.name && <div className="font-mono opacity-80 text-[10px]">{single.address}</div>}
-              <div className="opacity-80 text-[10px]">{[asns, links].filter(Boolean).join(' · ')}</div>
-              {health.known && <div className="text-[10px] font-semibold">{health.up}/{health.total} up</div>}
+              <div className={single && single.address === peer.name ? 'font-bold font-mono text-xs' : 'font-bold'}>{peer.name}</div>
+              {single && single.address !== peer.name && <div className="font-mono opacity-80 text-[length:var(--text-caption)]">{single.address}</div>}
+              <div className="opacity-80 text-[length:var(--text-caption)]">{[asns, links].filter(Boolean).join(' · ')}</div>
+              {health.known && <div className="text-[length:var(--text-caption)] font-semibold">{health.up}/{health.total} up</div>}
             </div>
           ),
           style: 'bgp',
@@ -251,9 +251,9 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
           label: (
             <div className="text-center leading-tight">
               <div className="font-bold">Area {a.id}</div>
-              {a.type && a.type !== 'normal' && <div className="opacity-80 text-[10px]">{a.type}</div>}
+              {a.type && a.type !== 'normal' && <div className="opacity-80 text-[length:var(--text-caption)]">{a.type}</div>}
               {(a.networks ?? []).map((n) => (
-                <div key={n} className="font-mono opacity-70 text-[10px]">{n}</div>
+                <div key={n} className="font-mono opacity-70 text-[length:var(--text-caption)]">{n}</div>
               ))}
             </div>
           ),
@@ -279,9 +279,9 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
           data: {
             label: (
               <div className="text-center leading-tight">
-                <div className="font-bold font-mono text-[11px]">{n.neighbor_id}</div>
-                {n.interface && <div className="opacity-80 text-[10px]">{n.interface}</div>}
-                <div className="text-[10px] font-semibold">{n.state}</div>
+                <div className="font-bold font-mono text-xs">{n.neighbor_id}</div>
+                {n.interface && <div className="opacity-80 text-[length:var(--text-caption)]">{n.interface}</div>}
+                <div className="text-[length:var(--text-caption)] font-semibold">{n.state}</div>
               </div>
             ),
             style: 'ospf',
@@ -320,9 +320,9 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
           label: (
             <div className="text-center leading-tight">
               <div className="font-bold">{svc.name}</div>
-              <div className="opacity-80 text-[10px]">{svc.active ? '● active' : '○ inactive'}</div>
+              <div className="opacity-80 text-[length:var(--text-caption)]">{svc.active ? '● active' : '○ inactive'}</div>
               {(svc.anycast_ips ?? []).map((ip) => (
-                <div key={ip} className="font-mono opacity-70 text-[10px]">{ip}</div>
+                <div key={ip} className="font-mono opacity-70 text-[length:var(--text-caption)]">{ip}</div>
               ))}
             </div>
           ),
@@ -362,12 +362,12 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
         data: {
           label: (
             <div className="text-center leading-tight">
-              <div className="font-bold text-[11px]">{instKey}</div>
-              <div className="opacity-80 text-[10px]">{inst.state}</div>
+              <div className="font-bold text-xs">{instKey}</div>
+              <div className="opacity-80 text-[length:var(--text-caption)]">{inst.state}</div>
               {(inst.vips ?? []).slice(0, 2).map((vip) => (
-                <div key={vip} className="font-mono opacity-70 text-[10px]">{vip}</div>
+                <div key={vip} className="font-mono opacity-70 text-[length:var(--text-caption)]">{vip}</div>
               ))}
-              {(inst.vips ?? []).length > 2 && <div className="opacity-60 text-[10px]">+{(inst.vips ?? []).length - 2} more</div>}
+              {(inst.vips ?? []).length > 2 && <div className="opacity-60 text-[length:var(--text-caption)]">+{(inst.vips ?? []).length - 2} more</div>}
             </div>
           ),
           style: 'vrrp',
@@ -391,9 +391,9 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
           data: {
             label: (
               <div className="text-center leading-tight">
-                <div className="font-bold font-mono text-[11px]">{peer.ip}</div>
-                <div className="opacity-80 text-[10px]">prio {peer.priority}</div>
-                {peer.last_seen && <div className="opacity-60 text-[10px]">{peer.last_seen}</div>}
+                <div className="font-bold font-mono text-xs">{peer.ip}</div>
+                <div className="opacity-80 text-[length:var(--text-caption)]">prio {peer.priority}</div>
+                {peer.last_seen && <div className="opacity-60 text-[length:var(--text-caption)]">{peer.last_seen}</div>}
               </div>
             ),
             style: 'vrrp',
@@ -432,9 +432,9 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
           label: (
             <div className="text-center leading-tight">
               <div className="font-bold">Area {normalizeAreaId(a.id)}</div>
-              {a.type && a.type !== 'normal' && <div className="opacity-80 text-[10px]">{a.type}</div>}
+              {a.type && a.type !== 'normal' && <div className="opacity-80 text-[length:var(--text-caption)]">{a.type}</div>}
               {(a.ranges ?? []).map((r) => (
-                <div key={r} className="font-mono opacity-70 text-[10px]">{r}</div>
+                <div key={r} className="font-mono opacity-70 text-[length:var(--text-caption)]">{r}</div>
               ))}
             </div>
           ),
@@ -479,8 +479,8 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
           label: (
             <div className="text-center leading-tight">
               <div className="font-bold">{name}</div>
-              {decl && <div className="opacity-70 text-[10px]">table {decl.table}</div>}
-              {protos.map((p) => <div key={p} className="opacity-80 text-[10px]">{p}</div>)}
+              {decl && <div className="opacity-70 text-[length:var(--text-caption)]">table {decl.table}</div>}
+              {protos.map((p) => <div key={p} className="opacity-80 text-[length:var(--text-caption)]">{p}</div>)}
             </div>
           ),
           style: 'vrf',
@@ -504,8 +504,8 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
       label: (
         <div className="text-center leading-tight">
           <div className="font-bold">{n}</div>
-          <div className="opacity-80 text-[10px] font-mono">{t.mode}</div>
-          {t.local && t.remote && <div className="opacity-60 text-[10px] font-mono">{t.local} → {t.remote}</div>}
+          <div className="opacity-80 text-[length:var(--text-caption)] font-mono">{t.mode}</div>
+          {t.local && t.remote && <div className="opacity-60 text-[length:var(--text-caption)] font-mono">{t.local} → {t.remote}</div>}
         </div>
       ),
     })),
@@ -515,8 +515,8 @@ export function buildGraph({ routing, tunnels, wireguard, hostname, bgpPeers, os
       label: (
         <div className="text-center leading-tight">
           <div className="font-bold">{n}</div>
-          {w.listen_port && <div className="opacity-80 text-[10px]">:{w.listen_port}</div>}
-          <div className="opacity-60 text-[10px]">{(w.peers ?? []).length} peers</div>
+          {w.listen_port && <div className="opacity-80 text-[length:var(--text-caption)]">:{w.listen_port}</div>}
+          <div className="opacity-60 text-[length:var(--text-caption)]">{(w.peers ?? []).length} peers</div>
         </div>
       ),
     })),

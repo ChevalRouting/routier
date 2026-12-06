@@ -1,5 +1,6 @@
 import type { RenderImportedPrefixList } from '@/api'
-import { Button, Dialog, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { ListFilter } from 'lucide-react'
+import { Button, Dialog, EmptyState, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
 
 type ImportedPrefixListDialogShape = {
   list: RenderImportedPrefixList
@@ -15,36 +16,34 @@ export function ImportedPrefixListDialog({ list, onClose }: ImportedPrefixListDi
       onClose={onClose}
       title={`Prefix List ${list.name}`}
       description={`Imported from ${list.sources.join(', ')}, edit it on the friend that shares it`}
-      className="max-w-2xl"
+      size="lg"
       footer={<Button variant="outline" onClick={onClose}>Close</Button>}
     >
       {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No entries</p>
+        <EmptyState icon={<ListFilter />} title="No Entries" />
       ) : (
-        <div className="overflow-x-auto rounded bg-card shadow-[var(--card-shadow)]">
-          <Table className="w-full text-xs">
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="w-16 px-3 py-1.5 text-left font-medium text-muted-foreground">Seq</TableHead>
-                <TableHead className="w-24 px-3 py-1.5 text-left font-medium text-muted-foreground">Action</TableHead>
-                <TableHead className="px-3 py-1.5 text-left font-medium text-muted-foreground">Prefix</TableHead>
-                <TableHead className="w-16 px-3 py-1.5 text-left font-medium text-muted-foreground">ge</TableHead>
-                <TableHead className="w-16 px-3 py-1.5 text-left font-medium text-muted-foreground">le</TableHead>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-16">Seq</TableHead>
+              <TableHead className="w-24">Action</TableHead>
+              <TableHead>Prefix</TableHead>
+              <TableHead className="w-16">GE</TableHead>
+              <TableHead className="w-16">LE</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {entries.map((entry) => (
+              <TableRow key={entry.seq}>
+                <TableCell className="font-mono">{entry.seq}</TableCell>
+                <TableCell className={entry.action === 'deny' ? 'font-mono text-danger' : 'font-mono text-success'}>{entry.action}</TableCell>
+                <TableCell data-title className="font-mono">{entry.prefix}</TableCell>
+                <TableCell className="font-mono text-muted-foreground">{entry.ge || '-'}</TableCell>
+                <TableCell className="font-mono text-muted-foreground">{entry.le || '-'}</TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y font-mono">
-              {entries.map((entry) => (
-                <TableRow key={entry.seq}>
-                  <TableCell className="px-3 py-1.5">{entry.seq}</TableCell>
-                  <TableCell className={entry.action === 'deny' ? 'px-3 py-1.5 text-danger' : 'px-3 py-1.5 text-success'}>{entry.action}</TableCell>
-                  <TableCell className="px-3 py-1.5">{entry.prefix}</TableCell>
-                  <TableCell className="px-3 py-1.5 text-muted-foreground">{entry.ge || '-'}</TableCell>
-                  <TableCell className="px-3 py-1.5 text-muted-foreground">{entry.le || '-'}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </Dialog>
   )

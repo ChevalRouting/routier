@@ -1,9 +1,9 @@
-import type { TypesLearnedRoute as LearnedRoute } from '@/api'
 import { NodePositions } from '@/components/routing-overview/shared'
 import { BGPPeerSessions } from '@/components/routing/overview/BGPPeerSessions'
 import { groupBGPPeers } from '@/components/routing/overview/bgpPeers'
 import { buildGraph, protoForNode } from '@/components/routing/overview/graph'
 import { KernelRouteTable } from '@/components/routing/overview/KernelRouteTable'
+import { LearnedRouteTable } from '@/components/routing/overview/LearnedRouteTable'
 import {
   edgeTypes,
   FitViewOnChange,
@@ -17,10 +17,12 @@ import {
 import { api } from '@/lib/client'
 import { BORDER, PRIMARY, topoNodeColor } from '@/lib/palette'
 import { useFetch } from '@/lib/useFetch'
+import { plural } from '@/lib/utils'
 import {
   Background,
   Controls,
   MiniMap,
+  Panel,
   type Node,
   type OnNodeDrag,
   type OnNodesChange,
@@ -28,8 +30,8 @@ import {
   applyNodeChanges,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState, useTheme, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Button } from 'cheval-ui'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { Button, EmptyState, Spinner, StatStrip, type StatItem, TableGroup, useTheme } from 'cheval-ui'
+import { ChevronDown, ChevronRight, Waypoints } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -229,13 +231,7 @@ export default function RoutingOverview() {
     vrfCount > 0 ||
     kernelRoutes.length > 0
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Spinner />
-      </div>
-    )
-  }
+  if (isLoading) return <Spinner />
 
   const selectedNodeTitle = selectedNodeId
     ? ((flowNodes.find((n) => n.id === selectedNodeId)?.data?.nodeTitle as
@@ -257,396 +253,99 @@ export default function RoutingOverview() {
     selectedProto === 'all'
       ? 'All Routes'
       : selectedProto
-        ? `${selectedNodeTitle}, Routes${frrSelectedRoutes.length > 0 ? ` · FRR RIB (${frrSelectedRoutes.length})` : ''}`
+        ? `${selectedNodeTitle}, Routes`
         : ''
+
+  const anycastServices = routing?.anycast?.services ?? []
+  const wgPeers = Object.values(wireguardData ?? {}).reduce((s, w) => s + (w.peers?.length ?? 0), 0)
+  const ospfNeighbors = statsData?.ospf?.neighbors?.length ?? 0
+  const stats: StatItem[] = [
+    ...(routing?.bgp ? [{ key: 'bgp', label: 'BGP', value: `AS${routing.bgp.asn}`, caption: `${plural(routing.bgp.neighbors?.length ?? 0, 'neighbor')}${routing.bgp.router_id ? ` · ID ${routing.bgp.router_id}` : ''}` }] : []),
+    ...(routing?.ospf ? [{ key: 'ospf', label: 'OSPF Areas', value: routing.ospf.areas?.length ?? 0, caption: `${plural(ospfNeighbors, 'live neighbor')}${routing.ospf.router_id ? ` · ID ${routing.ospf.router_id}` : ''}` }] : []),
+    ...(routing?.ospf6 ? [{ key: 'ospf6', label: 'OSPFv3 Areas', value: routing.ospf6.areas?.length ?? 0, caption: routing.ospf6.router_id ? `ID ${routing.ospf6.router_id}` : undefined }] : []),
+    ...((routing?.static?.length ?? 0) > 0 ? [{ key: 'static', label: 'Static Routes', value: routing!.static!.length, caption: 'Kernel-managed (proto routier)' }] : []),
+    ...(kernelRoutes.length > 0 ? [{ key: 'default', label: 'Default Routes', value: kernelRoutes.length }] : []),
+    ...(anycastServices.length > 0 ? [{ key: 'anycast', label: 'Anycast Services', value: anycastServices.length, caption: `${anycastServices.filter((a) => a.active).length} active` }] : []),
+    ...(vrfCount > 0 ? [{ key: 'vrfs', label: 'VRFs', value: vrfCount, caption: `${Object.values(routing?.vrfs ?? {}).filter((v) => v.bgp || v.ospf || v.ospf6).length} with routing protocols` }] : []),
+    ...(tunnelCount > 0 ? [{ key: 'tunnels', label: 'Tunnels', value: tunnelCount }] : []),
+    ...(wgCount > 0 ? [{ key: 'wireguard', label: 'WireGuard Interfaces', value: wgCount, caption: plural(wgPeers, 'peer') }] : []),
+  ]
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        {routing?.bgp && (
-          <Badge variant="secondary">
-            BGP AS{routing.bgp.asn} · {routing.bgp.neighbors?.length ?? 0}{' '}
-            neighbor{routing.bgp.neighbors?.length !== 1 ? 's' : ''}
-          </Badge>
+      {stats.length > 0 && <StatStrip items={stats} />}
+
+      <div className="h-[60dvh] min-h-80 overflow-hidden rounded-[var(--radius-card)] bg-card [box-shadow:var(--card-shadow)]">
+        {hasContent ? (
+          <ReactFlow
+            nodes={flowNodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            onNodesChange={onNodesChange}
+            onNodeDragStop={onNodeDragStop}
+            onNodeClick={onNodeClick}
+            onNodeDoubleClick={onNodeDoubleClick}
+            fitView
+            fitViewOptions={{ padding: 0.25 }}
+            nodesDraggable
+            nodesConnectable={false}
+            colorMode={theme}
+            proOptions={{ hideAttribution: true }}
+          >
+            <FitViewOnChange version={fitVersion} />
+            <Background gap={16} color={BORDER} />
+            <Controls showInteractive={false} />
+            <MiniMap
+              className="max-md:!hidden"
+              nodeColor={(n) => n.id === 'router' ? PRIMARY : topoNodeColor(n.id)}
+            />
+            <Panel position="top-right" className="flex gap-2">
+              {selectedProto && selectedProto !== 'all' && (
+                <Button size="sm" onClick={showAll}>Show All</Button>
+              )}
+              <Button size="sm" onClick={resetLayout}>Reset Layout</Button>
+            </Panel>
+          </ReactFlow>
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <EmptyState icon={<Waypoints />} title="No Routing Data" />
+          </div>
         )}
-        {routing?.ospf && (
-          <Badge variant="secondary">
-            OSPF · {routing.ospf.areas?.length ?? 0} area
-            {routing.ospf.areas?.length !== 1 ? 's' : ''}
-            {(statsData?.ospf?.neighbors?.length ?? 0) > 0
-              ? ` · ${statsData!.ospf!.neighbors!.length} neighbor${statsData!.ospf!.neighbors!.length !== 1 ? 's' : ''}`
-              : ''}
-          </Badge>
-        )}
-        {routing?.ospf6 && (
-          <Badge variant="secondary">
-            OSPFv3 · {routing.ospf6.areas?.length ?? 0} area
-            {routing.ospf6.areas?.length !== 1 ? 's' : ''}
-          </Badge>
-        )}
-        {(routing?.static?.length ?? 0) > 0 && (
-          <Badge variant="secondary">
-            {routing!.static!.length} static route
-            {routing!.static!.length !== 1 ? 's' : ''}
-          </Badge>
-        )}
-        {kernelRoutes.length > 0 && (
-          <Badge variant="secondary">
-            {kernelRoutes.length} default route
-            {kernelRoutes.length !== 1 ? 's' : ''}
-          </Badge>
-        )}
-        {(routing?.anycast?.services?.length ?? 0) > 0 && (
-          <Badge variant="secondary">
-            Anycast · {routing!.anycast!.services!.length} service
-            {routing!.anycast!.services!.length !== 1 ? 's' : ''}
-          </Badge>
-        )}
-        {vrfCount > 0 && (
-          <Badge variant="secondary">
-            VRFs · {vrfCount}
-          </Badge>
-        )}
-        {tunnelCount > 0 && (
-          <Badge variant="secondary">
-            {tunnelCount} tunnel{tunnelCount !== 1 ? 's' : ''}
-          </Badge>
-        )}
-        {wgCount > 0 && (
-          <Badge variant="secondary">
-            WireGuard · {wgCount} interface{wgCount !== 1 ? 's' : ''}
-          </Badge>
-        )}
-        {!hasContent && <Badge variant="outline">No routing configured</Badge>}
       </div>
 
-      <Card>
-        <CardHeader className="pb-4">
-          <div className="flex items-center justify-between">
-            <div>
-              {selectedProto && selectedProto !== 'all' && (
-                <Button variant="link" size="sm" className="h-auto p-0" onClick={showAll}>Show All</Button>
-              )}
-            </div>
-            <Button variant="ghost" size="sm" onClick={resetLayout}>Reset Layout</Button>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="h-[60dvh] min-h-80 md:h-[600px]">
-            {hasContent ? (
-              <ReactFlow
-                nodes={flowNodes}
-                edges={edges}
-                nodeTypes={nodeTypes}
-                edgeTypes={edgeTypes}
-                onNodesChange={onNodesChange}
-                onNodeDragStop={onNodeDragStop}
-                onNodeClick={onNodeClick}
-                onNodeDoubleClick={onNodeDoubleClick}
-                fitView
-                fitViewOptions={{ padding: 0.25 }}
-                nodesDraggable
-                nodesConnectable={false}
-                colorMode={theme}
-                proOptions={{ hideAttribution: true }}
-              >
-                <FitViewOnChange version={fitVersion} />
-                <Background gap={16} color={BORDER} />
-                <Controls showInteractive={false} />
-                <MiniMap
-                  className="max-md:!hidden"
-                  nodeColor={(n) => n.id === 'router' ? PRIMARY : topoNodeColor(n.id)}
-                />
-              </ReactFlow>
-            ) : (
-              <div className="flex h-full items-center justify-center">
-                <EmptyState
-                  className="border-0"
-                  title="No Routing Data"
-                />
-              </div>
+      {selectedProto && (
+        <TableGroup title={routeTableTitle} className="space-y-4">
+          {selectedPeer && <BGPPeerSessions peer={selectedPeer} />}
+          <KernelRouteTable proto={selectedProto} />
+          {frrSelectedRoutes.length > 0 && (
+            <TableGroup title={`FRR RIB (${frrSelectedRoutes.length})`}>
+              <LearnedRouteTable routes={frrSelectedRoutes} />
+            </TableGroup>
+          )}
+        </TableGroup>
+      )}
+
+      {(['ospf', 'bgp'] as const).map((proto) => {
+        const list = learnedRoutes?.[proto] ?? []
+        if (list.length === 0 || frrProtoKey === proto) return null
+        const open = learnedOpen[proto] ?? false
+        const label = proto === 'ospf' ? 'OSPF' : 'BGP'
+        return (
+          <TableGroup
+            key={proto}
+            title={`${label} Learned Routes (${list.length})`}
+            header={(
+              <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setLearnedOpen((v) => ({ ...v, [proto]: !v[proto] }))}>
+                {open ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : <ChevronRight className="h-4 w-4" aria-hidden="true" />}
+                {open ? 'Hide' : 'Show'}
+              </Button>
             )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {selectedProto &&
-        (() => {
-          const frrRoutes: LearnedRoute[] = frrSelectedRoutes
-          return (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">{routeTableTitle}</CardTitle>
-              </CardHeader>
-              <CardContent className="pt-0 space-y-4">
-                {selectedPeer && <BGPPeerSessions peer={selectedPeer} />}
-                <KernelRouteTable proto={selectedProto} />
-                {frrRoutes.length > 0 && (
-                  <div className="space-y-1.5">
-                    <div className="text-xs text-muted-foreground font-medium">
-                      FRR RIB ({frrRoutes.length})
-                    </div>
-                    <div className="max-h-96 overflow-auto rounded-xl bg-card shadow-[var(--card-shadow)]">
-                      <Table className="w-full text-xs font-mono">
-                        <TableHeader className="sticky top-0 z-10 bg-card">
-                          <TableRow className="text-muted-foreground border-b border-border">
-                            {[
-                              'Prefix',
-                              'Next Hop',
-                              'Interface',
-                              'Metric',
-                              'Distance',
-                            ].map((h) => (
-                              <TableHead
-                                key={h}
-                                className="px-3 py-2 text-left font-medium"
-                              >
-                                {h}
-                              </TableHead>
-                            ))}
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {frrRoutes.map((r, i) => (
-                            <TableRow
-                              key={i}
-                              className="border-b border-border/40 last:border-0 hover:bg-muted/30"
-                            >
-                              <TableCell className="px-3 py-1">{r.prefix}</TableCell>
-                              <TableCell className="px-3 py-1 text-muted-foreground">
-                                {r.nexthop ?? '-'}
-                              </TableCell>
-                              <TableCell className="px-3 py-1 text-muted-foreground">
-                                {r.interface ?? '-'}
-                              </TableCell>
-                              <TableCell className="px-3 py-1">{r.metric ?? '-'}</TableCell>
-                              <TableCell className="px-3 py-1">{r.distance ?? '-'}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )
-        })()}
-
-      {hasContent && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {routing?.bgp && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">BGP</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Local ASN</span>
-                  <span className="font-mono">{routing.bgp.asn}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Router ID</span>
-                  <span className="font-mono">
-                    {routing.bgp.router_id ?? '-'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Neighbors</span>
-                  <span>{routing.bgp.neighbors?.length ?? 0}</span>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-          {routing?.ospf && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">OSPF</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Router ID</span>
-                  <span className="font-mono">
-                    {routing.ospf.router_id ?? '-'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Areas</span>
-                  <span>{routing.ospf.areas?.length ?? 0}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Live Neighbors</span>
-                  <span>{statsData?.ospf?.neighbors?.length ?? 0}</span>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-          {routing?.ospf6 && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">OSPFv3</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Router ID</span>
-                  <span className="font-mono">
-                    {routing.ospf6.router_id ?? '-'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Areas</span>
-                  <span>{routing.ospf6.areas?.length ?? 0}</span>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-          {vrfCount > 0 && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">VRFs</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-1.5 text-sm">
-                <div className="text-2xl font-bold">{vrfCount}</div>
-                <p className="text-xs text-muted-foreground">
-                  {
-                    Object.values(routing?.vrfs ?? {}).filter(
-                      (v) => v.bgp || v.ospf || v.ospf6,
-                    ).length
-                  }{' '}
-                  with routing protocols
-                </p>
-              </CardContent>
-            </Card>
-          )}
-          {(routing?.static?.length ?? 0) > 0 && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Static Routes</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {routing!.static!.length}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  kernel-managed (proto routier)
-                </p>
-              </CardContent>
-            </Card>
-          )}
-          {(routing?.anycast?.services?.length ?? 0) > 0 && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Anycast</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {routing!.anycast!.services!.length}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {routing!.anycast!.services!.filter((s) => s.active).length}{' '}
-                  active
-                </p>
-              </CardContent>
-            </Card>
-          )}
-          {tunnelCount > 0 && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Tunnels</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{tunnelCount}</div>
-                <p className="text-xs text-muted-foreground">interfaces</p>
-              </CardContent>
-            </Card>
-          )}
-          {wgCount > 0 && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">WireGuard</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{wgCount}</div>
-                <p className="text-xs text-muted-foreground">
-                  {Object.values(wireguardData ?? {}).reduce(
-                    (s, w) => s + (w.peers?.length ?? 0),
-                    0,
-                  )}{' '}
-                  peers total
-                </p>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      )}
-
-      {((learnedRoutes?.ospf?.length ?? 0) > 0 ||
-        (learnedRoutes?.bgp?.length ?? 0) > 0) && (
-        <div className="space-y-4">
-          {(['ospf', 'bgp'] as const).map((proto) => {
-            const list = learnedRoutes?.[proto] ?? []
-            if (list.length === 0) return null
-            const open = learnedOpen[proto] ?? false
-            return (
-              <Card key={proto}>
-                <CardHeader
-                  className="pb-2 cursor-pointer select-none"
-                  onClick={() =>
-                    setLearnedOpen((v) => ({ ...v, [proto]: !v[proto] }))
-                  }
-                >
-                  <div className="flex items-center gap-2">
-                    {open ? (
-                      <ChevronDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronRight className="h-4 w-4" />
-                    )}
-                    <CardTitle className="text-sm">
-                      {proto.toUpperCase()} Learned Routes
-                      <Badge variant="secondary" className="ml-2">
-                        {list.length}
-                      </Badge>
-                    </CardTitle>
-                  </div>
-                </CardHeader>
-                {open && (
-                  <CardContent className="pt-0">
-                    <Table className="w-full text-xs font-mono">
-                      <TableHeader>
-                        <TableRow className="text-muted-foreground border-b">
-                          <TableHead className="text-left py-1 pr-4">Prefix</TableHead>
-                          <TableHead className="text-left py-1 pr-4">Next Hop</TableHead>
-                          <TableHead className="text-left py-1 pr-4">Interface</TableHead>
-                          <TableHead className="text-left py-1 pr-4">Metric</TableHead>
-                          <TableHead className="text-left py-1">Distance</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {list.map((r, i) => (
-                          <TableRow
-                            key={i}
-                            className="border-b border-border/40 hover:bg-muted/30"
-                          >
-                            <TableCell className="py-1 pr-4">{r.prefix}</TableCell>
-                            <TableCell className="py-1 pr-4 text-muted-foreground">
-                              {r.nexthop ?? '-'}
-                            </TableCell>
-                            <TableCell className="py-1 pr-4 text-muted-foreground">
-                              {r.interface ?? '-'}
-                            </TableCell>
-                            <TableCell className="py-1 pr-4">{r.metric ?? '-'}</TableCell>
-                            <TableCell className="py-1">{r.distance ?? '-'}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                )}
-              </Card>
-            )
-          })}
-        </div>
-      )}
+          >
+            {open && <LearnedRouteTable routes={list} />}
+          </TableGroup>
+        )
+      })}
     </div>
   )
 }

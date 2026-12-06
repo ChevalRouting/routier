@@ -1,14 +1,13 @@
 import { EntityRow } from '@/components/ui/EntityRow'
-import { Badge, Button, EmptyState, EntryRow, PreferencesGroup, Sheet, SwitchRow } from 'cheval-ui'
-import { Plus } from 'lucide-react'
-import React, { useState } from 'react'
+import { Badge, Button, EmptyState, EntryRow, IntegerEntryRow, PreferencesGroup, Sheet, SwitchRow } from 'cheval-ui'
+import { Plus, Timer } from 'lucide-react'
+import { useState } from 'react'
+import { useSectionAction } from './sectionAction'
 import { BFDProfile } from './types'
 
 type BFDProfileFormShape = {
   profile: BFDProfile
   onChange: (v: BFDProfile) => void
-  onAdd?: () => void
-  onDone: () => void
 }
 
 type BFDProfileRowShape = {
@@ -23,36 +22,28 @@ type BFDTabShape = {
   onDirty: () => void
 }
 
+const MS_UNITS = [{ label: 'ms', factor: 1 }, { label: 's', factor: 1000 }]
+
 export function emptyBFDProfile(): BFDProfile {
   return { name: '' }
 }
 
 export function BFDProfileForm({
-  profile, onChange, onAdd, onDone,
+  profile, onChange,
 }: BFDProfileFormShape) {
   const set = (patch: Partial<BFDProfile>) => onChange({ ...profile, ...patch })
-
-  const numField = (v: number | undefined) => v ?? ''
-  const onNum = (key: keyof BFDProfile) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    set({ [key]: e.target.value ? Number(e.target.value) : undefined })
+  const num = (key: keyof BFDProfile) => (v: number | null) => set({ [key]: v ?? undefined })
 
   return (
-    <div className="space-y-5">
-      <PreferencesGroup>
-        <EntryRow title="Profile Name" autoFocus value={profile.name} onChange={(e) => set({ name: e.target.value })} placeholder="fast" className="font-mono" />
-        <EntryRow title="Detect Multiplier" value={numField(profile.detect_multiplier)} onChange={onNum('detect_multiplier')} placeholder="3" className="font-mono" />
-        <EntryRow title="Minimum TTL" value={numField(profile.minimum_ttl)} onChange={onNum('minimum_ttl')} placeholder="254" className="font-mono" />
-        <EntryRow title="Receive Interval (ms)" value={numField(profile.receive_interval)} onChange={onNum('receive_interval')} placeholder="300" className="font-mono" />
-        <EntryRow title="Transmit Interval (ms)" value={numField(profile.transmit_interval)} onChange={onNum('transmit_interval')} placeholder="300" className="font-mono" />
-        <SwitchRow title="Echo Mode" checked={!!profile.echo_mode} onCheckedChange={(v) => set({ echo_mode: v })} />
-        <SwitchRow title="Passive Mode" checked={!!profile.passive_mode} onCheckedChange={(v) => set({ passive_mode: v })} />
-      </PreferencesGroup>
-
-      <div className="flex justify-end gap-2 pt-2">
-        <Button variant="outline" onClick={onDone}>{onAdd ? 'Cancel' : 'Close'}</Button>
-        {onAdd && <Button onClick={onAdd}>Add Profile</Button>}
-      </div>
-    </div>
+    <PreferencesGroup>
+      <EntryRow title="Profile Name" autoFocus value={profile.name} onChange={(e) => set({ name: e.target.value })} placeholder="fast" className="font-mono" />
+      <IntegerEntryRow optional title="Detect Multiplier" value={profile.detect_multiplier ?? null} onValueChange={num('detect_multiplier')} placeholder="3" min={2} max={255} />
+      <IntegerEntryRow optional title="Minimum TTL" value={profile.minimum_ttl ?? null} onValueChange={num('minimum_ttl')} placeholder="254" min={1} max={254} />
+      <IntegerEntryRow optional title="Receive Interval" value={profile.receive_interval ?? null} onValueChange={num('receive_interval')} placeholder="300" min={10} max={60000} units={MS_UNITS} />
+      <IntegerEntryRow optional title="Transmit Interval" value={profile.transmit_interval ?? null} onValueChange={num('transmit_interval')} placeholder="300" min={10} max={60000} units={MS_UNITS} />
+      <SwitchRow title="Echo Mode" checked={!!profile.echo_mode} onCheckedChange={(v) => set({ echo_mode: v })} />
+      <SwitchRow title="Passive Mode" checked={!!profile.passive_mode} onCheckedChange={(v) => set({ passive_mode: v })} />
+    </PreferencesGroup>
   )
 }
 
@@ -67,7 +58,7 @@ export function BFDProfileRow({
     <EntityRow title={profile.name} onOpen={onEdit} onRemove={onDelete} removeLabel="Remove Profile">
       {timers.length > 0
         ? timers.map((t) => <Badge key={t} variant="outline" className="font-mono">{t}</Badge>)
-        : <span className="text-xs text-muted-foreground">Default timers</span>}
+        : <span className="text-muted-foreground">Default timers</span>}
       {profile.echo_mode && <Badge variant="secondary">echo</Badge>}
       {profile.passive_mode && <Badge variant="secondary">passive</Badge>}
     </EntityRow>
@@ -98,19 +89,18 @@ export function BFDTab({
   const openProfile = openIdx !== null && openIdx >= 0 ? profiles[openIdx] : null
   const sheetTitle = isAdding ? 'Add BFD Profile' : (openProfile?.name || 'BFD Profile')
 
-  return (
-    <div className="space-y-4">
+  useSectionAction('Add Profile…', handleAddNew)
 
+  return (
+    <>
       {profiles.length === 0 ? (
         <EmptyState
+          icon={<Timer />}
           title="No BFD Profiles"
-          action={<Button variant="outline" size="sm" onClick={handleAddNew} className="gap-1.5"><Plus className="h-4 w-4" />Add Profile…</Button>}
+          action={<Button variant="suggested" onClick={handleAddNew}><Plus className="h-4 w-4" aria-hidden="true" />Add Profile…</Button>}
         />
       ) : (
-        <PreferencesGroup
-          title="Profiles"
-          header={<Button variant="outline" size="sm" onClick={handleAddNew} className="gap-1.5"><Plus className="h-4 w-4" />Add Profile…</Button>}
-        >
+        <PreferencesGroup title="Profiles">
           {profiles.map((p, idx) => (
             <BFDProfileRow
               key={idx}
@@ -122,17 +112,25 @@ export function BFDTab({
         </PreferencesGroup>
       )}
 
-      <Sheet open={openIdx !== null} onClose={handleCloseSheet} title={sheetTitle}>
+      <Sheet
+        open={openIdx !== null}
+        onClose={handleCloseSheet}
+        title={sheetTitle}
+        dirty={isAdding ? undefined : false}
+        footer={isAdding && (
+          <>
+            <Button variant="outline" onClick={handleCloseSheet}>Cancel</Button>
+            <Button variant="suggested" onClick={handleCommitNew}>Add Profile</Button>
+          </>
+        )}
+      >
         {openIdx !== null && (isAdding ? formDraft : openProfile) && (
           <BFDProfileForm
             profile={isAdding ? formDraft! : openProfile!}
             onChange={isAdding ? setFormDraft : (u) => update(profiles.map((p, i) => i === openIdx ? u : p))}
-            onAdd={isAdding ? handleCommitNew : undefined}
-            onDone={handleCloseSheet}
           />
         )}
       </Sheet>
-    </div>
+    </>
   )
 }
-

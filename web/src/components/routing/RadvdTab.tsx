@@ -1,9 +1,11 @@
 import { plural } from '@/lib/utils'
 import { EntityRow } from '@/components/ui/EntityRow'
 import { Badge, Button, EmptyState, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, StatusChip, PreferencesGroup } from 'cheval-ui'
-import { Plus, Radio, Trash2 } from 'lucide-react'
+import { Plus, Radio } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { RowMenu } from './RowMenu'
+import { useSectionAction } from './sectionAction'
 import { InterfaceSheet } from './RadvdTabParts/InterfaceSheet'
 
 type RouteRowShape = {
@@ -76,14 +78,15 @@ export function RouteRow({
         value={route.prefix}
         onChange={(e) => onChange({ ...route, prefix: e.target.value })}
         placeholder="2001:db8::/48"
-        className="font-mono text-xs h-8 flex-1"
+        aria-label="Prefix"
+        className="min-w-0 flex-1 font-mono"
       />
       <Select value={route.preference ?? '_none'} onValueChange={(v) => onChange({ ...route, preference: v === '_none' ? undefined : v })}>
-        <SelectTrigger className="h-8 text-xs w-28">
-          <SelectValue placeholder="preference" />
+        <SelectTrigger aria-label="Preference" className="w-32">
+          <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="_none">preference</SelectItem>
+          <SelectItem value="_none">Default</SelectItem>
           {PREFERENCES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
         </SelectContent>
       </Select>
@@ -91,11 +94,11 @@ export function RouteRow({
         value={route.lifetime ?? ''}
         onChange={(e) => onChange({ ...route, lifetime: numOrUndef(e.target.value) })}
         placeholder="lifetime"
-        className="font-mono text-xs h-8 w-24"
+        aria-label="Lifetime"
+        inputMode="numeric"
+        className="w-24 font-mono"
       />
-      <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 hover:text-destructive" onClick={onDelete} aria-label="Remove Route" title="Remove Route">
-        <Trash2 className="h-3.5 w-3.5" />
-      </Button>
+      <RowMenu label="Route Actions" removeLabel="Remove Route" onRemove={onDelete} />
     </div>
   )
 }
@@ -161,29 +164,21 @@ export default function RadvdTab({
   const sheetTitle = openIface === NEW_KEY ? 'Add Interface' : (pendingName || openIface || 'Interface')
 
   const rows = Object.entries(ifaces)
+  const isAdding = openIface === NEW_KEY
+  const canAdd = !!pendingName.trim() && !(pendingName.trim() in ifaces)
+
+  useSectionAction('Add Interface…', handleAddNew)
 
   return (
     <div className="space-y-4">
       {rows.length === 0 ? (
         <EmptyState
-          className="max-w-2xl mx-auto"
           icon={<Radio />}
           title="No RADVD Interfaces"
-          action={
-            <Button variant="outline" size="sm" onClick={handleAddNew} className="gap-1.5">
-              <Plus className="h-3.5 w-3.5" />Add Interface…
-            </Button>
-          }
+          action={<Button variant="suggested" onClick={handleAddNew}><Plus className="h-4 w-4" aria-hidden="true" />Add Interface…</Button>}
         />
       ) : (
-        <PreferencesGroup
-          title="Interfaces"
-          header={
-            <Button variant="outline" size="sm" onClick={handleAddNew} className="gap-1.5">
-              <Plus className="h-4 w-4" />Add Interface…
-            </Button>
-          }
-        >
+        <PreferencesGroup title="Interfaces">
           {rows.map(([name, iface]) => {
             const prefixCount = iface.prefixes?.length ?? 0
             return (
@@ -198,7 +193,18 @@ export default function RadvdTab({
         </PreferencesGroup>
       )}
 
-      <Sheet open={openIface !== null} onClose={handleCloseSheet} title={sheetTitle}>
+      <Sheet
+        open={openIface !== null}
+        onClose={handleCloseSheet}
+        title={sheetTitle}
+        dirty={isAdding ? undefined : false}
+        footer={isAdding && (
+          <>
+            <Button variant="outline" onClick={handleCloseSheet}>Cancel</Button>
+            <Button variant="suggested" onClick={handleCommitNew} disabled={!canAdd}>Add Interface</Button>
+          </>
+        )}
+      >
         {openIface !== null && openIfaceData !== null && (
           <InterfaceSheet
             name={pendingName}
@@ -206,8 +212,6 @@ export default function RadvdTab({
             ifaceNames={ifaceNames}
             onChangeName={openIface === NEW_KEY ? setPendingName : (n) => renameIface(openIface!, n)}
             onChange={openIface === NEW_KEY ? setDraftIface : (u) => updateAll({ ...ifaces, [openIface!]: u })}
-            onClose={handleCloseSheet}
-            onAdd={openIface === NEW_KEY ? handleCommitNew : undefined}
           />
         )}
       </Sheet>

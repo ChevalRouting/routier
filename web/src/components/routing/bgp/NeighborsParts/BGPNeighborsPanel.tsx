@@ -1,7 +1,10 @@
-import { emptyNeighbor, NeighborForm, NeighborRow } from '@/components/routing/bgp/Neighbors'
+import { emptyNeighbor, NeighborForm } from '@/components/routing/bgp/Neighbors'
+import { RowMenu } from '@/components/routing/RowMenu'
+import { useSectionAction } from '@/components/routing/sectionAction'
 import { BGPNeighbor } from '@/components/routing/types'
-import { Button, EmptyState, Sheet, PreferencesGroup } from 'cheval-ui'
-import { Plus } from 'lucide-react'
+import { checkIP } from '@/lib/validate'
+import { Badge, Button, EmptyState, Sheet, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { Plus, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 
 type BGPNeighborsPanelShape = {
@@ -37,30 +40,62 @@ export function BGPNeighborsPanel({
   const openNeighbor = openIdx !== null && openIdx >= 0 ? neighbors[openIdx] : null
   const sheetTitle = isAdding ? 'Add Neighbor' : (openNeighbor?.address || 'Neighbor')
 
+  const canAdd = !!formDraft?.address.trim() && !checkIP(formDraft.address)
+
+  useSectionAction('Add Neighbor…', handleAddNew)
+
   return (
-    <div className="space-y-3">
+    <>
       {neighbors.length === 0 ? (
         <EmptyState
+          icon={<Users />}
           title="No Neighbors"
-          action={<Button variant="outline" size="sm" onClick={handleAddNew} className="gap-1.5"><Plus className="h-4 w-4" />Add Neighbor…</Button>}
+          action={<Button variant="suggested" onClick={handleAddNew}><Plus className="h-4 w-4" aria-hidden="true" />Add Neighbor…</Button>}
         />
       ) : (
-        <PreferencesGroup
-          title="Neighbors"
-          header={<Button variant="outline" size="sm" onClick={handleAddNew} className="gap-1.5"><Plus className="h-4 w-4" />Add Neighbor…</Button>}
-        >
-          {neighbors.map((n, idx) => (
-            <NeighborRow
-              key={idx}
-              neighbor={n}
-              onEdit={() => setOpenIdx(idx)}
-              onDelete={() => remove(idx)}
-            />
-          ))}
-        </PreferencesGroup>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Address</TableHead>
+              <TableHead>Remote AS</TableHead>
+              <TableHead priority={2}>BFD</TableHead>
+              <TableHead priority={3}>Description</TableHead>
+              <TableHead className="w-[1%]" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {neighbors.map((n, idx) => (
+              <TableRow
+                key={idx}
+                onClick={() => setOpenIdx(idx)}
+                openLabel={n.address || 'Neighbor'}
+                rowMenu={[[{ key: 'remove', label: 'Remove Neighbor', icon: Trash2, destructive: true, onSelect: () => remove(idx) }]]}
+              >
+                <TableCell data-title className="font-mono">{n.address || <span className="text-muted-foreground">No address</span>}</TableCell>
+                <TableCell className="font-mono">AS{n.remote_asn || '?'}</TableCell>
+                <TableCell>{n.bfd && <Badge variant="secondary">{n.bfd_profile || 'BFD'}</Badge>}</TableCell>
+                <TableCell className="text-muted-foreground">{n.description}</TableCell>
+                <TableCell className="w-[1%] whitespace-nowrap text-right">
+                  <RowMenu label={`Actions for ${n.address || 'Neighbor'}`} removeLabel="Remove Neighbor" onRemove={() => remove(idx)} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
 
-      <Sheet open={openIdx !== null} onClose={handleCloseSheet} title={sheetTitle}>
+      <Sheet
+        open={openIdx !== null}
+        onClose={handleCloseSheet}
+        title={sheetTitle}
+        dirty={isAdding ? undefined : false}
+        footer={isAdding && (
+          <>
+            <Button variant="outline" onClick={handleCloseSheet}>Cancel</Button>
+            <Button variant="suggested" onClick={handleCommitNew} disabled={!canAdd}>Add Neighbor</Button>
+          </>
+        )}
+      >
         {openIdx !== null && (isAdding ? formDraft : openNeighbor) && (
           <NeighborForm
             neighbor={isAdding ? formDraft! : openNeighbor!}
@@ -68,12 +103,10 @@ export function BGPNeighborsPanel({
             prefixListNames={prefixListNames}
             routeMapNames={routeMapNames}
             bfdProfileNames={bfdProfileNames}
-            onAdd={isAdding ? handleCommitNew : undefined}
-            onDone={handleCloseSheet}
             onDirty={onDirty}
           />
         )}
       </Sheet>
-    </div>
+    </>
   )
 }

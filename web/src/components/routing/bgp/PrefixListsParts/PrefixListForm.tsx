@@ -1,7 +1,8 @@
 import { PREFIX_PRESETS, PrefixListRow } from '@/components/routing/bgp/PrefixLists'
 import { newId } from '@/components/routing/shared'
 import { PrefixEntry } from '@/components/routing/types'
-import { Button, Input, Label, NumberInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { RowMenu } from '@/components/routing/RowMenu'
+import { Button, Input, MenuButton, NumberInput, PreferencesGroup, Row, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
 import { Plus, Trash2 } from 'lucide-react'
 
 type PrefixListFormShape = {
@@ -23,93 +24,94 @@ export function PrefixListForm({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="space-y-2">
-        <Label className="text-xs font-semibold text-muted-foreground">Quick Add</Label>
-        <div className="flex flex-wrap gap-1.5">
-          {PREFIX_PRESETS.map((p) => (
-            <Button key={p.label} variant="outline" size="sm" className="h-7 text-xs gap-1" title={p.desc} onClick={() => applyPreset(p.entries)}>
-              <Plus className="h-3 w-3" />{p.label}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      {rows.length > 0 && (
-        <div className="rounded bg-card shadow-[var(--card-shadow)] overflow-x-auto">
-          <Table className="w-full text-xs">
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="text-left px-2 py-1.5 font-medium text-muted-foreground w-16">Seq</TableHead>
-                <TableHead className="text-left px-2 py-1.5 font-medium text-muted-foreground w-24">Action</TableHead>
-                <TableHead className="text-left px-2 py-1.5 font-medium text-muted-foreground">Prefix</TableHead>
-                <TableHead className="text-left px-2 py-1.5 font-medium text-muted-foreground w-16">≥ ge</TableHead>
-                <TableHead className="text-left px-2 py-1.5 font-medium text-muted-foreground w-16">≤ le</TableHead>
-                <TableHead className="w-8" />
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y">
-              {[...rows].sort((a, b) => a.seq - b.seq).map((row) => (
-                <TableRow key={row._id}>
-                  <TableCell className="px-2 py-1">
-                    <NumberInput
-                      value={row.seq || undefined}
-                      onChange={(v) => upd(row._id, { seq: v ?? 0 })}
-                      className="font-mono h-7 text-xs border-0 shadow-none focus-visible:ring-1 w-14"
-                    />
-                  </TableCell>
-                  <TableCell className="px-2 py-1">
-                    <Select value={row.action} onValueChange={(v) => upd(row._id, { action: v as 'permit' | 'deny' })}>
-                      <SelectTrigger className="h-7 text-xs font-mono w-20"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="permit">permit</SelectItem>
-                        <SelectItem value="deny">deny</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell className="px-2 py-1">
-                    <Input
-                      value={row.prefix}
-                      onChange={(e) => upd(row._id, { prefix: e.target.value })}
-                      placeholder="10.0.0.0/8 or any"
-                      className="font-mono h-7 text-xs border-0 shadow-none focus-visible:ring-1"
-                    />
-                  </TableCell>
-                  <TableCell className="px-2 py-1">
-                    <NumberInput
-                      value={row.ge || undefined}
-                      onChange={(v) => upd(row._id, { ge: v })}
-                      placeholder="–"
-                      className="font-mono h-7 text-xs border-0 shadow-none focus-visible:ring-1 w-14"
-                    />
-                  </TableCell>
-                  <TableCell className="px-2 py-1">
-                    <NumberInput
-                      value={row.le || undefined}
-                      onChange={(v) => upd(row._id, { le: v })}
-                      placeholder="–"
-                      className="font-mono h-7 text-xs border-0 shadow-none focus-visible:ring-1 w-14"
-                    />
-                  </TableCell>
-                  <TableCell className="px-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                      onClick={() => del(row._id)}
-                     aria-label="Remove Entry" title="Remove Entry">
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+    <TableGroup
+      title="Entries"
+      header={(
+        <>
+          <MenuButton
+            label="Add From Preset"
+            sections={[PREFIX_PRESETS.map((p) => ({ key: p.label, label: `${p.label} (${p.desc})`, onSelect: () => applyPreset(p.entries) }))]}
+            className="h-[var(--control-height-sm)] px-2"
+          >
+            Add From Preset
+          </MenuButton>
+          <Button variant="ghost" size="sm" onClick={addEntry}>
+            <Plus className="h-4 w-4" aria-hidden="true" />Add Entry
+          </Button>
+        </>
       )}
-      <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={addEntry}>
-        <Plus className="h-3 w-3" />Add Entry
-      </Button>
-    </div>
+    >
+      {rows.length === 0 ? (
+        <PreferencesGroup>
+          <Row title={<span className="text-muted-foreground">No entries</span>} />
+        </PreferencesGroup>
+      ) : (
+        <Table cards={false}>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-20">Seq</TableHead>
+              <TableHead className="w-28">Action</TableHead>
+              <TableHead>Prefix</TableHead>
+              <TableHead className="w-20">GE</TableHead>
+              <TableHead className="w-20">LE</TableHead>
+              <TableHead className="w-[1%]" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {[...rows].sort((a, b) => a.seq - b.seq).map((row) => (
+              <TableRow key={row._id} rowMenu={[[{ key: 'remove', label: 'Remove Entry', icon: Trash2, destructive: true, onSelect: () => del(row._id) }]]}>
+                <TableCell>
+                  <NumberInput
+                    value={row.seq || undefined}
+                    onChange={(v) => upd(row._id, { seq: v ?? 0 })}
+                    aria-label="Sequence"
+                    className="w-16 font-mono"
+                  />
+                </TableCell>
+                <TableCell>
+                  <Select value={row.action} onValueChange={(v) => upd(row._id, { action: v as 'permit' | 'deny' })}>
+                    <SelectTrigger aria-label="Action" className="w-24 font-mono"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="permit">permit</SelectItem>
+                      <SelectItem value="deny">deny</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell>
+                  <Input
+                    value={row.prefix}
+                    onChange={(e) => upd(row._id, { prefix: e.target.value })}
+                    placeholder="10.0.0.0/8 or any"
+                    aria-label="Prefix"
+                    className="font-mono"
+                  />
+                </TableCell>
+                <TableCell>
+                  <NumberInput
+                    value={row.ge || undefined}
+                    onChange={(v) => upd(row._id, { ge: v })}
+                    placeholder="–"
+                    aria-label="Minimum Length"
+                    className="w-16 font-mono"
+                  />
+                </TableCell>
+                <TableCell>
+                  <NumberInput
+                    value={row.le || undefined}
+                    onChange={(v) => upd(row._id, { le: v })}
+                    placeholder="–"
+                    aria-label="Maximum Length"
+                    className="w-16 font-mono"
+                  />
+                </TableCell>
+                <TableCell className="w-[1%] whitespace-nowrap text-right">
+                  <RowMenu label="Entry Actions" removeLabel="Remove Entry" onRemove={() => del(row._id)} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </TableGroup>
   )
 }

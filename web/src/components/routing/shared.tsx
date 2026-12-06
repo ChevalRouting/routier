@@ -1,11 +1,11 @@
 import type { BGPSubTab, OSPFSubTab, PBRSubTab } from '@/components/routing/types'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from 'cheval-ui'
+import { ChoiceRow } from 'cheval-ui'
 
-type NameSelectShape = {
+type NameChoiceRowShape = {
+  title: string
   value?: string
   onChange: (v: string | undefined) => void
   names: string[]
-  placeholder?: string
 }
 
 type TABSShape = { key: Tab; label: string; group: string; title?: string; badge?: number }
@@ -16,24 +16,16 @@ export function newId(): number {
   return nextId++
 }
 
-export function NameSelect({
-  value, onChange, names, placeholder = '- none -',
-}: NameSelectShape) {
+export function NameChoiceRow({
+  title, value, onChange, names,
+}: NameChoiceRowShape) {
   return (
-    <Select
-      value={value ?? '__none__'}
-      onValueChange={(v) => onChange(v === '__none__' ? undefined : v)}
-    >
-      <SelectTrigger className="font-mono">
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="__none__">{placeholder}</SelectItem>
-        {names.map((n) => (
-          <SelectItem key={n} value={n}>{n}</SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <ChoiceRow
+      title={title}
+      value={value ?? ''}
+      choices={[{ value: '', label: 'None' }, ...names.map((n) => ({ value: n, label: n }))]}
+      onChange={(v) => onChange(v || undefined)}
+    />
   )
 }
 

@@ -1,11 +1,12 @@
 import { checkCIDR } from '@/lib/validate'
 import { Badge, ComboRow, EmptyState, EntryRow, MenuButton, PreferencesGroup, Sheet, SwitchRow, TagInput, type MenuItem } from 'cheval-ui'
-import { Plus } from 'lucide-react'
+import { Layers, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { EntityRow } from '@/components/ui/EntityRow'
 import { NumberRow } from '@/components/ui/NumberRow'
 import { plural } from '@/lib/utils'
-import { NameSelect } from '../shared'
+import { useSectionMenu } from '../sectionAction'
+import { NameChoiceRow } from '../shared'
 import { BGPAddressFamily, STANDARD_AFS } from '../types'
 
 type BGPAddressFamiliesPanelShape = {
@@ -42,20 +43,19 @@ export function BGPAddressFamiliesPanel({
   const addItems: MenuItem[][] = [available.map((af) => ({ key: af, label: af, onSelect: () => add(af) }))]
 
   const addButton = (
-    <MenuButton label="Add Address Family" sections={addItems} className="h-8 border border-input px-3">
-      <Plus className="h-4 w-4" />Add Address Family
+    <MenuButton label="Add Address Family" sections={addItems} className="h-[var(--control-height)] px-2.5">
+      <Plus className="h-4 w-4" aria-hidden="true" />Add Address Family
     </MenuButton>
   )
+
+  useSectionMenu(available.length ? 'Add Address Family' : null, available.map((af) => ({ key: af, label: af })), add)
 
   return (
     <div className="space-y-6">
       {configured.length === 0 ? (
-        <EmptyState className="py-10" title="No Address Families" action={addButton} />
+        <EmptyState icon={<Layers />} title="No Address Families" action={addButton} />
       ) : (
-        <PreferencesGroup
-          title="Address Families"
-          header={available.length > 0 && addButton}
-        >
+        <PreferencesGroup title="Address Families">
           {configured.map((afName) => {
             const af = afs[afName] ?? {}
             return (
@@ -69,7 +69,7 @@ export function BGPAddressFamiliesPanel({
         </PreferencesGroup>
       )}
 
-      <Sheet open={open !== null} onClose={() => setOpenName(null)} title={openName ?? ''}>
+      <Sheet open={open !== null} onClose={() => setOpenName(null)} title={openName ?? ''} dirty={false}>
         {open && (
           <div className="space-y-6">
             <PreferencesGroup>
@@ -88,9 +88,7 @@ export function BGPAddressFamiliesPanel({
 
             {isUnicast && (
               <PreferencesGroup title="Kernel Routes" description="Route map applied when BGP routes are installed, such as set src to a loopback">
-                <ComboRow title="Kernel Route Map">
-                  <NameSelect value={open.kernel_route_map} onChange={(v) => set({ kernel_route_map: v })} names={routeMapNames} />
-                </ComboRow>
+                <NameChoiceRow title="Kernel Route Map" value={open.kernel_route_map} onChange={(v) => set({ kernel_route_map: v })} names={routeMapNames} />
               </PreferencesGroup>
             )}
 
@@ -106,12 +104,8 @@ export function BGPAddressFamiliesPanel({
                 <SwitchRow title="Import VPN" checked={!!open.import_vpn} onCheckedChange={(v) => set({ import_vpn: v || undefined })} />
                 <SwitchRow title="Export VPN" checked={!!open.export_vpn} onCheckedChange={(v) => set({ export_vpn: v || undefined })} />
                 <SwitchRow title="Auto Label" checked={!!open.label_vpn_export_auto} onCheckedChange={(v) => set({ label_vpn_export_auto: v || undefined })} />
-                <ComboRow title="Import Route Map">
-                  <NameSelect value={open.route_map_vpn_import} onChange={(v) => set({ route_map_vpn_import: v })} names={routeMapNames} />
-                </ComboRow>
-                <ComboRow title="Export Route Map">
-                  <NameSelect value={open.route_map_vpn_export} onChange={(v) => set({ route_map_vpn_export: v })} names={routeMapNames} />
-                </ComboRow>
+                <NameChoiceRow title="Import Route Map" value={open.route_map_vpn_import} onChange={(v) => set({ route_map_vpn_import: v })} names={routeMapNames} />
+                <NameChoiceRow title="Export Route Map" value={open.route_map_vpn_export} onChange={(v) => set({ route_map_vpn_export: v })} names={routeMapNames} />
               </PreferencesGroup>
             )}
 

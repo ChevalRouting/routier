@@ -1,5 +1,6 @@
 import { EntityRow } from '@/components/ui/EntityRow'
-import { Badge, Button, EmptyState, PreferencesGroup, Sheet } from 'cheval-ui'
+import { Button, EmptyState, NoticeBanner, PreferencesGroup, Sheet, StatusChip } from 'cheval-ui'
+import { Plus, Shuffle } from 'lucide-react'
 import { useState } from 'react'
 import { NAT64Editor } from './NAT64Editor'
 import type { NAT64Row } from './nat64'
@@ -27,25 +28,33 @@ export function NAT64Panel({ available, subnets, onChange }: NAT64PanelProps) {
     onChange(subnets.filter((subnet) => subnet.key !== key))
     if (selected === key) setSelected(null)
   }
-  const addButton = <Button variant="outline" size="sm" onClick={add} disabled={!available}>Add Subnet</Button>
+  const description = 'Enable IPv6 clients to reach IPv4 through Jool. Each instance has its own translation prefix, discovered through PREF64 router advertisements.'
 
   return (
     <div className="space-y-6">
-      {!available && <p role="status" className="text-sm text-muted-foreground">Install routier-nat64 for the running kernel to enable NAT64.</p>}
-      <p className="text-sm text-muted-foreground">Enable IPv6 clients to reach IPv4 through Jool. Each instance has its own translation prefix, discovered through PREF64 router advertisements.</p>
+      {!available && <NoticeBanner intent="info" title="NAT64 Unavailable">Install routier-nat64 for the running kernel to enable NAT64.</NoticeBanner>}
       {subnets.length === 0 ? (
-        <EmptyState title="No NAT64 Subnets" action={addButton} />
+        <EmptyState
+          icon={<Shuffle />}
+          title="No NAT64 Subnets"
+          message={description}
+          action={<Button variant="outline" onClick={add} disabled={!available}><Plus className="h-4 w-4" aria-hidden="true" />Add Subnet…</Button>}
+        />
       ) : (
-        <PreferencesGroup title="NAT64 Subnets" header={addButton}>
+        <PreferencesGroup
+          title="NAT64 Subnets"
+          description={description}
+          header={<Button variant="ghost" size="sm" onClick={add} disabled={!available}><Plus className="h-4 w-4" aria-hidden="true" />Add Subnet…</Button>}
+        >
           {subnets.map((subnet) => (
-            <EntityRow key={subnet.key} title={subnet.name} onOpen={() => setSelected(subnet.key)} onRemove={() => remove(subnet.key)}>
-              <span className="text-sm">{subnet.source || 'Choose a subnet'} → {subnet.egress || 'Choose an egress'}</span>
-              <Badge variant="secondary">{subnet.enabled ? 'Enabled' : 'Disabled'}</Badge>
+            <EntityRow key={subnet.key} title={subnet.name} onOpen={() => setSelected(subnet.key)} onRemove={() => remove(subnet.key)} removeLabel="Remove Subnet">
+              <span className="text-muted-foreground">{subnet.source || 'Choose a subnet'} → {subnet.egress || 'Choose an egress'}</span>
+              <StatusChip intent={subnet.enabled ? 'success' : 'neutral'} label={subnet.enabled ? 'Enabled' : 'Disabled'} />
             </EntityRow>
           ))}
         </PreferencesGroup>
       )}
-      <Sheet open={entry !== undefined} onClose={() => setSelected(null)} title={entry?.name || 'NAT64 Subnet'}>
+      <Sheet open={entry !== undefined} onClose={() => setSelected(null)} title={entry?.name || 'NAT64 Subnet'} dirty={false}>
         {entry && <NAT64Editor entry={entry} entries={subnets} onChange={update} />}
       </Sheet>
     </div>

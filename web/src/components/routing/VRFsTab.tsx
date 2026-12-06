@@ -1,6 +1,8 @@
-import { Button, Card, EmptyState, Input, Label, NumberInput } from 'cheval-ui'
-import { Plus, Trash2 } from 'lucide-react'
-import React from 'react'
+import { EntityRow } from '@/components/ui/EntityRow'
+import { Button, EmptyState, EntryRow, IntegerEntryRow, PreferencesGroup, Sheet } from 'cheval-ui'
+import { Layers, Plus } from 'lucide-react'
+import React, { useState } from 'react'
+import { useSectionAction } from './sectionAction'
 import { newId } from './shared'
 
 type VRFsTabShape = {
@@ -24,59 +26,54 @@ function nextTable(rows: VRFRow[]): number {
 export function VRFsTab({
   rows, setRows, onDirty,
 }: VRFsTabShape) {
-  const add = () => { setRows((p) => [...p, { _id: newId(), name: '', table: nextTable(p) }]); onDirty() }
+  const [openId, setOpenId] = useState<number | null>(null)
+  const add = () => {
+    const id = newId()
+    setRows((p) => [...p, { _id: id, name: '', table: nextTable(p) }])
+    onDirty()
+    setOpenId(id)
+  }
   const remove = (id: number) => { setRows((p) => p.filter((r) => r._id !== id)); onDirty() }
   const upd = (id: number, patch: Partial<VRFRow>) => { setRows((p) => p.map((r) => (r._id === id ? { ...r, ...patch } : r))); onDirty() }
+  const open = rows.find((r) => r._id === openId) ?? null
+
+  useSectionAction('Add VRF…', add)
 
   return (
-    <div className="space-y-4">
+    <>
       {rows.length === 0 ? (
         <EmptyState
+          icon={<Layers />}
           title="No VRFs"
-          action={<Button variant="outline" size="sm" onClick={add} className="gap-1.5"><Plus className="h-4 w-4" />Add VRF</Button>}
+          message="New VRFs take the next free table from 40000"
+          action={<Button variant="suggested" onClick={add}><Plus className="h-4 w-4" aria-hidden="true" />Add VRF…</Button>}
         />
       ) : (
-        <>
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">New VRFs take the next free table from 40000</p>
-            <Button variant="outline" size="sm" onClick={add} className="gap-1.5">
-              <Plus className="h-4 w-4" />Add VRF
-            </Button>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            {rows.map((row) => (
-              <Card key={row._id} className="space-y-4 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono text-sm font-semibold">{row.name || 'New VRF'}</span>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => remove(row._id)} aria-label="Remove VRF" title="Remove VRF">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Name</Label>
-                      <Input
-                        value={row.name}
-                        onChange={(e) => upd(row._id, { name: e.target.value })}
-                        placeholder="red"
-                        className="font-mono text-sm"
-                      />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs text-muted-foreground">Table ID</Label>
-                      <NumberInput
-                        value={row.table || undefined}
-                        onChange={(v) => upd(row._id, { table: v ?? 0 })}
-                        placeholder="40000"
-                        className="font-mono text-sm"
-                      />
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </>
+        <PreferencesGroup title="VRFs" description="New VRFs take the next free table from 40000">
+          {rows.map((row) => (
+            <EntityRow key={row._id} title={row.name} placeholder="New VRF" onOpen={() => setOpenId(row._id)} onRemove={() => remove(row._id)} removeLabel="Remove VRF">
+              <span className="font-mono text-muted-foreground">table {row.table}</span>
+            </EntityRow>
+          ))}
+        </PreferencesGroup>
       )}
-    </div>
+
+      <Sheet open={open !== null} onClose={() => setOpenId(null)} title={open?.name || 'New VRF'} dirty={false}>
+        {open && (
+          <PreferencesGroup>
+            <EntryRow title="Name" autoFocus={!open.name} value={open.name} onChange={(e) => upd(open._id, { name: e.target.value })} placeholder="red" className="font-mono" />
+            <IntegerEntryRow
+              optional
+              title="Table ID"
+              value={open.table || null}
+              onValueChange={(v) => upd(open._id, { table: v ?? 0 })}
+              placeholder="40000"
+              min={1}
+              max={4294967295}
+            />
+          </PreferencesGroup>
+        )}
+      </Sheet>
+    </>
   )
 }

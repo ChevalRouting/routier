@@ -11,17 +11,17 @@ type ClauseValueInputShape = {
 export function ClauseValueInput({
   op, value, onChange, prefixListNames,
 }: ClauseValueInputShape) {
-  const cls = 'font-mono h-7 text-xs'
+  const cls = 'font-mono'
   if (op?.kind === 'none') {
-    return <div className="flex h-7 items-center px-1 text-xs text-muted-foreground">no value needed</div>
+    return <div className="flex min-h-[var(--control-height)] items-center px-1 text-muted-foreground">No value</div>
   }
   if (op?.kind === 'prefix-list') {
     return (
       <Select value={value || undefined} onValueChange={onChange}>
         <SelectTrigger className={cn(cls, 'w-full')}><SelectValue placeholder="prefix-list…" /></SelectTrigger>
         <SelectContent>
-          {prefixListNames.length === 0 && <div className="px-2 py-1.5 text-xs text-muted-foreground">No prefix lists defined</div>}
-          {prefixListNames.map((n) => <SelectItem key={n} value={n} className="font-mono text-xs">{n}</SelectItem>)}
+          {prefixListNames.length === 0 && <SelectItem value="__none__" disabled>No Prefix Lists</SelectItem>}
+          {prefixListNames.map((n) => <SelectItem key={n} value={n} className="font-mono">{n}</SelectItem>)}
         </SelectContent>
       </Select>
     )
@@ -31,7 +31,7 @@ export function ClauseValueInput({
       <Select value={value || undefined} onValueChange={onChange}>
         <SelectTrigger className={cn(cls, 'w-full')}><SelectValue placeholder="choose…" /></SelectTrigger>
         <SelectContent>
-          {op.options!.map((o) => <SelectItem key={o} value={o} className="font-mono text-xs">{o}</SelectItem>)}
+          {op.options!.map((o) => <SelectItem key={o} value={o} className="font-mono">{o}</SelectItem>)}
         </SelectContent>
       </Select>
     )

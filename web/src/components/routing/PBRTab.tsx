@@ -1,10 +1,12 @@
 import { plural } from '@/lib/utils'
 import { EntityRow } from '@/components/ui/EntityRow'
 import { VarPickerInput } from '@/components/VarPickerInput'
-import { Badge, Button, EmptyState, Input, Sheet, PreferencesGroup, EntryRow, ComboRow } from 'cheval-ui'
-import { Plus, Trash2 } from 'lucide-react'
+import { Badge, Button, EmptyState, Input, Sheet, PreferencesGroup, EntryRow, ComboRow, Row, TableGroup } from 'cheval-ui'
+import { ArrowRightLeft, Network, Plus, Waypoints } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PBRMapEntryCard } from '@/components/routing/PBRTabParts/PBRMapEntryCard'
+import { RowMenu } from '@/components/routing/RowMenu'
+import { useSectionAction } from './sectionAction'
 import { newId } from './shared'
 import { PBRConfig, PBRMapEntry, PBRNexthop, PBRNexthopGroup, PBRSubTab } from './types'
 
@@ -129,6 +131,16 @@ export function PBRTab({
     setOpenGroupId(null)
     setPendingGroupNew(false)
   }
+  const handleCancelNewGroup = () => {
+    setGroups(groups.filter((x) => x._id !== openGroupId))
+    setOpenGroupId(null)
+    setPendingGroupNew(false)
+  }
+  const handleCommitNewGroup = () => {
+    sync(groups, maps, policies)
+    setOpenGroupId(null)
+    setPendingGroupNew(false)
+  }
   const updateGroup = (id: number, patch: Partial<PBRNexthopGroupRow>) => {
     const next = groups.map((g) => g._id === id ? { ...g, ...patch } : g)
     setGroups(next)
@@ -179,6 +191,16 @@ export function PBRTab({
     setOpenMapId(null)
     setPendingMapNew(false)
   }
+  const handleCancelNewMap = () => {
+    setMaps(maps.filter((x) => x._id !== openMapId))
+    setOpenMapId(null)
+    setPendingMapNew(false)
+  }
+  const handleCommitNewMap = () => {
+    sync(groups, maps, policies)
+    setOpenMapId(null)
+    setPendingMapNew(false)
+  }
   const updateMap = (id: number, patch: Partial<PBRMapRow>) => {
     const next = maps.map((m) => m._id === id ? { ...m, ...patch } : m)
     setMaps(next)
@@ -207,7 +229,12 @@ export function PBRTab({
     if (!pendingMapNew) sync(groups, next, policies)
   }
 
-  const addPolicy = () => setPoliciesAndSync([...policies, { _id: newId(), iface: '', map: '' }])
+  const [openPolicyId, setOpenPolicyId] = useState<number | null>(null)
+  const addPolicy = () => {
+    const p: PBRPolicyRow = { _id: newId(), iface: '', map: '' }
+    setPoliciesAndSync([...policies, p])
+    setOpenPolicyId(p._id)
+  }
   const removePolicy = (id: number) => setPoliciesAndSync(policies.filter((p) => p._id !== id))
   const updatePolicy = (id: number, patch: Partial<PBRPolicyRow>) =>
     setPoliciesAndSync(policies.map((p) => p._id === id ? { ...p, ...patch } : p))
@@ -215,21 +242,23 @@ export function PBRTab({
   const groupNames = groups.map((g) => g.name).filter(Boolean)
   const openGroup = openGroupId !== null ? groups.find((g) => g._id === openGroupId) ?? null : null
   const openMap = openMapId !== null ? maps.find((m) => m._id === openMapId) ?? null : null
+  const openPolicy = openPolicyId !== null ? policies.find((p) => p._id === openPolicyId) ?? null : null
+  const sectionAction = { 'nexthop-groups': { label: 'Add Group…', run: handleAddGroup }, 'maps': { label: 'Add Map…', run: handleAddMap }, 'policies': { label: 'Add Policy…', run: addPolicy } }[subTab]
+
+  useSectionAction(sectionAction.label, sectionAction.run)
 
   return (
     <div className="space-y-5">
       {subTab === 'nexthop-groups' && (
         <div className="space-y-4">
           {groups.length === 0 ? (
-            <EmptyState className="py-10"
+            <EmptyState
+              icon={<Network />}
               title="No Nexthop Groups"
-              action={<Button variant="outline" size="sm" onClick={handleAddGroup} className="gap-1.5"><Plus className="h-4 w-4" />Add Group…</Button>}
+              action={<Button variant="suggested" onClick={handleAddGroup}><Plus className="h-4 w-4" aria-hidden="true" />Add Group…</Button>}
             />
           ) : (
-            <PreferencesGroup
-              title="Nexthop Groups"
-              header={<Button variant="outline" size="sm" onClick={handleAddGroup} className="gap-1.5"><Plus className="h-4 w-4" />Add Group…</Button>}
-            >
+            <PreferencesGroup title="Nexthop Groups">
               {groups.map((g) => (
                 <EntityRow key={g._id} title={g.name} onOpen={() => setOpenGroupId(g._id)} onRemove={() => removeGroup(g._id)} removeLabel="Remove Group">
                   <Badge variant="outline">{plural(g.nexthops.length, 'nexthop')}</Badge>
@@ -241,7 +270,18 @@ export function PBRTab({
             </PreferencesGroup>
           )}
 
-          <Sheet open={openGroupId !== null} onClose={handleCloseGroupSheet} title={openGroup?.name || 'New Nexthop Group'}>
+          <Sheet
+            open={openGroupId !== null}
+            onClose={pendingGroupNew ? handleCancelNewGroup : handleCloseGroupSheet}
+            title={openGroup?.name || 'New Nexthop Group'}
+            dirty={pendingGroupNew ? undefined : false}
+            footer={pendingGroupNew && (
+              <>
+                <Button variant="outline" onClick={handleCancelNewGroup}>Cancel</Button>
+                <Button variant="suggested" onClick={handleCommitNewGroup} disabled={!openGroup?.name.trim()}>Add Group</Button>
+              </>
+            )}
+          >
             {openGroup && (
               <div className="space-y-6">
                 <PreferencesGroup>
@@ -249,17 +289,15 @@ export function PBRTab({
                 </PreferencesGroup>
                 <PreferencesGroup
                   title="Nexthops"
-                  header={<Button variant="outline" size="sm" className="gap-1.5" onClick={() => addNexthop(openGroup._id)}><Plus className="h-4 w-4" />Add Nexthop</Button>}
+                  header={<Button variant="ghost" size="sm" onClick={() => addNexthop(openGroup._id)}><Plus className="h-4 w-4" aria-hidden="true" />Add Nexthop</Button>}
                 >
-                  {openGroup.nexthops.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">No nexthops</p>}
+                  {openGroup.nexthops.length === 0 && <Row title={<span className="text-muted-foreground">No Nexthops</span>} />}
                   {openGroup.nexthops.map((nh) => (
                     <div key={nh._id} className="flex flex-wrap items-center gap-2 px-4 py-2 sm:flex-nowrap">
                       <Input value={nh.address ?? ''} onChange={(e) => updateNexthop(openGroup._id, nh._id, { address: e.target.value })} placeholder="address" aria-label="Address" className="min-w-0 flex-1 basis-64 font-mono" />
                       <Input value={nh.dev ?? ''} onChange={(e) => updateNexthop(openGroup._id, nh._id, { dev: e.target.value })} placeholder="interface" aria-label="Interface" className="w-32 font-mono" />
                       <VarPickerInput value={nh.nexthop_vrf ?? ''} onChange={(v) => updateNexthop(openGroup._id, nh._id, { nexthop_vrf: v })} vars={vrfNames} placeholder="nexthop-vrf" prefix="" label="VRFs" mono wrapperClassName="w-44" />
-                      <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground hover:text-destructive" onClick={() => removeNexthop(openGroup._id, nh._id)} aria-label="Remove Nexthop" title="Remove Nexthop">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <RowMenu label="Nexthop Actions" removeLabel="Remove Nexthop" onRemove={() => removeNexthop(openGroup._id, nh._id)} />
                     </div>
                   ))}
                 </PreferencesGroup>
@@ -272,15 +310,13 @@ export function PBRTab({
       {subTab === 'maps' && (
         <div className="space-y-4">
           {maps.length === 0 ? (
-            <EmptyState className="py-10"
+            <EmptyState
+              icon={<Waypoints />}
               title="No Maps"
-              action={<Button variant="outline" size="sm" onClick={handleAddMap} className="gap-1.5"><Plus className="h-4 w-4" />Add Map…</Button>}
+              action={<Button variant="suggested" onClick={handleAddMap}><Plus className="h-4 w-4" aria-hidden="true" />Add Map…</Button>}
             />
           ) : (
-            <PreferencesGroup
-              title="Maps"
-              header={<Button variant="outline" size="sm" onClick={handleAddMap} className="gap-1.5"><Plus className="h-4 w-4" />Add Map…</Button>}
-            >
+            <PreferencesGroup title="Maps">
               {maps.map((m) => (
                 <EntityRow key={m._id} title={m.name} onOpen={() => setOpenMapId(m._id)} onRemove={() => removeMap(m._id)} removeLabel="Remove Map">
                   <Badge variant="outline">{plural(m.entries.length, 'entry', 'entries')}</Badge>
@@ -289,19 +325,28 @@ export function PBRTab({
             </PreferencesGroup>
           )}
 
-          <Sheet open={openMapId !== null} onClose={handleCloseMapSheet} title={openMap?.name || 'New Map'}>
+          <Sheet
+            open={openMapId !== null}
+            onClose={pendingMapNew ? handleCancelNewMap : handleCloseMapSheet}
+            title={openMap?.name || 'New Map'}
+            dirty={pendingMapNew ? undefined : false}
+            footer={pendingMapNew && (
+              <>
+                <Button variant="outline" onClick={handleCancelNewMap}>Cancel</Button>
+                <Button variant="suggested" onClick={handleCommitNewMap} disabled={!openMap?.name.trim()}>Add Map</Button>
+              </>
+            )}
+          >
             {openMap && (
               <div className="space-y-6">
                 <PreferencesGroup>
                   <EntryRow title="Name" autoFocus={pendingMapNew} value={openMap.name} onChange={(e) => updateMap(openMap._id, { name: e.target.value })} placeholder="map-name" className="font-mono" />
                 </PreferencesGroup>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold">Entries</h2>
-                    <Button variant="outline" size="sm" className="gap-1.5" onClick={() => addEntry(openMap._id)}>
-                      <Plus className="h-4 w-4" />Add Entry
-                    </Button>
-                  </div>
+                <TableGroup
+                  title="Entries"
+                  className="space-y-4"
+                  header={<Button variant="ghost" size="sm" onClick={() => addEntry(openMap._id)}><Plus className="h-4 w-4" aria-hidden="true" />Add Entry</Button>}
+                >
                   {openMap.entries.map((e) => (
                     <PBRMapEntryCard
                       key={e._id}
@@ -312,7 +357,7 @@ export function PBRTab({
                       onRemove={() => removeEntry(openMap._id, e._id)}
                     />
                   ))}
-                </div>
+                </TableGroup>
               </div>
             )}
           </Sheet>
@@ -322,33 +367,31 @@ export function PBRTab({
       {subTab === 'policies' && (
         <div className="space-y-4">
           {policies.length === 0 ? (
-            <EmptyState className="py-10"
+            <EmptyState
+              icon={<ArrowRightLeft />}
               title="No Policies"
-              action={<Button variant="outline" size="sm" onClick={addPolicy} className="gap-1.5"><Plus className="h-4 w-4" />Add Policy</Button>}
+              action={<Button variant="suggested" onClick={addPolicy}><Plus className="h-4 w-4" aria-hidden="true" />Add Policy…</Button>}
             />
           ) : (
-            <div className="space-y-6">
-              <div className="flex justify-end">
-                <Button variant="outline" size="sm" onClick={addPolicy} className="gap-1.5"><Plus className="h-4 w-4" />Add Policy</Button>
-              </div>
+            <PreferencesGroup title="Policies">
               {policies.map((p) => (
-                <PreferencesGroup
-                  key={p._id}
-                  title={p.iface || 'New Policy'}
-                  header={(
-                    <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={() => removePolicy(p._id)} aria-label="Remove Policy" title="Remove Policy">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  )}
-                >
-                  <EntryRow title="Interface" value={p.iface} onChange={(e) => updatePolicy(p._id, { iface: e.target.value })} placeholder="eth0" className="font-mono" />
-                  <ComboRow title="Map">
-                    <VarPickerInput value={p.map} onChange={(v) => updatePolicy(p._id, { map: v })} vars={maps.map((m) => m.name)} placeholder="map-name" prefix="" label="Route Maps" mono />
-                  </ComboRow>
-                </PreferencesGroup>
+                <EntityRow key={p._id} title={p.iface} placeholder="New Policy" onOpen={() => setOpenPolicyId(p._id)} onRemove={() => removePolicy(p._id)} removeLabel="Remove Policy">
+                  {p.map && <span className="font-mono text-muted-foreground">{p.map}</span>}
+                </EntityRow>
               ))}
-            </div>
+            </PreferencesGroup>
           )}
+
+          <Sheet open={openPolicy !== null} onClose={() => setOpenPolicyId(null)} title={openPolicy?.iface || 'New Policy'} dirty={false}>
+            {openPolicy && (
+              <PreferencesGroup>
+                <EntryRow title="Interface" autoFocus={!openPolicy.iface} value={openPolicy.iface} onChange={(e) => updatePolicy(openPolicy._id, { iface: e.target.value })} placeholder="eth0" className="font-mono" />
+                <ComboRow title="Map">
+                  <VarPickerInput value={openPolicy.map} onChange={(v) => updatePolicy(openPolicy._id, { map: v })} vars={maps.map((m) => m.name)} placeholder="map-name" prefix="" label="Route Maps" mono />
+                </ComboRow>
+              </PreferencesGroup>
+            )}
+          </Sheet>
         </div>
       )}
     </div>

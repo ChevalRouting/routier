@@ -1,8 +1,8 @@
-import { NameSelect } from '@/components/routing/shared'
+import { RowMenu } from '@/components/routing/RowMenu'
+import { NameChoiceRow } from '@/components/routing/shared'
 import { BGPNeighborAF, STANDARD_AFS } from '@/components/routing/types'
-import { Badge, Button, Card, ComboRow, EntryRow, Label, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SwitchRow, TagInput } from 'cheval-ui'
-import { Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { ComboRow, IntegerEntryRow, MenuButton, PreferencesGroup, Row, SwitchRow, TableGroup, TagInput } from 'cheval-ui'
+import { Plus } from 'lucide-react'
 
 type NeighborAFEditorShape = {
   afs: Record<string, BGPNeighborAF>
@@ -15,7 +15,6 @@ type NeighborAFEditorShape = {
 export function NeighborAFEditor({
   afs, onChange, prefixListNames, routeMapNames, onDirty,
 }: NeighborAFEditorShape) {
-  const [adding, setAdding] = useState('')
   const configured = Object.keys(afs)
   const available = STANDARD_AFS.filter((af) => !configured.includes(af))
 
@@ -26,79 +25,52 @@ export function NeighborAFEditor({
   const remove = (name: string) => {
     const next = { ...afs }; delete next[name]; onChange(next); onDirty()
   }
-  const add = () => {
-    if (!adding || adding in afs) return
-    onChange({ ...afs, [adding]: {} }); setAdding(''); onDirty()
+  const add = (name: string) => {
+    if (name in afs) return
+    onChange({ ...afs, [name]: {} }); onDirty()
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <Label className="text-xs font-semibold">Per-Neighbor Address Families</Label>
-        {available.length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <Select value={adding} onValueChange={setAdding}>
-              <SelectTrigger className="h-7 text-xs w-40">
-                <SelectValue placeholder="Select AF…" />
-              </SelectTrigger>
-              <SelectContent>
-                {available.map((af) => (
-                  <SelectItem key={af} value={af}>{af}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={add} disabled={!adding}>
-              <Plus className="h-3 w-3" />Add
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {configured.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No address families</p>
-      ) : (
-        <div className="space-y-2">
-          {configured.map((afName) => {
-            const af = afs[afName] ?? {}
-            return (
-              <Card key={afName} className="p-3 space-y-3">
-                <div className="flex items-center justify-between">
-                  <Badge variant="outline" className="font-mono">{afName}</Badge>
-                  <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground hover:text-destructive" onClick={() => remove(afName)} aria-label="Remove Address Family" title="Remove Address Family">
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-                <PreferencesGroup>
-                  <SwitchRow title="Activate in This Address Family" checked={!af.disabled} onCheckedChange={(v) => upd(afName, { disabled: !v })} />
-                  <SwitchRow title="Soft Reconfiguration Inbound" checked={!!af.soft_reconfiguration} onCheckedChange={(v) => upd(afName, { soft_reconfiguration: v })} />
-                  <SwitchRow title="Advertise Default Route (default-originate)" checked={!!af.default_originate} onCheckedChange={(v) => upd(afName, { default_originate: v })} />
-                  <SwitchRow title="Next-Hop-Self" checked={!!af.next_hop_self} onCheckedChange={(v) => upd(afName, { next_hop_self: v })} />
-                  <SwitchRow title="Route-Reflector Client" checked={!!af.route_reflector_client} onCheckedChange={(v) => upd(afName, { route_reflector_client: v })} />
-                  <SwitchRow title="Remove Private ASNs (remove-private-AS)" checked={!!af.remove_private_as} onCheckedChange={(v) => upd(afName, { remove_private_as: v })} />
-                  <EntryRow title="allowas-in (0 = off)" value={af.allowas_in ?? ''} onChange={(e) => upd(afName, { allowas_in: Number(e.target.value) || undefined })} placeholder="0" className="font-mono" />
-                  <EntryRow title="Weight (0 = default)" value={af.weight ?? ''} onChange={(e) => upd(afName, { weight: Number(e.target.value) || undefined })} placeholder="0" className="font-mono" />
-                </PreferencesGroup>
-                <PreferencesGroup title="Route Filters">
-                  {([
-                    ['prefix_list_in', 'Prefix list in', prefixListNames],
-                    ['prefix_list_out', 'Prefix list out', prefixListNames],
-                    ['route_map_in', 'Inbound route map', routeMapNames],
-                    ['route_map_out', 'Outbound route map', routeMapNames],
-                  ] as const).map(([field, label, names]) => (
-                    <ComboRow key={field} title={label}>
-                      <NameSelect value={af[field]} onChange={(v) => upd(afName, { [field]: v })} names={names as string[]} />
-                    </ComboRow>
-                  ))}
-                </PreferencesGroup>
-                <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Additional Directives (per address-family)</Label>
-                  <TagInput values={af.extra ?? []} onChange={(v) => upd(afName, { extra: v.length ? v : undefined })} placeholder="send-community extended" mono />
-                </div>
-              </Card>
-            )
-          })}
-        </div>
+    <TableGroup
+      title="Per-Neighbor Address Families"
+      className="space-y-4"
+      header={available.length > 0 && (
+        <MenuButton label="Add Address Family" sections={[available.map((af) => ({ key: af, label: af, onSelect: () => add(af) }))]} className="h-[var(--control-height-sm)] px-2">
+          <Plus className="h-4 w-4" aria-hidden="true" />Add Address Family
+        </MenuButton>
       )}
-    </div>
+    >
+      {configured.length === 0 && (
+        <PreferencesGroup>
+          <Row title={<span className="text-muted-foreground">No address families</span>} />
+        </PreferencesGroup>
+      )}
+      {configured.map((afName) => {
+        const af = afs[afName] ?? {}
+        return (
+          <PreferencesGroup
+            key={afName}
+            title={afName}
+            header={<RowMenu label={`${afName} Actions`} removeLabel="Remove Address Family" onRemove={() => remove(afName)} />}
+          >
+            <SwitchRow title="Activate in This Address Family" checked={!af.disabled} onCheckedChange={(v) => upd(afName, { disabled: !v })} />
+            <SwitchRow title="Soft Reconfiguration Inbound" checked={!!af.soft_reconfiguration} onCheckedChange={(v) => upd(afName, { soft_reconfiguration: v })} />
+            <SwitchRow title="Advertise Default Route (default-originate)" checked={!!af.default_originate} onCheckedChange={(v) => upd(afName, { default_originate: v })} />
+            <SwitchRow title="Next-Hop-Self" checked={!!af.next_hop_self} onCheckedChange={(v) => upd(afName, { next_hop_self: v })} />
+            <SwitchRow title="Route-Reflector Client" checked={!!af.route_reflector_client} onCheckedChange={(v) => upd(afName, { route_reflector_client: v })} />
+            <SwitchRow title="Remove Private ASNs (remove-private-AS)" checked={!!af.remove_private_as} onCheckedChange={(v) => upd(afName, { remove_private_as: v })} />
+            <IntegerEntryRow optional title="Allowas-In" value={af.allowas_in || null} onValueChange={(v) => upd(afName, { allowas_in: v || undefined })} placeholder="Off" min={0} max={10} />
+            <IntegerEntryRow optional title="Weight" value={af.weight || null} onValueChange={(v) => upd(afName, { weight: v || undefined })} placeholder="Default" min={0} max={65535} />
+            <NameChoiceRow title="Inbound Prefix List" value={af.prefix_list_in} onChange={(v) => upd(afName, { prefix_list_in: v })} names={prefixListNames} />
+            <NameChoiceRow title="Outbound Prefix List" value={af.prefix_list_out} onChange={(v) => upd(afName, { prefix_list_out: v })} names={prefixListNames} />
+            <NameChoiceRow title="Inbound Route Map" value={af.route_map_in} onChange={(v) => upd(afName, { route_map_in: v })} names={routeMapNames} />
+            <NameChoiceRow title="Outbound Route Map" value={af.route_map_out} onChange={(v) => upd(afName, { route_map_out: v })} names={routeMapNames} />
+            <ComboRow title="Additional Directives">
+              <TagInput values={af.extra ?? []} onChange={(v) => upd(afName, { extra: v.length ? v : undefined })} placeholder="send-community extended" mono />
+            </ComboRow>
+          </PreferencesGroup>
+        )
+      })}
+    </TableGroup>
   )
 }

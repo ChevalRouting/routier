@@ -2,11 +2,12 @@ import { ExtraDirectives } from '@/components/ExtraDirectives'
 import { OSPF6IfaceRow } from '@/components/routing/ospf/OSPF6Tab'
 import { newId } from '@/components/routing/shared'
 import { OSPF6InterfaceConfig, OSPF_NETWORK_TYPES } from '@/components/routing/types'
-import { EntityRow } from '@/components/ui/EntityRow'
 import { NumberRow } from '@/components/ui/NumberRow'
 import { SelectRow } from '@/components/ui/SelectRow'
-import { Badge, Button, EmptyState, PreferencesGroup, Sheet, SwitchRow } from 'cheval-ui'
-import { Plus } from 'lucide-react'
+import { Button, EmptyState, PreferencesGroup, Sheet, SwitchRow , Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { Network, Plus, Trash2 } from 'lucide-react'
+import { RowMenu } from '@/components/routing/RowMenu'
+import { useSectionAction } from '@/components/routing/sectionAction'
 import { useEffect, useRef, useState } from 'react'
 
 type OSPF6InterfacesPanelShape = {
@@ -33,27 +34,45 @@ export function OSPF6InterfacesPanel({ interfaces, onChange, ifaceNames, areaIds
   const remove = (id: number) => { setRows((p) => p.filter((r) => r._rowId !== id)); if (openRowId === id) setOpenRowId(null) }
   const upd = (id: number, patch: Partial<OSPF6IfaceRow>) => setRows((p) => p.map((r) => (r._rowId === id ? { ...r, ...patch } : r)))
   const openRow = rows.find((row) => row._rowId === openRowId) ?? null
-  const addButton = <Button variant="outline" size="sm" onClick={add} className="gap-1.5"><Plus className="h-4 w-4" />Add Interface</Button>
+  const addButton = <Button variant="suggested" onClick={add}><Plus className="h-4 w-4" aria-hidden="true" />Add Interface…</Button>
+
+  useSectionAction('Add Interface…', add)
 
   return (
     <div className="space-y-6">
       {rows.length === 0 ? (
-        <EmptyState className="py-10" title="No Interfaces" action={addButton} />
+        <EmptyState icon={<Network />} title="No Interfaces" action={addButton} />
       ) : (
-        <PreferencesGroup
-          title="Interface Settings"
-          header={addButton}
-        >
-          {rows.map((row) => (
-            <EntityRow key={row._rowId} title={row.name} placeholder="New interface" onOpen={() => setOpenRowId(row._rowId)} onRemove={() => remove(row._rowId)} removeLabel="Remove Interface">
-              {row.area && <Badge variant="secondary" className="font-mono">area {row.area}</Badge>}
-              {row.cost != null && row.cost > 0 && <Badge variant="secondary">cost {row.cost}</Badge>}
-            </EntityRow>
-          ))}
-        </PreferencesGroup>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Interface</TableHead>
+              <TableHead>Area</TableHead>
+              <TableHead priority={2}>Cost</TableHead>
+              <TableHead className="w-[1%]" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow
+                key={row._rowId}
+                onClick={() => setOpenRowId(row._rowId)}
+                openLabel={row.name || 'New interface'}
+                rowMenu={[[{ key: 'remove', label: 'Remove Interface', icon: Trash2, destructive: true, onSelect: () => remove(row._rowId) }]]}
+              >
+                <TableCell data-title className="font-mono">{row.name || <span className="text-muted-foreground">New interface</span>}</TableCell>
+                <TableCell className="font-mono">{row.area || <span className="text-muted-foreground">-</span>}</TableCell>
+                <TableCell className="font-mono">{row.cost || <span className="text-muted-foreground">auto</span>}</TableCell>
+                <TableCell className="w-[1%] whitespace-nowrap text-right">
+                  <RowMenu label={`Actions for ${row.name || 'New interface'}`} removeLabel="Remove Interface" onRemove={() => remove(row._rowId)} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
 
-      <Sheet open={openRow !== null} onClose={() => setOpenRowId(null)} title={openRow?.name || 'OSPFv3 Interface'}>
+      <Sheet open={openRow !== null} onClose={() => setOpenRowId(null)} title={openRow?.name || 'OSPFv3 Interface'} dirty={false}>
         {openRow && (
           <div className="space-y-6">
             <PreferencesGroup>

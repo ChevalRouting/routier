@@ -1,9 +1,10 @@
 import { fieldWidth, RouteAttributeTag } from '@/components/routing/StaticRoutesParts/RouteAttributeTag'
 import { attributePatch, attributeValue, ROUTE_ATTRIBUTES, type RouteAttribute } from '@/components/routing/StaticRoutesParts/routeAttributes'
+import { RowMenu } from '@/components/routing/RowMenu'
 import type { RouteRow } from '@/components/routing/StaticRoutesTab'
 import { checkCIDR } from '@/lib/validate'
-import { Button, cn, Input, MenuButton, type MenuItem } from 'cheval-ui'
-import { Plus, Trash2 } from 'lucide-react'
+import { cn, Input, MenuButton, type MenuItem } from 'cheval-ui'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
 type RouteSentenceShape = {
@@ -40,7 +41,7 @@ export function RouteSentence({ row, onChange, onRemove }: RouteSentenceShape) {
     .map((spec) => ({ key: spec.key, label: spec.label, onSelect: () => handleAdd(spec.key) }))
 
   return (
-    <div className="flex items-start gap-2 px-3 py-2">
+    <div className="flex items-start gap-2 px-4 py-2">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
         <Input
           value={row.destination}
@@ -50,7 +51,7 @@ export function RouteSentence({ row, onChange, onRemove }: RouteSentenceShape) {
           title={destinationError ?? undefined}
           onChange={(e) => onChange({ destination: e.target.value })}
           style={fieldWidth(row.destination, DESTINATION_PLACEHOLDER, '1.75rem')}
-          className={cn('h-8 font-mono text-xs', destinationError && 'border-danger')}
+          className={cn('font-mono', destinationError && 'border-danger')}
         />
         {shown.map((spec) => (
           <RouteAttributeTag
@@ -63,14 +64,12 @@ export function RouteSentence({ row, onChange, onRemove }: RouteSentenceShape) {
           />
         ))}
         {addItems.length > 0 && (
-          <MenuButton label="Add Attribute" sections={[addItems]} className="h-8 gap-1 rounded-md border border-dashed border-input px-2 text-xs text-muted-foreground">
-            <Plus className="h-3.5 w-3.5" />Add
+          <MenuButton label="Add Attribute" sections={[addItems]} className="h-[var(--control-height)] px-2 text-muted-foreground">
+            <Plus className="h-4 w-4" aria-hidden="true" />Add
           </MenuButton>
         )}
       </div>
-      <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive" onClick={onRemove} aria-label="Remove Route" title="Remove Route">
-        <Trash2 className="h-3.5 w-3.5" />
-      </Button>
+      <RowMenu label="Route Actions" removeLabel="Remove Route" onRemove={onRemove} />
     </div>
   )
 }
