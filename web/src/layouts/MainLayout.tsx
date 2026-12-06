@@ -21,6 +21,8 @@ import { SaveMacroDialog } from '@/components/shell/SaveMacroDialog'
 import { SELF, switchInstance } from '@/lib/instance'
 import { useScrollRecovery } from '@/lib/useScrollRecovery'
 import { clearToken } from '@/lib/utils'
+import { skipHubSignIn } from '@/lib/hubSession'
+import { HubSlot, useHubMenu } from 'winterboard-client'
 import { LayoutDashboard, Network, Settings2, Activity, SlidersHorizontal, Handshake, Info, LogOut, MoreHorizontal } from 'lucide-react'
 
 const menuPath = (key: string) => `/menu/${key}`
@@ -29,6 +31,12 @@ function isRootPath(pathname: string): boolean {
   return pathname === '/' || pathname.startsWith('/menu/')
 }
 
+
+type SidebarTopShape = { collapsed: boolean }
+
+function hubSidebarTop({ collapsed }: SidebarTopShape) {
+  return <HubSlot name="sidebar.top" compact={collapsed} />
+}
 
 function editableTarget(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
@@ -69,6 +77,7 @@ export default function MainLayout() {
   const [aboutOpen, setAboutOpen] = useState(false)
   const { preference, setPreference } = useTheme()
   const instanceMenu = useInstanceMenu()
+  const hubMenu = useHubMenu('account')
   const [hostname, setHostname] = useState('Routier')
   const { bump } = useDataVersion()
   const activeInstance = useActiveInstance()
@@ -172,6 +181,7 @@ export default function MainLayout() {
   }
 
   const signOut = () => {
+    skipHubSignIn()
     clearToken()
     navigate('/login')
   }
@@ -197,6 +207,7 @@ export default function MainLayout() {
         { key: 'about', label: 'About Routier', icon: Info, onSelect: () => setAboutOpen(true) },
       ],
       [{ key: 'sign-out', label: 'Sign Out', icon: LogOut, onSelect: signOut }],
+      ...hubMenu,
     ],
   }
 
@@ -218,6 +229,7 @@ export default function MainLayout() {
           actions={<Button onClick={returnToSelf}>Return to This Instance</Button>}
         />
       )}
+      <HubSlot name="banners" />
       <AnnouncementBanner />
       <WatchdogConfirmBar
         key={activeInstance.id}
@@ -257,6 +269,7 @@ export default function MainLayout() {
         isRootPath={isRootPath}
         showThemeToggle={false}
         collapsedStorageKey="sidebar-collapsed"
+        sidebarTop={hubSidebarTop}
       >
         <div key={`${activeInstance.id}:${editorRevision}`}>
           <PageErrorBoundary key={location.pathname}>

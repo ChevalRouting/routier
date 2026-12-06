@@ -27,7 +27,8 @@ import {
   WireguardApi,
 } from '../api'
 import { getToken, clearToken } from './utils'
-import { activeBaseUrl, subscribeInstance } from './instance'
+import { activeBaseUrl, SERVER_URL, subscribeInstance } from './instance'
+import { hubUrl } from 'winterboard-client'
 
 type BodyShape<T> = { result?: T; error?: string }
 
@@ -82,7 +83,7 @@ function handleAuthenticationResponse(response: Response): Response {
     response.url.endsWith('/api/auth/login') || response.url.endsWith('/api/auth/password')
   if (response.status === 401 && !authEndpoint) {
     clearToken()
-    window.location.href = '/login'
+    window.location.href = hubUrl('/login')
   }
   return response
 }
@@ -106,7 +107,7 @@ const configuration = new Configuration({
 })
 
 const selfConfiguration = new Configuration({
-  basePath: '',
+  basePath: SERVER_URL,
   apiKey: () => {
     const token = getToken()
     return token ? `Bearer ${token}` : ''

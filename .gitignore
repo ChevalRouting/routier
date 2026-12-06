@@ -42,6 +42,7 @@ vendor/
 !web/vendor/
 web/vendor/*
 !web/vendor/cheval-ui.tgz
+!web/vendor/winterboard-client.tgz
 
 /.task/
 routier-mcp.yml

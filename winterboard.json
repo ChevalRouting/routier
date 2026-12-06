@@ -1,0 +1,39 @@
+{
+  "id": "routier",
+  "name": "Routier",
+  "icon": "web/public/logo.svg",
+  "web": {
+    "dir": "web",
+    "install": "npm ci --ignore-scripts",
+    "build": "npm run build --"
+  },
+  "api": {
+    "base": "/api",
+    "probe": "/api/v1/docs/"
+  },
+  "settings": [
+    {
+      "key": "url",
+      "label": "Server Address",
+      "type": "url",
+      "required": true,
+      "placeholder": "https://192.168.1.1:8080"
+    },
+    {
+      "key": "username",
+      "label": "Username",
+      "type": "text",
+      "credential": true
+    },
+    {
+      "key": "password",
+      "label": "Password",
+      "type": "secret",
+      "credential": true
+    }
+  ],
+  "intents": {
+    "provides": [],
+    "uses": []
+  }
+}

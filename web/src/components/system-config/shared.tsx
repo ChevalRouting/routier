@@ -1,6 +1,7 @@
 import { systemSections } from '@/lib/navigation'
 import type { TypesApplyLogRecord as ApplyLogRecord, ConfigMonitoringConfig as MonitoringConfig } from '@/api'
 import { api } from '@/lib/client'
+import { SERVER_URL } from '@/lib/instance'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
@@ -105,12 +106,12 @@ export function ApiDocsTab() {
     <PreferencesGroup className="max-w-3xl">
       <Row title="API Docs" prefix={<ExternalLink className="h-4 w-4" />}>
         <Button asChild variant="outline">
-          <a href="/api/v1/docs/" target="_blank" rel="noopener noreferrer">Open API Docs</a>
+          <a href={`${SERVER_URL}/api/v1/docs/`} target="_blank" rel="noopener noreferrer">Open API Docs</a>
         </Button>
       </Row>
       <Row title="OpenAPI Spec" prefix={<FileJson className="h-4 w-4" />}>
         <Button asChild variant="outline">
-          <a href="/api/v1/docs/openapi.json" target="_blank" rel="noopener noreferrer">Open Spec</a>
+          <a href={`${SERVER_URL}/api/v1/docs/openapi.json`} target="_blank" rel="noopener noreferrer">Open Spec</a>
         </Button>
       </Row>
     </PreferencesGroup>

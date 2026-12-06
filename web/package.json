@@ -35,7 +35,8 @@
     "recharts": "^3.8.1",
     "sonner": "^1.5.0",
     "tailwind-merge": "^2.5.2",
-    "tailwindcss-animate": "^1.0.7"
+    "tailwindcss-animate": "^1.0.7",
+    "winterboard-client": "file:vendor/winterboard-client.tgz"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
+import { hubStorageKey } from 'winterboard-client'
 
 type AShape = { dst: string; family: string }
 
@@ -21,7 +22,7 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-const TOKEN_KEY = 'routier_token'
+const TOKEN_KEY = hubStorageKey('routier_token')
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY)

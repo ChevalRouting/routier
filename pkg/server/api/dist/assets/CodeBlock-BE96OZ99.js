@@ -1,0 +1,1 @@
+import{j as s}from"./vendor-xyflow-Q30hg8-J.js";import{at as a}from"./index-BGiD37aN.js";function p({children:o="",className:r,lineNumbers:t,emptyLabel:e}){return s.jsx(a,{code:o,wrap:!0,lineNumbers:t,emptyLabel:e,className:r})}export{p as C};

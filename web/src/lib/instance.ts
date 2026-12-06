@@ -1,12 +1,16 @@
+import { hubRuntime, hubStorageKey } from 'winterboard-client'
+
 export interface Instance {
   id: string
   label: string
   baseUrl: string
 }
 
-export const SELF: Instance = { id: 'self', label: 'This Instance', baseUrl: '' }
+export const SERVER_URL = hubRuntime()?.backend.replace(/\/+$/, '') ?? ''
 
-const INSTANCE_KEY = 'routier_active_instance'
+export const SELF: Instance = { id: 'self', label: 'This Instance', baseUrl: SERVER_URL }
+
+const INSTANCE_KEY = hubStorageKey('routier_active_instance')
 
 let active: Instance = loadActive()
 
@@ -41,7 +45,7 @@ export function activeBaseUrl(): string {
 }
 
 export function friendBaseUrl(name: string): string {
-  return `/api/friends/${encodeURIComponent(name)}/proxy`
+  return `${SERVER_URL}/api/friends/${encodeURIComponent(name)}/proxy`
 }
 
 export function switchInstance(inst: Instance): void {
