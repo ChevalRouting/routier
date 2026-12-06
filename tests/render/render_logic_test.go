@@ -141,7 +141,7 @@ func TestNftRoutingAllowRules(t *testing.T) {
 
 	assertContains(t, out,
 		`iifname $core_interfaces ip6 saddr fe80::/10 meta l4proto 89 accept comment "routier: ospf6"`,
-		`iifname $cust_interfaces ip6 saddr fe80::/10 meta l4proto 89 accept comment "routier: ospf6"`,
+		`iifname "blue" ip6 saddr fe80::/10 meta l4proto 89 accept comment "routier: ospf6"`,
 		`iifname $unn_interfaces meta l4proto 89 accept comment "routier: ospf"`,
 	)
 }

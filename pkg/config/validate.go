@@ -799,14 +799,17 @@ func validateRouting(cfg *Config, add addfunc) {
 		validateStaticRoutes(vrfRouting.Static, path+".static", add)
 		if vrfRouting.BGP != nil {
 			validateBGP(vrfRouting.BGP, r.BGP, path+".bgp", vrfNames, bfdProfiles, add)
+			validateVRFAllowInbound(cfg, vrfName, path+".bgp", vrfRouting.BGP.AllowInbound, add)
 		}
 
 		if vrfRouting.OSPF != nil {
 			validateOSPF(vrfRouting.OSPF, path+".ospf", add)
+			validateVRFAllowInbound(cfg, vrfName, path+".ospf", vrfRouting.OSPF.AllowInbound, add)
 		}
 
 		if vrfRouting.OSPF6 != nil {
 			validateOSPF6(vrfRouting.OSPF6, path+".ospf6", add)
+			validateVRFAllowInbound(cfg, vrfName, path+".ospf6", vrfRouting.OSPF6.AllowInbound, add)
 		}
 	}
 }

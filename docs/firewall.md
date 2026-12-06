@@ -83,7 +83,8 @@ needed:
 - WireGuard interfaces with `allow_inbound: true` (their listen port),
 - VRRP and conntrackd when configured,
 - BGP/OSPF/OSPF6 via their `allow_inbound` interface lists, scoped to those
-  interfaces and their subnets; the BGP list also opens BFD (UDP 3784 and
+  interfaces and their subnets (for a VRF member, the VRF device and the
+  member's subnets); the BGP list also opens BFD (UDP 3784 and
   3785, plus 4784 for multihop BFD neighbors on that subnet, see
   [routing.md](routing.md#bgp)),
 - DNS via `dns.server.allow_inbound`, on the configured `port` (53 by default).

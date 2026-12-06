@@ -169,6 +169,12 @@ firewall: BGP on TCP 179, and single-hop BFD on UDP 3784 (control) and 3785
 Acceptance is scoped to those interfaces and their subnets, so enabling BGP
 does not open these ports anywhere else (see [firewall.md](firewall.md)).
 
+The firewall sees traffic received on a VRF member as arriving on the VRF
+device, so for an interface with `vrf` set the rule matches the VRF
+(`iifname "<vrf>"`) and keeps the scope to that interface's subnets. The
+subnets of an interface include the prefixes of its `vnet.gateway.ips`. An
+interface listed under `routing.vrfs.<vrf>` must belong to that VRF.
+
 Multihop BFD (UDP 4784) is added on an interface only when a neighbor of the
 same BGP instance has `bfd: true`, `ebgp_multihop` above 1 and an address in
 that interface's subnets: FRR runs such a session as multihop even on a shared
@@ -190,7 +196,7 @@ routing:
 ```
 
 `ospf6` is the IPv6 counterpart. Like BGP, `allow_inbound` scopes firewall
-acceptance to the named interfaces.
+acceptance to the named interfaces, and matches the VRF device for VRF members.
 
 ## BFD
 

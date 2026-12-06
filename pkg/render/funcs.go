@@ -523,7 +523,7 @@ func addressFamilies(addrs []string) (v4, v6 bool) {
 
 func scopedAddresses(cfg *config.Config, name string) ([]string, bool) {
 	if iface, ok := cfg.Interfaces[name]; ok {
-		return iface.Addresses, true
+		return interfaceScopeAddresses(iface), true
 	}
 
 	if wg, ok := cfg.VPN.Wireguard[name]; ok {
@@ -531,6 +531,27 @@ func scopedAddresses(cfg *config.Config, name string) ([]string, bool) {
 	}
 
 	return nil, false
+}
+
+func interfaceScopeAddresses(iface *config.Interface) []string {
+	if iface.Type != "vnet" || !config.VNetIRB(iface.VNet) {
+		return iface.Addresses
+	}
+
+	addresses := slices.Clone(iface.Addresses)
+	for _, prefix := range config.VNetGatewayPrefixes(iface.VNet.Gateway) {
+		addresses = append(addresses, prefix.String())
+	}
+
+	return addresses
+}
+
+func allowIngress(cfg *config.Config, ifaceName string) string {
+	if vrf, _ := config.InterfaceVRF(cfg, ifaceName); vrf != "" {
+		return fmt.Sprintf("iifname %q", vrf)
+	}
+
+	return fmt.Sprintf("iifname $%s_interfaces", sanitizeNftName(ifaceName))
 }
 
 func scopedAllow(cfg *config.Config, ifaceName, match, comment string, fams ...string) []string {
@@ -543,21 +564,22 @@ func scopedAllow(cfg *config.Config, ifaceName, match, comment string, fams ...s
 	}
 
 	san := sanitizeNftName(ifaceName)
+	ingress := allowIngress(cfg, ifaceName)
 	v4, v6 := addressFamilies(addrs)
 
 	want := func(f string) bool { return familyAllowed(fams, f) }
 
 	var out []string
 	if v4 && want("ip") {
-		out = append(out, fmt.Sprintf("iifname $%s_interfaces ip saddr $%s_network %s accept comment %q", san, san, match, "routier: "+comment))
+		out = append(out, fmt.Sprintf("%s ip saddr $%s_network %s accept comment %q", ingress, san, match, "routier: "+comment))
 	}
 
 	if v6 && want("ip6") {
-		out = append(out, fmt.Sprintf("iifname $%s_interfaces ip6 saddr $%s_network6 %s accept comment %q", san, san, match, "routier: "+comment))
+		out = append(out, fmt.Sprintf("%s ip6 saddr $%s_network6 %s accept comment %q", ingress, san, match, "routier: "+comment))
 	}
 
 	if len(out) == 0 {
-		out = append(out, fmt.Sprintf("iifname $%s_interfaces %s accept comment %q", san, match, "routier: "+comment))
+		out = append(out, fmt.Sprintf("%s %s accept comment %q", ingress, match, "routier: "+comment))
 	}
 
 	return out
@@ -659,7 +681,7 @@ func interfaceAllow(cfg *config.Config, ifaceName, match, comment string) []stri
 		return nil
 	}
 
-	return []string{fmt.Sprintf("iifname $%s_interfaces %s accept comment %q", sanitizeNftName(ifaceName), match, "routier: "+comment)}
+	return []string{fmt.Sprintf("%s %s accept comment %q", allowIngress(cfg, ifaceName), match, "routier: "+comment)}
 }
 
 func splitRuleLines(s string) []string {
@@ -1485,7 +1507,8 @@ func nftDefines(data *TemplateData, cfg *config.Config) string {
 			}
 		}
 
-		writeAddrDefines(sanitized, iface.Addresses)
+		collectAddrs(iface.Addresses)
+		emitAddrDefines(sanitized, interfaceScopeAddresses(iface))
 
 		if vips := vrrpByIface[name]; len(vips) > 0 {
 			emitVRRPDefines(&b, emitAddrDefines, sanitized+"_vrrp", vips)
@@ -2102,6 +2125,14 @@ func familyAllowed(fams []string, f string) bool {
 	return slices.Contains(fams, f)
 }
 
+func appendUnique(values []string, value string) []string {
+	if slices.Contains(values, value) {
+		return values
+	}
+
+	return append(values, value)
+}
+
 func writeAddrDefine(b *strings.Builder, prefix string, addresses []string) {
 	var v4h, v4n, v6h, v6n []string
 	for _, addr := range addresses {
@@ -2127,10 +2158,10 @@ func writeAddrDefine(b *strings.Builder, prefix string, addresses []string) {
 
 		if h.To4() != nil {
 			v4h = append(v4h, h.String())
-			v4n = append(v4n, n.String())
+			v4n = appendUnique(v4n, n.String())
 		} else {
 			v6h = append(v6h, h.String())
-			v6n = append(v6n, n.String())
+			v6n = appendUnique(v6n, n.String())
 		}
 	}
 
