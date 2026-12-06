@@ -1,4 +1,3 @@
-import { onActivate } from '@/lib/utils'
 import type {
   TypesHAStatusResponse as HAStatusResponse,
   TypesNeighborStat as NeighborStat,
@@ -6,12 +5,12 @@ import type {
   TypesSystemHistoryPoint as SystemHistoryPoint,
 } from '@/api'
 import { api } from '@/lib/client'
-import { Button, Card, CardContent, CardHeader, CardTitle, fmtBytes, fmtUptime, Spinner, StateChip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, ReloadButton } from 'cheval-ui'
+import { Button, Card, fmtBytes, fmtUptime, ReloadButton, Spinner, StateChip, StatStrip, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
 import { TimeSeriesChart } from 'cheval-ui/charts'
-import { Cpu, MemoryStick, Network, Pause, Play } from 'lucide-react'
+import { Cpu, MemoryStick, Pause, Play } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { InterfaceDetails } from './InterfaceDetails'
-import { OnActionChange, VRRPState } from './shared'
+import { Legend, OnActionChange, VRRPState } from './shared'
 import { SERIES } from '@/lib/palette'
 
 type SystemPanelShape = { onActionChange: OnActionChange }
@@ -23,7 +22,6 @@ export function SystemPanel({ onActionChange }: SystemPanelShape) {
   const [stats, setStats] = useState<StatsResponse | null>(null)
   const [prev, setPrev] = useState<StatsResponse | null>(null)
   const [paused, setPaused] = useState(false)
-  const [lastUpdate, setLastUpdate] = useState<Date | null>(null)
   const [haStatus, setHAStatus] = useState<HAStatusResponse | null>(null)
   const [sysHistory, setSysHistory] = useState<SystemHistoryPoint[]>([])
   const [neighborStats, setNeighborStats] = useState<NeighborStat[]>([])
@@ -35,7 +33,6 @@ export function SystemPanel({ onActionChange }: SystemPanelShape) {
         setPrev(current)
         return data
       })
-      setLastUpdate(new Date())
     } catch {}
   }, [])
 
@@ -60,15 +57,14 @@ export function SystemPanel({ onActionChange }: SystemPanelShape) {
   useEffect(() => {
     onActionChange(
       <div className="flex items-center gap-2">
-        {lastUpdate && <span className="text-xs text-muted-foreground hidden sm:inline">{lastUpdate.toLocaleTimeString()}</span>}
-        <Button variant="outline" size="sm" onClick={() => setPaused((p) => !p)} className="gap-1.5">
+        <Button variant="outline" onClick={() => setPaused((p) => !p)} className="gap-1.5">
           {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
           {paused ? 'Resume' : 'Pause'}
         </Button>
         <ReloadButton onClick={fetchStats} />
       </div>
     )
-  }, [paused, lastUpdate, fetchStats, onActionChange])
+  }, [paused, fetchStats, onActionChange])
 
   const vrrpByIface = useMemo<Record<string, VRRPState>>(() => {
     const map: Record<string, VRRPState> = {}
@@ -89,8 +85,7 @@ export function SystemPanel({ onActionChange }: SystemPanelShape) {
     }
   }
 
-  const cpuData = useMemo(() => sysHistory.map((p) => ({ ts: p.ts, cpu: p.cpu_pct })), [sysHistory])
-  const memData = useMemo(() => sysHistory.map((p) => ({ ts: p.ts, mem: p.mem_total > 0 ? (p.mem_used / p.mem_total) * 100 : 0 })), [sysHistory])
+  const usageData = useMemo(() => sysHistory.map((p) => ({ ts: p.ts, cpu: p.cpu_pct, mem: p.mem_total > 0 ? (p.mem_used / p.mem_total) * 100 : 0 })), [sysHistory])
 
   const v4Reachable = neighborStats.filter((n) => n.family === 'ipv4' && n.state === 'REACHABLE').length
   const v4Total     = neighborStats.filter((n) => n.family === 'ipv4').length
@@ -100,115 +95,82 @@ export function SystemPanel({ onActionChange }: SystemPanelShape) {
   const sys = stats?.system
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {selectedInterface && <InterfaceDetails name={selectedInterface} onClose={() => setSelectedInterface(null)} />}
       {!sys ? <Spinner /> : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Card className="relative overflow-hidden">
-              <div className="relative z-10 flex items-center justify-between px-5 pt-5 pb-1">
-                <CardTitle className="text-sm font-medium">CPU</CardTitle>
-                <Cpu className="h-4 w-4 text-muted-foreground" />
-              </div>
-              <div className="relative z-10 px-5 pb-7">
-                <div className={`text-3xl font-bold ${sys.cpu_percent > 90 ? 'text-danger' : sys.cpu_percent > 70 ? 'text-warning' : ''}`}>
-                  {sys.cpu_percent.toFixed(1)}%
-                </div>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  load {sys.load1.toFixed(2)} / {sys.load5.toFixed(2)} / {sys.load15.toFixed(2)} · {sys.processes} proc · up {fmtUptime(sys.uptime_seconds)}
-                </p>
-              </div>
-              <div className="absolute inset-x-0 bottom-0 h-24 opacity-25 pointer-events-none">
-                <TimeSeriesChart mini data={cpuData} series={[{ dataKey: 'cpu', label: 'CPU %', color: SERIES.cpu }]} height={96} />
-              </div>
-            </Card>
+          <StatStrip
+            items={[
+              {
+                key: 'cpu',
+                icon: Cpu,
+                label: 'CPU',
+                value: `${sys.cpu_percent.toFixed(1)}%`,
+                caption: `load ${sys.load1.toFixed(2)} / ${sys.load5.toFixed(2)} / ${sys.load15.toFixed(2)} · ${sys.processes} proc · up ${fmtUptime(sys.uptime_seconds)}`,
+                percent: sys.cpu_percent,
+                warn: sys.cpu_percent > 70,
+              },
+              {
+                key: 'memory',
+                icon: MemoryStick,
+                label: 'Memory',
+                value: fmtBytes(sys.mem_used),
+                caption: `of ${fmtBytes(sys.mem_total)}${sys.swap_total > 0 ? ` · swap ${fmtBytes(sys.swap_used)}/${fmtBytes(sys.swap_total)}` : ''} · buf ${fmtBytes(sys.mem_buffers)}`,
+                percent: sys.mem_total > 0 ? (sys.mem_used / sys.mem_total) * 100 : undefined,
+              },
+              { key: 'ipv4', label: 'IPv4 Neighbors', value: v4Total, caption: v4Total > 0 ? `${v4Reachable} reachable` : 'No data' },
+              { key: 'ipv6', label: 'IPv6 Neighbors', value: v6Total, caption: v6Total > 0 ? `${v6Reachable} reachable` : 'No data' },
+            ]}
+          />
 
-            <Card className="relative overflow-hidden">
-              <div className="relative z-10 flex items-center justify-between px-5 pt-5 pb-1">
-                <CardTitle className="text-sm font-medium">Memory</CardTitle>
-                <MemoryStick className="h-4 w-4 text-muted-foreground" />
-              </div>
-              <div className="relative z-10 px-5 pb-7">
-                <div className="text-3xl font-bold">{fmtBytes(sys.mem_used)}</div>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  of {fmtBytes(sys.mem_total)}
-                  {sys.swap_total > 0 && ` · swap ${fmtBytes(sys.swap_used)}/${fmtBytes(sys.swap_total)}`}
-                  {' · '}buf {fmtBytes(sys.mem_buffers)}
-                </p>
-              </div>
-              <div className="absolute inset-x-0 bottom-0 h-24 opacity-25 pointer-events-none">
-                <TimeSeriesChart mini data={memData} series={[{ dataKey: 'mem', label: 'Mem %', color: SERIES.mem }]} height={96} />
-              </div>
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {[
-              { label: 'IPv4 Neighbors', total: v4Total, reachable: v4Reachable },
-              { label: 'IPv6 Neighbors', total: v6Total, reachable: v6Reachable },
-            ].map(({ label, total, reachable }) => (
-              <Card key={label}>
-                <CardContent className="px-5 py-4">
-                  <p className="text-xs text-muted-foreground font-medium">{label}</p>
-                  <p className="mt-1 text-3xl font-bold">{total}</p>
-                  {total > 0 && <p className="text-xs text-muted-foreground mt-0.5">{reachable} reachable</p>}
-                  {total === 0 && <p className="text-xs text-muted-foreground mt-0.5">No data</p>}
-                </CardContent>
+          {usageData.length > 0 && (
+            <TableGroup title="Last Hour" header={<Legend items={[{ color: SERIES.cpu, label: 'CPU' }, { color: SERIES.mem, label: 'Memory' }]} />}>
+              <Card className="p-4">
+                <TimeSeriesChart data={usageData} series={[{ dataKey: 'cpu', label: 'CPU %', color: SERIES.cpu }, { dataKey: 'mem', label: 'Mem %', color: SERIES.mem }]} yFormatter={(v) => `${Math.round(v)}%`} height={160} />
               </Card>
-            ))}
-          </div>
+            </TableGroup>
+          )}
 
-          <Card>
-            <CardHeader className="pb-2">
-              <div className="flex items-center gap-2">
-                <Network className="h-4 w-4 text-muted-foreground" />
-                <CardTitle className="text-sm">Network Interfaces</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <Table className="w-full text-sm">
-                  <TableHeader>
-                    <TableRow className="border-b border-border text-xs text-muted-foreground">
-                      <TableHead className="text-left py-2 pr-4">Interface</TableHead>
-                      <TableHead className="text-left py-2 pr-4">State</TableHead>
-                      <TableHead className="text-right py-2 pr-4">RX Rate</TableHead>
-                      <TableHead className="text-right py-2 pr-4">TX Rate</TableHead>
-                      <TableHead className="text-right py-2 pr-4">RX Total</TableHead>
-                      <TableHead className="text-right py-2 pr-4">TX Total</TableHead>
-                      <TableHead className="text-right py-2">Errors</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {Object.entries(stats.interfaces ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([name, iface]) => (
-                      <TableRow key={name} role="button" tabIndex={0} className="cursor-pointer" onClick={() => setSelectedInterface(name)} onKeyDown={onActivate(() => setSelectedInterface(name))}>
-                        <TableCell className="py-2 pr-4 font-mono font-medium">{name}</TableCell>
-                        <TableCell className="py-2 pr-4">
-                          {vrrpByIface[name] ? (
-                            <StateChip state={vrrpByIface[name]} />
-                          ) : (
-                            <StateChip state={iface.operstate} />
-                          )}
-                        </TableCell>
-                        <TableCell className="py-2 pr-4 text-right font-mono text-xs text-primary">{rates[name] ? fmtBytes(rates[name].rx) + '/s' : '-'}</TableCell>
-                        <TableCell className="py-2 pr-4 text-right font-mono text-xs text-success">{rates[name] ? fmtBytes(rates[name].tx) + '/s' : '-'}</TableCell>
-                        <TableCell className="py-2 pr-4 text-right font-mono text-xs text-muted-foreground">{fmtBytes(iface.rx_bytes)}</TableCell>
-                        <TableCell className="py-2 pr-4 text-right font-mono text-xs text-muted-foreground">{fmtBytes(iface.tx_bytes)}</TableCell>
-                        <TableCell className="py-2 text-right font-mono text-xs">
-                          {iface.rx_errors + iface.tx_errors > 0
-                            ? <span className="text-danger">{iface.rx_errors + iface.tx_errors}</span>
-                            : <span className="text-muted-foreground">0</span>}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
+          <TableGroup title="Network Interfaces">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Interface</TableHead>
+                  <TableHead>State</TableHead>
+                  <TableHead className="text-right">RX Rate</TableHead>
+                  <TableHead className="text-right">TX Rate</TableHead>
+                  <TableHead className="text-right" priority={3}>RX Total</TableHead>
+                  <TableHead className="text-right" priority={3}>TX Total</TableHead>
+                  <TableHead className="text-right" priority={2}>Errors</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {Object.entries(stats.interfaces ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([name, iface]) => (
+                  <TableRow key={name} openLabel={name} onClick={() => setSelectedInterface(name)}>
+                    <TableCell data-title className="font-mono font-medium">{name}</TableCell>
+                    <TableCell>
+                      {vrrpByIface[name] ? (
+                        <StateChip state={vrrpByIface[name]} />
+                      ) : (
+                        <StateChip state={iface.operstate} />
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-xs tabular-nums">{rates[name] ? fmtBytes(rates[name].rx) + '/s' : '-'}</TableCell>
+                    <TableCell className="text-right font-mono text-xs tabular-nums">{rates[name] ? fmtBytes(rates[name].tx) + '/s' : '-'}</TableCell>
+                    <TableCell className="text-right font-mono text-xs text-muted-foreground">{fmtBytes(iface.rx_bytes)}</TableCell>
+                    <TableCell className="text-right font-mono text-xs text-muted-foreground">{fmtBytes(iface.tx_bytes)}</TableCell>
+                    <TableCell className="text-right font-mono text-xs">
+                      {iface.rx_errors + iface.tx_errors > 0
+                        ? <span className="text-danger">{iface.rx_errors + iface.tx_errors}</span>
+                        : <span className="text-muted-foreground">0</span>}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableGroup>
         </>
       )}
     </div>
   )
 }
-

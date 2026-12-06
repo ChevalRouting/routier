@@ -1,7 +1,7 @@
 import { readEventStream } from '@/lib/eventStream'
-import { Button, Card, CardContent, cn, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
-import { ChevronDown, ChevronRight, Search, Trash2 } from 'lucide-react'
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Badge, Button, DetailRow, DetailSection, Dialog, EmptyState, SearchInput, StatusChip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { Pause, Play, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 type RowShape = { id: number }
 
@@ -59,7 +59,7 @@ export function DnsQueriesPanel() {
   const [live, setLive] = useState(true)
   const [status, setStatus] = useState('Connecting…')
   const [q, setQ] = useState('')
-  const [expanded, setExpanded] = useState<number | null>(null)
+  const [selected, setSelected] = useState<Row | null>(null)
   const connectedRef = useRef(false)
   const abortRef = useRef<AbortController | null>(null)
 
@@ -110,104 +110,75 @@ export function DnsQueriesPanel() {
     )
   }, [rows, q])
 
+  const streaming = live && status === 'Live'
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-        <Input
+        <SearchInput
           placeholder="Filter by name, client or type…"
+          aria-label="Filter queries"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="max-w-xs h-8 text-sm"
+          onClear={() => setQ('')}
+          className="max-w-xs"
         />
+        <span role="status"><StatusChip intent={streaming ? 'success' : 'neutral'} label={live ? status : 'Paused'} pulse={streaming} /></span>
         <span className="text-xs text-muted-foreground">{filtered.length} queries</span>
-        <span role="status" className="text-xs text-muted-foreground">{live ? status : 'Paused'}</span>
         <div className="ml-auto flex items-center gap-2">
-          <Button
-            size="sm"
-            variant={live ? 'default' : 'outline'}
-            onClick={() => setLive((v) => !v)}
-            className="gap-1.5"
-          >
-            <span className={cn('h-1.5 w-1.5 rounded-full inline-block', live && status === 'Live' ? 'bg-success' : 'bg-muted-foreground')} />
+          <Button variant="outline" onClick={() => setLive((v) => !v)} className="gap-1.5">
+            {live ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             {live ? 'Pause' : 'Resume'}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setRows([])} className="gap-1.5 text-muted-foreground">
-            <Trash2 className="h-3.5 w-3.5" />Clear
+          <Button variant="ghost" size="icon" onClick={() => setRows([])} aria-label="Clear" title="Clear">
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table className="w-full text-sm">
-              <TableHeader>
-                <TableRow className="border-b border-border text-left">
-                  <TableHead className="w-8" />
-                  <TableHead className="px-3 py-2.5 font-medium text-muted-foreground w-28">Time</TableHead>
-                  <TableHead className="px-3 py-2.5 font-medium text-muted-foreground">Client</TableHead>
-                  <TableHead className="px-3 py-2.5 font-medium text-muted-foreground">Name</TableHead>
-                  <TableHead className="px-3 py-2.5 font-medium text-muted-foreground w-20">Type</TableHead>
-                  <TableHead className="px-3 py-2.5 font-medium text-muted-foreground w-16">Class</TableHead>
-                  <TableHead className="px-3 py-2.5 font-medium text-muted-foreground w-24">Flags</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                      {q && rows.length > 0 ? 'No Results' : live ? 'Waiting for Queries' : 'Paused'}
-                    </TableCell>
-                  </TableRow>
-                ) : filtered.map((r) => {
-                  const open = expanded === r.id
-                  return (
-                    <Fragment key={r.id}>
-                      <TableRow
-                        className="border-b border-border last:border-b-0 hover:bg-muted/30 cursor-pointer"
-                        onClick={() => setExpanded(open ? null : r.id)}
-                      >
-                        <TableCell className="pl-3 text-muted-foreground">
-                          {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                        </TableCell>
-                        <TableCell className="px-3 py-2 font-mono text-xs text-muted-foreground tabular-nums">{shortTime(r.time)}</TableCell>
-                        <TableCell className="px-3 py-2 font-mono text-xs">{r.client}</TableCell>
-                        <TableCell className="px-3 py-2 font-mono truncate max-w-xs">{r.name}</TableCell>
-                        <TableCell className="px-3 py-2 font-mono text-xs">
-                          <span className="inline-flex items-center rounded-full bg-primary/10 text-primary px-2 py-0.5">{r.type}</span>
-                        </TableCell>
-                        <TableCell className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.class}</TableCell>
-                        <TableCell className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.flags}</TableCell>
-                      </TableRow>
-                      {open && (
-                        <TableRow className="border-b border-border bg-muted/20">
-                          <TableCell />
-                          <TableCell colSpan={6} className="px-3 py-3">
-                            <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-1 text-xs">
-                              <dt className="text-muted-foreground">Timestamp</dt>
-                              <dd className="font-mono">{r.time || '–'}</dd>
-                              <dt className="text-muted-foreground">Client</dt>
-                              <dd className="font-mono">{r.client}#{r.port}</dd>
-                              <dt className="text-muted-foreground">Query</dt>
-                              <dd className="font-mono">{r.name} {r.class} {r.type}</dd>
-                              {r.dest && (<><dt className="text-muted-foreground">Resolver</dt><dd className="font-mono">{r.dest}</dd></>)}
-                              <dt className="text-muted-foreground">Flags</dt>
-                              <dd className="font-mono">{r.flags}{decodeFlags(r.flags).length > 0 && <span className="text-muted-foreground"> ({decodeFlags(r.flags).join(', ')})</span>}</dd>
-                              <dt className="text-muted-foreground">Raw</dt>
-                              <dd className="font-mono break-all text-muted-foreground">{r.raw}</dd>
-                            </dl>
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </Fragment>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+      {filtered.length === 0 ? (
+        <EmptyState title={q && rows.length > 0 ? 'No Results' : live ? 'Waiting for Queries' : 'Paused'} />
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-28">Time</TableHead>
+              <TableHead>Client</TableHead>
+              <TableHead>Name</TableHead>
+              <TableHead className="w-20">Type</TableHead>
+              <TableHead className="w-16" priority={3}>Class</TableHead>
+              <TableHead className="w-24" priority={2}>Flags</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filtered.map((r) => (
+              <TableRow key={r.id} openLabel={r.name} onClick={() => setSelected(r)}>
+                <TableCell className="font-mono text-xs text-muted-foreground tabular-nums">{shortTime(r.time)}</TableCell>
+                <TableCell className="font-mono text-xs">{r.client}</TableCell>
+                <TableCell data-title className="font-mono truncate max-w-xs">{r.name}</TableCell>
+                <TableCell><Badge variant="info" className="font-mono">{r.type}</Badge></TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">{r.class}</TableCell>
+                <TableCell className="font-mono text-xs text-muted-foreground">{r.flags}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+
+      <Dialog open={selected !== null} onClose={() => setSelected(null)} title={selected?.name ?? 'Query'}>
+        {selected && (
+          <DetailSection>
+            <DetailRow label="Timestamp" mono>{selected.time || '–'}</DetailRow>
+            <DetailRow label="Client" mono>{selected.client}#{selected.port}</DetailRow>
+            <DetailRow label="Query" mono>{selected.name} {selected.class} {selected.type}</DetailRow>
+            {selected.dest && <DetailRow label="Resolver" mono>{selected.dest}</DetailRow>}
+            <DetailRow label="Flags" mono>
+              {selected.flags}{decodeFlags(selected.flags).length > 0 && <span className="text-muted-foreground"> ({decodeFlags(selected.flags).join(', ')})</span>}
+            </DetailRow>
+            <DetailRow label="Raw" mono><span className="break-all">{selected.raw}</span></DetailRow>
+          </DetailSection>
+        )}
+      </Dialog>
     </div>
   )
 }

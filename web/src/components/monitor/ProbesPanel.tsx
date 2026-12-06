@@ -1,10 +1,10 @@
 import { SERIES } from '@/lib/palette'
 import { DraftControls } from '@/components/DraftControls'
 import { api, apiRequest } from '@/lib/client'
-import { AccordionList, Button, Card, CardContent, CardHeader, CardTitle, EntryRow, IntegerEntryRow, PreferencesGroup, StatusChip } from 'cheval-ui'
+import { AccordionList, Button, EntryRow, IntegerEntryRow, PreferencesGroup, StatusChip } from 'cheval-ui'
 import { TimeSeriesChart } from 'cheval-ui/charts'
-import { Activity, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { OnActionChange } from './shared'
 
@@ -27,9 +27,6 @@ export function ProbesPanel({ onActionChange }: ProbesPanelShape) {
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
-    onActionChange(null)
-  }, [onActionChange])
 
   const loadHistory = () => Promise.all([
     api.apiStatsHistoryGet({ minutes: 1440, series: 'probes' }),
@@ -53,37 +50,33 @@ export function ProbesPanel({ onActionChange }: ProbesPanelShape) {
     setDirty(true)
   }
   const remove = (probe: PingProbe) => { setMonitoring({ ...monitoring, probes: probes.filter((item) => item !== probe) }); setDirty(true) }
-  const save = async () => {
+  const save = useCallback(async () => {
     setSaving(true)
     try {
-      await apiRequest('/api/config/monitoring', { method: 'PUT', body: JSON.stringify({ ...monitoring, probes }) })
+      await apiRequest('/api/config/monitoring', { method: 'PUT', body: JSON.stringify({ ...monitoring, probes: monitoring.probes ?? [] }) })
       setDirty(false)
       toast.success('Ping probes staged; apply the configuration to start collecting')
     } catch (error) { toast.error((error as Error).message) } finally { setSaving(false) }
-  }
+  }, [monitoring])
+
+  useEffect(() => {
+    onActionChange(<DraftControls isDirty={dirty} saving={saving} onClick={save} />)
+  }, [dirty, saving, save, onActionChange])
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
-        <div className="flex items-center gap-2"><Activity className="h-4 w-4 text-muted-foreground" /><CardTitle className="text-base">Connectivity Probes</CardTitle></div>
-        <DraftControls isDirty={dirty} saving={saving} onClick={save} />
-      </CardHeader>
-      <CardContent>
-        <AccordionList
-          items={probes}
-          getId={(_probe, index) => String(index)}
-          addLabel="Add Probe"
-          onAdd={() => { setMonitoring({ ...monitoring, probes: [...probes, { name: `probe-${probes.length + 1}`, target: '1.1.1.1', interval: 300, timeout: 5000 }] }); setDirty(true) }}
-          emptyTitle="No Connectivity Probes"
-          renderSummary={(probe) => {
-            const current = latest[probe.name]
-            return <div className="flex min-w-0 items-center gap-2"><span className="truncate text-sm font-medium">{probe.name}</span><span className="truncate font-mono text-xs text-muted-foreground">{probe.target}</span>{current && <StatusChip intent={current.reachable ? 'success' : 'danger'} label={current.reachable && current.rtt_avg_ms != null ? `${current.rtt_avg_ms.toFixed(1)} ms` : 'Down'} />}</div>
-          }}
-          renderActions={(probe) => <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={() => remove(probe)} aria-label="Remove Probe" title="Remove Probe"><Trash2 className="h-4 w-4" /></Button>}
-          renderBody={(probe) => <ProbeBody probe={probe} points={history[probe.name] ?? []} onUpdate={(patch) => update(probe, patch)} />}
-        />
-      </CardContent>
-    </Card>
+    <AccordionList
+      items={probes}
+      getId={(_probe, index) => String(index)}
+      addLabel="Add Probe"
+      onAdd={() => { setMonitoring({ ...monitoring, probes: [...probes, { name: `probe-${probes.length + 1}`, target: '1.1.1.1', interval: 300, timeout: 5000 }] }); setDirty(true) }}
+      emptyTitle="No Connectivity Probes"
+      renderSummary={(probe) => {
+        const current = latest[probe.name]
+        return <div className="flex min-w-0 items-center gap-2"><span className="truncate text-sm font-medium">{probe.name}</span><span className="truncate font-mono text-xs text-muted-foreground">{probe.target}</span>{current && <StatusChip intent={current.reachable ? 'success' : 'danger'} label={current.reachable && current.rtt_avg_ms != null ? `${current.rtt_avg_ms.toFixed(1)} ms` : 'Down'} />}</div>
+      }}
+      renderActions={(probe) => <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={() => remove(probe)} aria-label="Remove Probe" title="Remove Probe"><Trash2 className="h-4 w-4" /></Button>}
+      renderBody={(probe) => <ProbeBody probe={probe} points={history[probe.name] ?? []} onUpdate={(patch) => update(probe, patch)} />}
+    />
   )
 }
 
@@ -93,8 +86,8 @@ function ProbeBody({ probe, points, onUpdate }: ProbeBodyShape) {
       <PreferencesGroup>
         <EntryRow title="Name" value={probe.name} onChange={(event) => onUpdate({ name: event.target.value })} />
         <EntryRow title="Target" value={probe.target} onChange={(event) => onUpdate({ target: event.target.value })} placeholder="1.1.1.1" className="font-mono" />
-        <IntegerEntryRow title="Interval (s)" min={60} value={probe.interval ?? 300} onValueChange={(interval) => onUpdate({ interval })} />
-        <IntegerEntryRow title="Timeout (ms)" min={100} max={55000} value={probe.timeout ?? 5000} onValueChange={(timeout) => onUpdate({ timeout })} />
+        <IntegerEntryRow title="Interval" min={60} units={[{ label: 's', factor: 1 }, { label: 'min', factor: 60 }]} value={probe.interval ?? 300} onValueChange={(interval) => onUpdate({ interval })} />
+        <IntegerEntryRow title="Timeout" min={100} max={55000} units={[{ label: 'ms', factor: 1 }, { label: 's', factor: 1000 }]} value={probe.timeout ?? 5000} onValueChange={(timeout) => onUpdate({ timeout })} />
       </PreferencesGroup>
       {points.length > 0 && (
         <TimeSeriesChart

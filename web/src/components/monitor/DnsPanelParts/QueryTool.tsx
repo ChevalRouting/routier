@@ -2,8 +2,7 @@ import {
   dnsQuery,
   type DnsQueryResult
 } from '@/lib/dnsApi'
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Table, TableBody, TableCell, TableRow } from 'cheval-ui'
-import { Search } from 'lucide-react'
+import { Button, EmptyState, EntryRow, PreferencesGroup, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -27,53 +26,50 @@ export function QueryTool() {
   }
 
   return (
-    <Card>
-      <CardHeader><CardTitle className="text-sm">Resolve a Name</CardTitle></CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex gap-2">
-          <Input
-            className="h-8 flex-1 font-mono text-xs"
-            placeholder="nas.home.arpa"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') void run() }}
-          />
-          <Input
-            className="h-8 w-20 font-mono text-xs"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-          />
-          <Button size="sm" onClick={() => void run()} disabled={busy}>
-            <Search className="mr-1 h-3 w-3" /> Query
-          </Button>
-        </div>
+    <div className="space-y-3">
+      <PreferencesGroup
+        title="Resolve a Name"
+        header={<Button variant="suggested" onClick={() => void run()} busy={busy}>Query</Button>}
+      >
+        <EntryRow
+          title="Name"
+          className="font-mono"
+          placeholder="nas.home.arpa"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') void run() }}
+        />
+        <EntryRow title="Type" className="font-mono" value={type} onChange={(e) => setType(e.target.value)} />
+      </PreferencesGroup>
 
-        {result && (
-          <div className="space-y-1.5">
-            <div className="flex gap-4 text-xs text-muted-foreground">
-              <span>rcode <span className="font-mono text-foreground">{result.rcode}</span></span>
-              {result.query_ms > 0 && <span>{result.query_ms} ms</span>}
-              {result.server && <span className="font-mono">{result.server}</span>}
-            </div>
-            {(result.answers ?? []).length === 0 ? (
-              <p className="text-xs text-muted-foreground">No answer records</p>
-            ) : (
-              <Table className="w-full text-xs">
-                <TableBody>
-                  {(result.answers ?? []).map((a, i) => (
-                    <TableRow key={i} className="border-t border-border">
-                      <TableCell className="py-1 pr-3 font-mono">{a.name}</TableCell>
-                      <TableCell className="py-1 pr-3 text-muted-foreground">{a.ttl}</TableCell>
-                      <TableCell className="py-1 pr-3 font-mono">{a.type}</TableCell>
-                      <TableCell className="py-1 font-mono">{a.data}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      {result && (
+        <TableGroup description={`rcode ${result.rcode}${result.query_ms > 0 ? ` · ${result.query_ms} ms` : ''}${result.server ? ` · ${result.server}` : ''}`}>
+          {(result.answers ?? []).length === 0 ? (
+            <EmptyState title="No Answer Records" />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead priority={2}>TTL</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Data</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(result.answers ?? []).map((a, i) => (
+                  <TableRow key={i}>
+                    <TableCell data-title className="font-mono text-xs">{a.name}</TableCell>
+                    <TableCell className="text-muted-foreground">{a.ttl}</TableCell>
+                    <TableCell className="font-mono text-xs">{a.type}</TableCell>
+                    <TableCell className="font-mono text-xs break-all">{a.data}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </TableGroup>
+      )}
+    </div>
   )
 }

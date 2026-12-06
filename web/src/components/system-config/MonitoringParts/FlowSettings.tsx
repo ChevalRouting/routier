@@ -1,6 +1,6 @@
 import type { ConfigFlowCollector as FlowCollector, ConfigFlowsConfig as FlowsConfig } from '@/api'
 import { isIP } from '@/lib/validate'
-import { Button, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { Button, ComboRow, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { formatCollector, parseCollector } from './collectorAddress'
@@ -80,10 +80,10 @@ export function FlowSettings({ flows, onChange }: FlowSettingsShape) {
             <EntryRow title="Source Address" value={flows.source ?? ''} onChange={(e) => patch({ source: e.target.value.trim() || undefined })} placeholder="Route towards each collector" error={sourceInvalid ? 'Enter an IP address' : null} className="font-mono" />
           </PreferencesGroup>
 
-          <PreferencesGroup title="Sampled Interfaces" description="Empty samples every interface">
-            <div className="px-4 py-3">
-              <TagInput values={flows.interfaces ?? []} onChange={(v) => patch({ interfaces: v })} placeholder="wan" mono />
-            </div>
+          <PreferencesGroup>
+            <ComboRow title="Sampled Interfaces" subtitle="Empty samples every interface">
+              <TagInput label="Sampled Interfaces" values={flows.interfaces ?? []} onChange={(v) => patch({ interfaces: v })} placeholder="wan" mono />
+            </ComboRow>
           </PreferencesGroup>
 
           <PreferencesGroup
@@ -101,8 +101,8 @@ export function FlowSettings({ flows, onChange }: FlowSettingsShape) {
           </PreferencesGroup>
 
           <PreferencesGroup title="Local History">
-            <IntegerEntryRow title="Retention" value={retention.hours ?? 72} min={1} onValueChange={(v) => patch({ retention: { ...retention, hours: v } })} className="font-mono" suffix={<span className="text-xs text-muted-foreground">h</span>} />
-            <IntegerEntryRow title="Maximum Flows" value={retention.max_flows ?? 200000} min={1} onValueChange={(v) => patch({ retention: { ...retention, max_flows: v } })} className="font-mono" />
+            <IntegerEntryRow title="Retention" value={retention.hours ?? 72} min={1} units={[{ label: 'h', factor: 1 }, { label: 'd', factor: 24 }]} onValueChange={(v) => patch({ retention: { ...retention, hours: v } })} />
+            <IntegerEntryRow title="Maximum Flows" value={retention.max_flows ?? 200000} min={1} onValueChange={(v) => patch({ retention: { ...retention, max_flows: v } })} />
           </PreferencesGroup>
         </>
       )}

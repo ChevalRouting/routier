@@ -3,13 +3,13 @@ import { FlowCollectors } from '@/components/monitor/FlowsPanelParts/FlowCollect
 import { FlowRecentTable } from '@/components/monitor/FlowsPanelParts/FlowRecentTable'
 import { FlowSankey, sankeyDimensions, SankeyViewSelect, type SankeyView } from '@/components/monitor/FlowsPanelParts/FlowSankey'
 import { FlowDimensionSelect, FlowTopTable, type FlowDimension } from '@/components/monitor/FlowsPanelParts/FlowTopTable'
-import { Legend, PERIODS } from '@/components/monitor/shared'
+import { Legend, OnActionChange, PERIODS } from '@/components/monitor/shared'
 import { api } from '@/lib/client'
 import { useIfaceLabels } from '@/lib/ifaceNames'
 import { SERIES_CYCLE } from '@/lib/palette'
-import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, fmtBitrate, ReloadButton, Segmented, Spinner, StatCard } from 'cheval-ui'
+import { Button, Card, EmptyState, fmtBitrate, NoticeBanner, ReloadButton, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner, StatStrip, TableGroup } from 'cheval-ui'
 import { TimeSeriesChart } from 'cheval-ui/charts'
-import { ArrowDownUp, Database, Gauge, Send } from 'lucide-react'
+import { ArrowDownUp, CircleAlert, Database, Gauge, Send } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -38,7 +38,9 @@ function datagramsSent(status: FlowStatus): string {
   return status.collectors.reduce((sum, c) => sum + c.sent, 0).toLocaleString()
 }
 
-export function FlowsPanel() {
+type FlowsPanelShape = { onActionChange: OnActionChange }
+
+export function FlowsPanel({ onActionChange }: FlowsPanelShape) {
   const [periodIdx, setPeriodIdx] = useState(2)
   const [dimension, setDimension] = useState<FlowDimension>('src')
   const [view, setView] = useState<SankeyView>('hosts')
@@ -83,14 +85,32 @@ export function FlowsPanel() {
   const chart = useMemo(() => data ? pivotSeries(data.series) : { rows: [], ifaces: [] }, [data])
   const series = chart.ifaces.map((iface, i) => ({ dataKey: iface, label: iface === 'local' ? iface : ifaceLabel(iface), color: SERIES_CYCLE[i % SERIES_CYCLE.length] }))
 
+  useEffect(() => {
+    onActionChange(
+      <div className="flex items-center gap-2">
+        <Select value={String(periodIdx)} onValueChange={(v) => setPeriodIdx(Number(v))}>
+          <SelectTrigger className="w-24" aria-label="Period">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {FLOW_PERIODS.map((p, i) => <SelectItem key={p.label} value={String(i)}>{p.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <ReloadButton onClick={() => { void refresh() }} loading={loading} />
+      </div>
+    )
+  }, [periodIdx, loading, refresh, onActionChange])
+
   if (!data && loading) return <Spinner />
 
   if (!data) {
     return (
-      <div role="alert" className="space-y-3">
-        <p className="text-sm text-danger">{error}</p>
-        <Button variant="outline" onClick={() => { void refresh() }}>Retry</Button>
-      </div>
+      <EmptyState
+        icon={<CircleAlert />}
+        title="Flows Unavailable"
+        message={error ?? undefined}
+        action={<Button variant="outline" onClick={() => { void refresh() }}>Retry</Button>}
+      />
     )
   }
 
@@ -106,61 +126,38 @@ export function FlowsPanel() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <Segmented value={String(periodIdx)} onChange={(v) => setPeriodIdx(Number(v))} options={FLOW_PERIODS.map((p, i) => ({ value: String(i), label: p.label }))} />
-        <ReloadButton onClick={() => { void refresh() }} loading={loading} />
-      </div>
+    <div className="space-y-6">
+      {error && <NoticeBanner intent="danger">{error}</NoticeBanner>}
+      {data.status.error && <NoticeBanner intent="danger"><span className="break-all">{data.status.error}</span></NoticeBanner>}
 
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      {data.status.error && <p role="alert" className="text-sm text-danger break-all">{data.status.error}</p>}
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard icon={Gauge} label="Sampling" value={data.status.sampling ? `1:${data.status.sampling}` : '-'} caption={data.status.running ? 'Agent running' : 'Agent stopped'} warn={data.status.enabled && !data.status.running} />
-        <StatCard icon={Database} label="Stored Flows" value={data.status.stored.toLocaleString()} caption={`${data.status.samples.toLocaleString()} samples since start`} />
-        <StatCard icon={Send} label="sFlow Datagrams" value={datagramsSent(data.status)} caption={data.status.collectors.length === 1 ? '1 collector' : `${data.status.collectors.length} collectors`} />
-      </div>
+      <StatStrip
+        className="grid-cols-1 sm:grid-cols-3 lg:grid-cols-3"
+        items={[
+          { key: 'sampling', icon: Gauge, label: 'Sampling', value: data.status.sampling ? `1:${data.status.sampling}` : '-', caption: data.status.running ? 'Agent running' : 'Agent stopped', warn: data.status.enabled && !data.status.running },
+          { key: 'stored', icon: Database, label: 'Stored Flows', value: data.status.stored.toLocaleString(), caption: `${data.status.samples.toLocaleString()} samples since start` },
+          { key: 'datagrams', icon: Send, label: 'sFlow Datagrams', value: datagramsSent(data.status), caption: data.status.collectors.length === 1 ? '1 collector' : `${data.status.collectors.length} collectors` },
+        ]}
+      />
 
       <FlowCollectors status={data.status} />
 
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0 pb-3">
-          <CardTitle className="text-sm">Traffic Flow</CardTitle>
-          <SankeyViewSelect value={view} onChange={setView} />
-        </CardHeader>
-        <CardContent>
+      <TableGroup title="Traffic Flow" header={<SankeyViewSelect value={view} onChange={setView} />}>
+        <Card className="p-4">
           <FlowSankey paths={data.sankey.paths} dimensions={data.sankey.dimensions} total={data.sankey.total} names={data.sankey.names} ifaceLabel={ifaceLabel} />
-        </CardContent>
-      </Card>
+        </Card>
+      </TableGroup>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <CardTitle className="text-sm">Traffic by Input Interface</CardTitle>
-            <Legend items={series.map((s) => ({ color: s.color, label: s.label }))} />
-          </div>
-        </CardHeader>
-        <CardContent>
+      <TableGroup title="Traffic by Input Interface" header={<Legend items={series.map((s) => ({ color: s.color, label: s.label }))} />}>
+        <Card className="p-4">
           <TimeSeriesChart data={chart.rows} series={series} yFormatter={fmtBitrate} height={220} />
-        </CardContent>
-      </Card>
+        </Card>
+      </TableGroup>
 
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0 pb-3">
-          <CardTitle className="text-sm">Top Traffic</CardTitle>
-          <FlowDimensionSelect value={dimension} onChange={setDimension} />
-        </CardHeader>
-        <CardContent>
-          <FlowTopTable dimension={dimension} entries={data.top} ifaceLabel={ifaceLabel} />
-        </CardContent>
-      </Card>
+      <TableGroup title="Top Traffic" header={<FlowDimensionSelect value={dimension} onChange={setDimension} />}>
+        <FlowTopTable dimension={dimension} entries={data.top} ifaceLabel={ifaceLabel} />
+      </TableGroup>
 
-      <Card>
-        <CardHeader className="pb-3"><CardTitle className="text-sm">Recent Flows</CardTitle></CardHeader>
-        <CardContent>
-          <FlowRecentTable flows={data.flows} address={address} onAddressChange={setAddress} ifaceLabel={ifaceLabel} />
-        </CardContent>
-      </Card>
+      <FlowRecentTable flows={data.flows} address={address} onAddressChange={setAddress} ifaceLabel={ifaceLabel} />
     </div>
   )
 }

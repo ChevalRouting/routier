@@ -4,7 +4,7 @@ import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
-import { Badge, Button, EntryRow, PreferencesGroup, Spinner } from 'cheval-ui'
+import { Badge, Button, EntryRow, PreferencesGroup, Row, Spinner } from 'cheval-ui'
 import { ExternalLink, FileJson } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -93,29 +93,27 @@ export function toRecord(entries: SysctlEntry[]): Record<string, string> {
 }
 
 export function resultBadge(r: ApplyLogRecord) {
-  if (r.confirmed_at) return <Badge className="bg-success/15 text-success border-success/25">confirmed</Badge>
-  if (r.rolledback_at || r.result === 'rolledback') return <Badge className="bg-danger/15 text-danger border-danger/25">rolled back</Badge>
-  if (r.result === 'failed') return <Badge className="bg-danger/15 text-danger border-danger/25">failed</Badge>
-  if (r.result === 'applied') return <Badge className="bg-warning/15 text-warning border-warning/25">applied</Badge>
-  return <Badge variant="outline">{r.result || 'running'}</Badge>
+  if (r.confirmed_at) return <Badge variant="success">confirmed</Badge>
+  if (r.rolledback_at || r.result === 'rolledback') return <Badge variant="destructive">rolled back</Badge>
+  if (r.result === 'failed') return <Badge variant="destructive">failed</Badge>
+  if (r.result === 'applied') return <Badge variant="warning">applied</Badge>
+  return <Badge variant="neutral">{r.result || 'running'}</Badge>
 }
 
 export function ApiDocsTab() {
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline" className="gap-2">
-          <a href="/api/v1/docs/" target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="h-4 w-4" />Open API Docs
-          </a>
+    <PreferencesGroup className="max-w-3xl">
+      <Row title="API Docs" prefix={<ExternalLink className="h-4 w-4" />}>
+        <Button asChild variant="outline">
+          <a href="/api/v1/docs/" target="_blank" rel="noopener noreferrer">Open API Docs</a>
         </Button>
-        <Button asChild variant="outline" className="gap-2">
-          <a href="/api/v1/docs/openapi.json" target="_blank" rel="noopener noreferrer">
-            <FileJson className="h-4 w-4" />OpenAPI Spec
-          </a>
+      </Row>
+      <Row title="OpenAPI Spec" prefix={<FileJson className="h-4 w-4" />}>
+        <Button asChild variant="outline">
+          <a href="/api/v1/docs/openapi.json" target="_blank" rel="noopener noreferrer">Open Spec</a>
         </Button>
-      </div>
-    </div>
+      </Row>
+    </PreferencesGroup>
   )
 }
 

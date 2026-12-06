@@ -2,24 +2,23 @@ import { DraftControls } from '@/components/DraftControls'
 import { DNSTab } from '@/components/system-config/DNSTab'
 import { SSHTab } from '@/components/system-config/SSHTab'
 import { EMPTY_SAVE, HostnameTab, SystemTab, TabSaveState } from '@/components/system-config/shared'
-import { ChevronDown } from 'lucide-react'
-import { ReactNode, useState } from 'react'
+import { ReactNode, useEffect, useRef, useState } from 'react'
 
 type GeneralTabShape = { initialSection: SystemTab }
-type GeneralSectionShape = { title: string; description: string; initiallyOpen?: boolean; children: ReactNode }
+type GeneralSectionShape = { title: string; focused?: boolean; children: ReactNode }
 
-function GeneralSection({ title, description, initiallyOpen = false, children }: GeneralSectionShape) {
+function GeneralSection({ title, focused = false, children }: GeneralSectionShape) {
+  const ref = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (focused) ref.current?.scrollIntoView({ block: 'start' })
+  }, [focused])
+
   return (
-    <details open={initiallyOpen} className="group rounded-xl border border-border bg-card">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold">{title}</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
-        </div>
-        <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="border-t border-border p-4">{children}</div>
-    </details>
+    <section ref={ref} aria-label={title} className="scroll-mt-4 space-y-3">
+      <h2 className="px-4 text-base font-semibold">{title}</h2>
+      {children}
+    </section>
   )
 }
 
@@ -29,17 +28,17 @@ export function GeneralTab({ initialSection }: GeneralTabShape) {
   const [ssh, setSSH] = useState<TabSaveState>(EMPTY_SAVE)
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="max-w-3xl space-y-8">
       <DraftControls isDirty={hostname.isDirty} saving={hostname.saving} onClick={hostname.save} />
       <DraftControls isDirty={dns.isDirty} saving={dns.saving} onClick={dns.save} />
       <DraftControls isDirty={ssh.isDirty} saving={ssh.saving} onClick={ssh.save} />
-      <GeneralSection title="Hostname" description="The name of this router" initiallyOpen={initialSection !== 'dns' && initialSection !== 'ssh'}>
+      <GeneralSection title="Hostname">
         <HostnameTab onStateChange={setHostname} />
       </GeneralSection>
-      <GeneralSection title="DNS" description="Nameservers and search domains for this router" initiallyOpen={initialSection === 'dns'}>
+      <GeneralSection title="DNS" focused={initialSection === 'dns'}>
         <DNSTab onStateChange={setDNS} />
       </GeneralSection>
-      <GeneralSection title="SSH" description="Remote login, authentication and forwarding" initiallyOpen={initialSection === 'ssh'}>
+      <GeneralSection title="SSH" focused={initialSection === 'ssh'}>
         <SSHTab onStateChange={setSSH} />
       </GeneralSection>
     </div>

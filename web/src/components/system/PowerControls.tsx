@@ -1,6 +1,6 @@
 import { apiRequest } from '@/lib/client'
 import { AlertDialog, MenuButton, type MenuItem } from 'cheval-ui'
-import { EllipsisVertical, Power, RefreshCw, RotateCcw } from 'lucide-react'
+import { Ellipsis, Power, RefreshCw, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -38,8 +38,8 @@ export function PowerControls({ onReapply }: PowerControlsProps) {
 
   return (
     <>
-      <MenuButton label="System Actions" sections={sections} className="h-8 w-8">
-        <EllipsisVertical className="h-4 w-4" />
+      <MenuButton label="System Actions" sections={sections}>
+        <Ellipsis className="h-4 w-4" />
       </MenuButton>
 
       <AlertDialog

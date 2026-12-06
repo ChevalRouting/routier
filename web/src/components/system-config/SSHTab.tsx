@@ -4,9 +4,7 @@ import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
-import { checkPort } from '@/lib/validate'
-import { Button, ComboRow, EntryRow, Input, PreferencesGroup, Row, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner } from 'cheval-ui'
-import { Plus, X } from 'lucide-react'
+import { ComboRow, EntryRow, IntegerEntryRow, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner, TagInput } from 'cheval-ui'
 import { useCallback, useEffect, useState } from 'react'
 
 type SSHTabShape = { onStateChange: OnStateChange }
@@ -29,8 +27,6 @@ export function SSHTab({ onStateChange }: SSHTabShape) {
   const [allowGroups, setAllowGroups] = useState<string[]>([])
   const [banner, setBanner] = useState('')
   const [vrfs, setVrfs] = useState<Record<string, SSHVRFConfig>>({})
-  const [newUser, setNewUser] = useState('')
-  const [newGroup, setNewGroup] = useState('')
   const [initialized, setInitialized] = useState(false)
   const { isDirty, markDirty, save, saving } = usePageSave('ssh')
   useDataRefresh(() => setInitialized(false))
@@ -86,11 +82,13 @@ export function SSHTab({ onStateChange }: SSHTabShape) {
     </Select>
   )
 
-  const addToList = (list: string[], set: React.Dispatch<React.SetStateAction<string[]>>, val: string, setVal: React.Dispatch<React.SetStateAction<string>>) => {
-    const t = val.trim()
-    if (!t || list.includes(t)) return
-    set([...list, t]); setVal(''); markDirty()
-  }
+  const intRow = (value: string, set: (v: string) => void) => ({
+    optional: true as const,
+    value: value ? Number(value) : null,
+    onValueChange: (v: number | null) => { set(v === null ? '' : String(v)); markDirty() },
+  })
+
+  const SECONDS = [{ label: 's', factor: 1 }, { label: 'min', factor: 60 }]
 
   const handleVrfs = (next: Record<string, SSHVRFConfig>) => { setVrfs(next); markDirty() }
 
@@ -99,11 +97,11 @@ export function SSHTab({ onStateChange }: SSHTabShape) {
   return (
     <div className="max-w-3xl space-y-6">
       <PreferencesGroup title="Connection">
-        <EntryRow title="Port" value={port} onChange={(e) => { setPort(e.target.value); markDirty() }} placeholder="22 (default)" className="font-mono" error={checkPort(port)} />
-        <EntryRow title="Max Auth Tries" value={maxAuthTries} onChange={(e) => { setMaxAuthTries(e.target.value); markDirty() }} placeholder="6 (default)" className="font-mono" />
-        <EntryRow title="Login Grace Time (s)" value={loginGraceTime} onChange={(e) => { setLoginGraceTime(e.target.value); markDirty() }} placeholder="120 (default)" className="font-mono" />
-        <EntryRow title="Client Alive Interval (s)" value={clientAliveInterval} onChange={(e) => { setClientAliveInterval(e.target.value); markDirty() }} placeholder="0 (disabled)" className="font-mono" />
-        <EntryRow title="Client Alive Count Max" value={clientAliveCountMax} onChange={(e) => { setClientAliveCountMax(e.target.value); markDirty() }} placeholder="3 (default)" className="font-mono" />
+        <IntegerEntryRow title="Port" min={1} max={65535} {...intRow(port, setPort)} placeholder="22" />
+        <IntegerEntryRow title="Max Auth Tries" min={1} {...intRow(maxAuthTries, setMaxAuthTries)} placeholder="6" />
+        <IntegerEntryRow title="Login Grace Time" min={1} units={SECONDS} {...intRow(loginGraceTime, setLoginGraceTime)} placeholder="120" />
+        <IntegerEntryRow title="Client Alive Interval" min={0} units={SECONDS} {...intRow(clientAliveInterval, setClientAliveInterval)} placeholder="0" />
+        <IntegerEntryRow title="Client Alive Count Max" min={0} {...intRow(clientAliveCountMax, setClientAliveCountMax)} placeholder="3" />
       </PreferencesGroup>
 
       <PreferencesGroup title="Authentication">
@@ -117,36 +115,13 @@ export function SSHTab({ onStateChange }: SSHTabShape) {
         <ComboRow title="X11 Forwarding">{optionSelect(x11Forwarding, setX11Forwarding, YES_NO)}</ComboRow>
       </PreferencesGroup>
 
-      <PreferencesGroup title="Allow Users" description="Empty allows every user">
-        {allowUsers.map((u) => (
-          <Row key={u} title={<span className="font-mono">{u}</span>}>
-            <Button variant="ghost" size="icon" onClick={() => { setAllowUsers(allowUsers.filter((x) => x !== u)); markDirty() }} className="text-muted-foreground hover:text-destructive" aria-label={`Remove ${u}`} title="Remove">
-              <X className="h-4 w-4" />
-            </Button>
-          </Row>
-        ))}
-        <ComboRow title="Add User">
-<div className="flex w-full items-center gap-2">
-          <Input value={newUser} onChange={(e) => setNewUser(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addToList(allowUsers, setAllowUsers, newUser, setNewUser)} placeholder="username" className="min-w-0 flex-1 bg-transparent font-mono text-sm text-foreground outline-none placeholder:text-muted-foreground/50" />
-          <Button variant="ghost" size="sm" onClick={() => addToList(allowUsers, setAllowUsers, newUser, setNewUser)} className="shrink-0 gap-1"><Plus className="h-4 w-4" />Add</Button>
-        </div>
-</ComboRow>
-      </PreferencesGroup>
-
-      <PreferencesGroup title="Allow Groups" description="Empty allows every group">
-        {allowGroups.map((g) => (
-          <Row key={g} title={<span className="font-mono">{g}</span>}>
-            <Button variant="ghost" size="icon" onClick={() => { setAllowGroups(allowGroups.filter((x) => x !== g)); markDirty() }} className="text-muted-foreground hover:text-destructive" aria-label={`Remove ${g}`} title="Remove">
-              <X className="h-4 w-4" />
-            </Button>
-          </Row>
-        ))}
-        <ComboRow title="Add Group">
-<div className="flex w-full items-center gap-2">
-          <Input value={newGroup} onChange={(e) => setNewGroup(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addToList(allowGroups, setAllowGroups, newGroup, setNewGroup)} placeholder="groupname" className="min-w-0 flex-1 bg-transparent font-mono text-sm text-foreground outline-none placeholder:text-muted-foreground/50" />
-          <Button variant="ghost" size="sm" onClick={() => addToList(allowGroups, setAllowGroups, newGroup, setNewGroup)} className="shrink-0 gap-1"><Plus className="h-4 w-4" />Add</Button>
-        </div>
-</ComboRow>
+      <PreferencesGroup title="Access" description="Empty lists allow every user or group">
+        <ComboRow title="Allow Users">
+          <TagInput label="Allow Users" values={allowUsers} onChange={(v) => { setAllowUsers(v); markDirty() }} placeholder="username" mono />
+        </ComboRow>
+        <ComboRow title="Allow Groups">
+          <TagInput label="Allow Groups" values={allowGroups} onChange={(v) => { setAllowGroups(v); markDirty() }} placeholder="groupname" mono />
+        </ComboRow>
       </PreferencesGroup>
 
       <PreferencesGroup title="Banner" description="Sent to clients before authentication">

@@ -1,8 +1,9 @@
 import type { TypesBGPPeerSummary as BGPPeerSummary, TypesStatsResponse as StatsResponse } from '@/api'
-import { BGPPeerGroup, groupBGPPeers, peerHealth } from '@/components/routing/overview/bgpPeers'
+import { BGPPeerGroup, BGPPeerHealth, groupBGPPeers, peerHealth } from '@/components/routing/overview/bgpPeers'
 import { BGPNeighbor, RoutingConfig, WgIface } from '@/components/routing/overview/types'
 import { api } from '@/lib/client'
-import { EmptyState, Dialog, Spinner, ReloadButton } from 'cheval-ui'
+import { CodeBlock } from '@/components/ui/CodeBlock'
+import { Dialog, EmptyState, ReloadButton, Spinner, StatStrip, StatusChip, type StatusIntent, TableGroup } from 'cheval-ui'
 import { useCallback, useEffect, useState } from 'react'
 import { BGPSessionTable } from './BGPSessionTable'
 import { OnActionChange } from './shared'
@@ -20,10 +21,15 @@ function groupSummary(group: BGPPeerGroup): string {
   return [asns, links].filter(Boolean).join(' · ')
 }
 
+function healthIntent(health: BGPPeerHealth): StatusIntent {
+  if (!health.known) return 'neutral'
+  if (health.up === health.total) return 'success'
+  return health.up === 0 ? 'danger' : 'warning'
+}
+
 export function BGPPanel({ onActionChange }: BGPPanelShape) {
   const [bgp, setBgp] = useState<StatsResponse['bgp'] | null>(null)
   const [loading, setLoading] = useState(true)
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [detail, setDetail] = useState('')
   const [detailLoading, setDetailLoading] = useState(false)
@@ -53,7 +59,6 @@ export function BGPPanel({ onActionChange }: BGPPanelShape) {
     try {
       const s = await api.apiStatsGet()
       setBgp(s.bgp ?? null)
-      setLastUpdated(new Date())
     } catch {}
     finally { setLoading(false) }
   }, [])
@@ -61,23 +66,14 @@ export function BGPPanel({ onActionChange }: BGPPanelShape) {
   useEffect(() => { refresh(); const id = setInterval(refresh, 5000); return () => clearInterval(id) }, [refresh])
 
   useEffect(() => {
-    onActionChange(
-      <div className="flex items-center gap-2">
-        {lastUpdated && <span className="text-xs text-muted-foreground hidden sm:inline">{lastUpdated.toLocaleTimeString()}</span>}
-        <ReloadButton onClick={refresh} loading={loading} />
-      </div>
-    )
-  }, [loading, lastUpdated, refresh, onActionChange])
+    onActionChange(<ReloadButton onClick={refresh} loading={loading} />)
+  }, [loading, refresh, onActionChange])
 
   if (loading) return <Spinner />
 
   const peers = bgp?.peers ?? []
   if (!bgp || peers.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 text-center gap-2">
-        <EmptyState className="py-10" title="No BGP Data" message="Enable BGP under Routing" />
-      </div>
-    )
+    return <EmptyState title="No BGP Data" message="Enable BGP under Routing" />
   }
 
   const established = peers.filter((p) => p.state === 'Established').length
@@ -86,52 +82,35 @@ export function BGPPanel({ onActionChange }: BGPPanelShape) {
   const others = groups.filter((g) => g.sessions.length === 1).flatMap((g) => g.sessions)
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-start gap-6 flex-wrap">
-        <div className="space-y-0.5">
-          <p className="text-xs text-muted-foreground">Local AS</p>
-          <p className="font-mono font-semibold text-sm">{bgp.local_asn}</p>
-        </div>
-        <div className="space-y-0.5">
-          <p className="text-xs text-muted-foreground">Router ID</p>
-          <p className="font-mono font-semibold text-sm">{bgp.router_id}</p>
-        </div>
-        <div className="space-y-0.5">
-          <p className="text-xs text-muted-foreground">Sessions</p>
-          <p className="font-mono font-semibold text-sm">
-            <span className="text-success">{established}</span>
-            <span className="text-muted-foreground">/{peers.length} up</span>
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <StatStrip
+        className="grid-cols-1 sm:grid-cols-3 lg:grid-cols-3"
+        items={[
+          { key: 'asn', label: 'Local AS', value: <span className="font-mono">{bgp.local_asn}</span> },
+          { key: 'router-id', label: 'Router ID', value: <span className="font-mono">{bgp.router_id}</span> },
+          { key: 'sessions', label: 'Sessions', value: `${established}/${peers.length} up`, warn: established < peers.length },
+        ]}
+      />
 
       {routers.map((group) => {
         const health = peerHealth(group)
         return (
-          <div key={group.id} className="space-y-1.5">
-            <div className="flex items-baseline justify-between gap-3 px-1">
-              <div className="min-w-0">
-                <span className="font-semibold text-sm">{group.name}</span>
-                <span className="ml-2 text-xs text-muted-foreground">{groupSummary(group)}</span>
-              </div>
-              <span className="shrink-0 font-mono text-xs" style={{ color: health.color }}>{health.up}/{health.total} up</span>
-            </div>
+          <TableGroup key={group.id} title={group.name} description={groupSummary(group)} header={<StatusChip intent={healthIntent(health)} label={`${health.up}/${health.total} up`} />}>
             <BGPSessionTable sessions={group.sessions} showInterface={group.ifaces.length > 0} onSelect={setSelected} />
-          </div>
+          </TableGroup>
         )
       })}
 
       {others.length > 0 && (
-        <div className="space-y-1.5">
-          {routers.length > 0 && <div className="px-1 font-semibold text-sm">Other Neighbors</div>}
+        <TableGroup title={routers.length > 0 ? 'Other Neighbors' : undefined}>
           <BGPSessionTable sessions={others} showInterface={others.some((o) => o.iface)} onSelect={setSelected} />
-        </div>
+        </TableGroup>
       )}
 
-      <Dialog open={selected !== null} onClose={() => setSelected(null)} title={selected ? `BGP neighbor ${selected}` : 'BGP neighbor'} className="max-w-3xl">
+      <Dialog open={selected !== null} onClose={() => setSelected(null)} title={selected ? `BGP neighbor ${selected}` : 'BGP neighbor'} size="lg">
         {detailLoading
           ? <Spinner />
-          : <pre className="text-xs font-mono whitespace-pre-wrap break-words">{detail || 'No output.'}</pre>}
+          : <CodeBlock>{detail || 'No output.'}</CodeBlock>}
       </Dialog>
     </div>
   )

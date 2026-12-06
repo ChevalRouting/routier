@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from 'cheval-ui'
+import { EmptyState, PreferencesGroup, Row, TableGroup } from 'cheval-ui'
 
 type StatsShape2 = { name: string; value: number }
 
@@ -22,27 +22,20 @@ export function statValue(stats: StatsShape2[] | null | undefined, name: string)
 export function DhcpStatGrid({ title, stats }: DhcpStatGridShape) {
   if (!stats || stats.length === 0) {
     return (
-      <Card>
-        <CardHeader className="pb-2"><CardTitle className="text-sm">{title}</CardTitle></CardHeader>
-        <CardContent><p className="text-xs text-muted-foreground">No statistics, server not running</p></CardContent>
-      </Card>
+      <TableGroup title={title}>
+        <EmptyState title="No Statistics" message="Server not running" />
+      </TableGroup>
     )
   }
   const shown = DHCP_KEY_STATS.map((n) => ({ n, v: statValue(stats, n) })).filter((x) => x.v !== undefined)
   return (
-    <Card>
-      <CardHeader className="pb-2"><CardTitle className="text-sm">{title}</CardTitle></CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {shown.map(({ n, v }) => (
-            <div key={n} className="space-y-0.5">
-              <div className="text-lg font-semibold tabular-nums">{v}</div>
-              <div className="text-xs text-muted-foreground font-mono truncate" title={n}>{n}</div>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+    <PreferencesGroup title={title}>
+      {shown.map(({ n, v }) => (
+        <Row key={n} title={<span className="font-mono text-xs">{n}</span>}>
+          <span className="font-semibold tabular-nums">{v}</span>
+        </Row>
+      ))}
+    </PreferencesGroup>
   )
 }
 

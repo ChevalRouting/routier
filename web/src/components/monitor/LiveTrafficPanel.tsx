@@ -1,9 +1,9 @@
 import { DirectionCard, type DirectionSample } from '@/components/monitor/LiveTrafficParts/DirectionCard'
 import { LIVE_WINDOW } from '@/components/monitor/LiveTrafficParts/ThroughputGraph'
-import { C } from '@/components/monitor/shared'
+import { C, OnActionChange } from '@/components/monitor/shared'
 import { api } from '@/lib/client'
 import { readEventStream } from '@/lib/eventStream'
-import { EmptyState, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner, StateChip } from 'cheval-ui'
+import { EmptyState, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner, StateChip, StatusChip } from 'cheval-ui'
 import { EthernetPort } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -44,7 +44,9 @@ function txSample(s: LiveSample): DirectionSample {
   return { bps: s.tx_bytes_ps, pps: s.tx_pps, total: s.tx_bytes }
 }
 
-export function LiveTrafficPanel() {
+type LiveTrafficPanelShape = { onActionChange: OnActionChange }
+
+export function LiveTrafficPanel({ onActionChange }: LiveTrafficPanelShape) {
   const [ifaces, setIfaces] = useState<IfaceEntry[] | null>(null)
   const [iface, setIface] = useState('')
   const [samples, setSamples] = useState<LiveSample[]>([])
@@ -94,22 +96,33 @@ export function LiveTrafficPanel() {
   const tx = useMemo(() => samples.map(txSample), [samples])
   const operstate = samples[samples.length - 1]?.operstate
 
-  if (ifaces === null) return <div className="flex justify-center py-8"><Spinner /></div>
+  useEffect(() => {
+    if (!ifaces || ifaces.length === 0) {
+      onActionChange(null)
+      return
+    }
+    onActionChange(
+      <Select value={iface} onValueChange={setIface}>
+        <SelectTrigger className="w-56" aria-label="Interface">
+          <SelectValue placeholder="Select interface" />
+        </SelectTrigger>
+        <SelectContent>
+          {ifaces.map((i) => <SelectItem key={i.name} value={i.name} className="font-mono">{ifaceLabel(i)}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    )
+  }, [ifaces, iface, onActionChange])
+
+  if (ifaces === null) return <Spinner />
   if (ifaces.length === 0) return <EmptyState icon={<EthernetPort />} title="No Interfaces" />
+
+  const live = status === 'Live'
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <Select value={iface} onValueChange={setIface}>
-          <SelectTrigger className="h-7 w-56 text-xs" aria-label="Interface">
-            <SelectValue placeholder="Select interface" />
-          </SelectTrigger>
-          <SelectContent>
-            {ifaces.map((i) => <SelectItem key={i.name} value={i.name} className="text-xs font-mono">{ifaceLabel(i)}</SelectItem>)}
-          </SelectContent>
-        </Select>
+      <div className="flex flex-wrap items-center gap-3 px-1">
+        <span role="status"><StatusChip intent={live ? 'success' : status === 'Connecting…' ? 'neutral' : 'warning'} label={status} pulse={live} /></span>
         {operstate && <StateChip state={operstate} />}
-        <span role="status" className="ml-auto text-xs text-muted-foreground">{status}</span>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <DirectionCard title="Incoming" color={C.rx} samples={rx} />

@@ -27,11 +27,11 @@ type SankeyViewSelectShape = {
 export function SankeyViewSelect({ value, onChange }: SankeyViewSelectShape) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as SankeyView)}>
-      <SelectTrigger aria-label="Diagram view" className="h-8 w-60 max-w-full text-xs">
+      <SelectTrigger aria-label="Diagram view" className="w-60 max-w-full">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {SANKEY_VIEWS.map((v) => <SelectItem key={v.value} value={v.value} className="text-xs">{v.label}</SelectItem>)}
+        {SANKEY_VIEWS.map((v) => <SelectItem key={v.value} value={v.value}>{v.label}</SelectItem>)}
       </SelectContent>
     </Select>
   )
@@ -140,7 +140,7 @@ function DiagramTooltip({ active, payload }: DiagramTooltipShape) {
   const ends = link ? [inner.source, inner.target] : [inner]
   const ptrs = ends.filter((end) => end?.ptr).map((end) => link ? `${end?.name}: ${end?.ptr}` : end?.ptr)
   return (
-    <div className="space-y-1 rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-lg">
+    <div className="surface-elevated space-y-1 rounded-[var(--radius-menu)] border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-lg">
       <div className="break-all font-mono">{title}</div>
       {ptrs.map((line) => <div key={line} className="break-all font-mono text-muted-foreground">{line}</div>)}
       <div className="tabular-nums text-muted-foreground">{fmtBytes(entry.value ?? 0)}</div>
@@ -164,7 +164,7 @@ export function FlowSankey({ paths, dimensions, total, names, ifaceLabel }: Flow
     return buildDiagram(paths, dimensions, label, ptr)
   }, [paths, dimensions, names, ifaceLabel])
 
-  if (paths.length === 0) return <EmptyState className="py-8" title="No Flows" message="No traffic was sampled in this period" />
+  if (paths.length === 0) return <EmptyState title="No Flows" message="No traffic was sampled in this period" />
 
   const shown = paths.reduce((sum, p) => sum + p.bytes, 0)
   const height = Math.max(240, diagram.rows * 30)

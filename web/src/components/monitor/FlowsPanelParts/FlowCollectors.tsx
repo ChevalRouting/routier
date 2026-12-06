@@ -11,9 +11,9 @@ export function FlowCollectors({ status }: FlowCollectorsShape) {
       <TableHeader>
         <TableRow>
           <TableHead>Collector</TableHead>
-          <TableHead>Source</TableHead>
+          <TableHead priority={2}>Source</TableHead>
           <TableHead className="text-right">Datagrams</TableHead>
-          <TableHead className="text-right">Errors</TableHead>
+          <TableHead className="text-right" priority={3}>Errors</TableHead>
           <TableHead>State</TableHead>
         </TableRow>
       </TableHeader>

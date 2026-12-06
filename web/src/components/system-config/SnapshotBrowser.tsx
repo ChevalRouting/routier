@@ -1,6 +1,6 @@
 import type { TypesSnapshotInfo } from '@/api'
 import { api } from '@/lib/client'
-import { Button, ComboRow, Dialog, EmptyState, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner } from 'cheval-ui'
+import { ComboRow, Dialog, EmptyState, NoticeBanner, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner } from 'cheval-ui'
 import { FileText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { CodeBlock } from '@/components/ui/CodeBlock'
@@ -36,21 +36,22 @@ export function SnapshotBrowser({ snapshot, onClose }: SnapshotBrowserProps) {
       onClose={onClose}
       title="Snapshot Artifacts"
       description={`Files saved before apply ${snapshot.id}, ${new Date(snapshot.time).toLocaleString()}`}
-      className="max-w-4xl"
-      footer={<Button variant="outline" onClick={onClose}>Close</Button>}
+      size="xl"
     >
       <div className="space-y-4">
         {files.length === 0 ? <EmptyState icon={<FileText />} title="No Saved Artifacts" /> : (
           <>
-            <ComboRow title="Artifact">
-              <Select value={dest} onValueChange={setDest}>
-                <SelectTrigger className="font-mono text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>{files.map((file) => <SelectItem key={file} value={file}>{file}</SelectItem>)}</SelectContent>
-              </Select>
-            </ComboRow>
-            {state.error ? <p role="alert" className="text-sm text-danger">{state.error}</p>
+            <PreferencesGroup>
+              <ComboRow title="Artifact">
+                <Select value={dest} onValueChange={setDest}>
+                  <SelectTrigger className="font-mono"><SelectValue /></SelectTrigger>
+                  <SelectContent>{files.map((file) => <SelectItem key={file} value={file} className="font-mono">{file}</SelectItem>)}</SelectContent>
+                </Select>
+              </ComboRow>
+            </PreferencesGroup>
+            {state.error ? <NoticeBanner intent="danger">{state.error}</NoticeBanner>
               : state.content === null ? <Spinner />
-                : state.content === '' ? <p className="text-sm text-muted-foreground">No saved content. This file may not have existed before the apply.</p>
+                : state.content === '' ? <EmptyState title="No Saved Content" message="This file may not have existed before the apply" />
                   : <CodeBlock className="max-h-[60vh]">{state.content}</CodeBlock>}
           </>
         )}

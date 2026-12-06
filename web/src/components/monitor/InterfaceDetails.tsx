@@ -1,6 +1,7 @@
 import type { SystemInterfaceStatus } from '@/api'
 import { api } from '@/lib/client'
-import { Card, CardContent, CardHeader, CardTitle, Dialog, Spinner } from 'cheval-ui'
+import { CodeBlock } from '@/components/ui/CodeBlock'
+import { DetailRow, DetailSection, Dialog, NoticeBanner, Spinner } from 'cheval-ui'
 import { Fragment, useEffect, useState } from 'react'
 
 type ValueShape = { value: unknown }
@@ -54,11 +55,13 @@ function Fields({ fields }: FieldsShape) {
 
 function Section({ title, fields }: SectionShape) {
   if (Object.keys(fields).length === 0) return null
-  return <Card><CardHeader><CardTitle className="text-sm">{title}</CardTitle></CardHeader><CardContent><Fields fields={fields} /></CardContent></Card>
+  return <DetailSection title={title}>
+    {Object.entries(fields).map(([key, value]) => <DetailRow key={key} label={label(key)} mono><Value value={value} /></DetailRow>)}
+  </DetailSection>
 }
 
 export function InterfaceDetails({ name, onClose }: InterfaceDetailsShape) {
-  return <Dialog open onClose={onClose} title={`${name}, Interface status`} className="max-w-3xl"
+  return <Dialog open onClose={onClose} title={`${name}, Interface status`} size="lg"
     description="Live kernel state · refreshes every 5 seconds"
   >
     <InterfaceStatus key={name} name={name} />
@@ -94,12 +97,11 @@ function InterfaceStatus({ name }: InterfaceStatusShape) {
   const { slaves, ...bondStatus } = bond ?? {}
 
   return <div className="space-y-4">
-      {error && <p role="alert" className="text-sm text-danger">{error}{data ? ', showing last successful update.' : ''}</p>}
+      {error && <NoticeBanner intent="danger">{error}{data ? ', showing last successful update.' : ''}</NoticeBanner>}
       {!data && !error && <Spinner />}
       {data && <>
         <Section title="Link Status" fields={{ ...link, ...kind }} />
-        {data.addr && <Card><CardHeader><CardTitle className="text-sm">Addresses</CardTitle></CardHeader>
-          <CardContent><pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-mono text-xs">{data.addr.trimEnd()}</pre></CardContent></Card>}
+        {data.addr && <DetailSection title="Addresses"><CodeBlock className="bg-transparent px-0">{data.addr.trimEnd()}</CodeBlock></DetailSection>}
         {isRecord(info_data) && <Section title={`${String(info.info_kind ?? 'Interface')} details`} fields={info_data} />}
         {isRecord(info_slave_data) && <Section title={`${String(info.info_slave_kind ?? 'Interface')} member details`} fields={info_slave_data} />}
         {bond && <>
@@ -107,7 +109,7 @@ function InterfaceStatus({ name }: InterfaceStatusShape) {
           {(slaves ?? []).map((member) => <Section key={member.name} title={`Member ${member.name}`} fields={{ ...member }} />)}
         </>}
         {isRecord(counters) && <Section title="Counters" fields={counters} />}
-        <details className="text-xs"><summary className="cursor-pointer text-muted-foreground">Raw link details</summary><pre className="mt-2 overflow-x-auto rounded-md bg-muted p-3">{JSON.stringify(data.link, null, 2)}</pre></details>
+        <details className="text-xs"><summary className="cursor-pointer text-muted-foreground">Raw link details</summary><CodeBlock className="mt-2">{JSON.stringify(data.link, null, 2)}</CodeBlock></details>
       </>}
     </div>
 }

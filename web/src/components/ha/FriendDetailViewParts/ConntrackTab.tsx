@@ -2,10 +2,10 @@ import type {
   TypesConntrackdStatus as ConntrackdStatus,
   TypesFriendInterface as FriendInterface
 } from '@/api'
-import { Field, LoadingState } from '@/components/ha/FriendDetailView'
+import { LoadingState } from '@/components/ha/FriendDetailView'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Button, Card, CardContent, CardHeader, CardTitle, ComboRow, EntryRow, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatusChip, SwitchRow } from 'cheval-ui'
+import { Button, ComboRow, DetailRow, DetailSection, IntegerEntryRow, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StatusChip, SwitchRow } from 'cheval-ui'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -19,7 +19,7 @@ export function ConntrackTab({ friendName, cd }: ConntrackTabShape) {
   const { data: friendIfaces } = useFetch(() => api.apiFriendsNameInterfacesGet({ name: friendName }))
   const [localSel, setLocalSel] = useState('')
   const [friendSel, setFriendSel] = useState('')
-  const [port, setPort] = useState('')
+  const [port, setPort] = useState<number | null>(null)
   const [allowInbound, setAllowInbound] = useState(false)
   const [saving, setSaving] = useState(false)
   const [init, setInit] = useState(false)
@@ -28,7 +28,7 @@ export function ConntrackTab({ friendName, cd }: ConntrackTabShape) {
     if (!cfg || init) return
     const ex = (cfg.conntrackd ?? {}) as ExShape
     if (ex.interface && ex.address) setLocalSel(`${ex.interface}|${ex.address}`)
-    setPort(ex.port ? String(ex.port) : '')
+    setPort(ex.port || null)
     setAllowInbound(!!ex.allow_inbound)
     setInit(true)
   }, [cfg, init])
@@ -57,7 +57,7 @@ export function ConntrackTab({ friendName, cd }: ConntrackTabShape) {
       const res = await api.apiFriendsNameConntrackPost({ name: friendName, TypesConfigureConntrackRequest: {
         local_interface: li, local_address: la,
         friend_interface: fi, friend_address: fa,
-        ...(port ? { port: Number(port) } : {}),
+        ...(port ? { port } : {}),
         allow_inbound: allowInbound,
       } })
       if (res.warning) {
@@ -73,28 +73,25 @@ export function ConntrackTab({ friendName, cd }: ConntrackTabShape) {
   }
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader><CardTitle>Conntrackd Status</CardTitle></CardHeader>
-        <CardContent className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 md:grid-cols-3">
-          <Field label="Running" value={<StatusChip intent={cd?.running ? 'success' : 'danger'} label={cd?.running ? 'Running' : 'Stopped'} />} />
-          <Field label="Tracked Entries" value={cd?.entries} />
-          {cd?.by_proto && Object.entries(cd.by_proto).map(([p, n]) => <Field key={p} label={`${p} entries`} value={n} />)}
-        </CardContent>
-      </Card>
+    <div className="space-y-6">
+      <DetailSection title="Conntrackd Status">
+        <DetailRow label="Running"><StatusChip intent={cd?.running ? 'success' : 'danger'} label={cd?.running ? 'Running' : 'Stopped'} /></DetailRow>
+        <DetailRow label="Tracked Entries">{cd?.entries ?? '-'}</DetailRow>
+        {cd?.by_proto && Object.entries(cd.by_proto).map(([p, n]) => <DetailRow key={p} label={`${p} entries`}>{n}</DetailRow>)}
+      </DetailSection>
 
       {!cfg ? <LoadingState error={cfgError} onRetry={() => reloadCfg(true)} /> : (
         <PreferencesGroup
           title="Configure conntrackd With This Friend"
           header={(
-            <Button variant="suggested" onClick={save} disabled={saving || !localSel || !friendSel}>
-              {saving ? 'Applying…' : 'Configure & Apply on Both Sides'}
+            <Button variant="suggested" onClick={save} disabled={!localSel || !friendSel} busy={saving}>
+              Configure &amp; Apply on Both Sides
             </Button>
           )}
         >
           <ComboRow title="Our Sync Address">{ipSelect(localSel, setLocalSel, selfIfaces)}</ComboRow>
           <ComboRow title="Friend Sync Address">{ipSelect(friendSel, setFriendSel, friendIfaces ?? null)}</ComboRow>
-          <EntryRow title="Port" value={port} onChange={(e) => setPort(e.target.value)} className="font-mono" placeholder="3780" />
+          <IntegerEntryRow title="Port" optional min={1} max={65535} value={port} onValueChange={setPort} placeholder="3780" />
           <SwitchRow title="Allow Inbound" checked={allowInbound} onCheckedChange={setAllowInbound} />
         </PreferencesGroup>
       )}

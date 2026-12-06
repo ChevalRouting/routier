@@ -40,7 +40,17 @@ export function TunnelDialog({ friend, onClose, onDone }: TunnelDialogShape) {
   const ready = !!subnet && !!localSel && !!friendSel
 
   return (
-    <Sheet open onClose={onClose} title={`Create Tunnel to ${friend.name}`}>
+    <Sheet
+      open
+      onClose={onClose}
+      title={`Create Tunnel to ${friend.name}`}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="suggested" onClick={derive} disabled={!ready} busy={busy}>Derive Tunnel</Button>
+        </>
+      }
+    >
       <PreferencesGroup description="Also configures the friend side">
         <ComboRow title="Mode">
           <Select value={mode} onValueChange={setMode}>
@@ -60,10 +70,6 @@ export function TunnelDialog({ friend, onClose, onDone }: TunnelDialogShape) {
           <AddressSelect value={friendSel} onChange={setFriendSel} ifs={remote} placeholder="Select address" />
         </ComboRow>
       </PreferencesGroup>
-      <div className="mt-6 flex justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button variant="suggested" onClick={derive} disabled={busy || !ready}>{busy ? 'Deriving…' : 'Derive Tunnel'}</Button>
-      </div>
     </Sheet>
   )
 }

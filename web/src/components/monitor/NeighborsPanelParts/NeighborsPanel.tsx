@@ -1,16 +1,17 @@
 import type { TypesLLDPNeighbor as LLDPNeighbor, TypesNeighbor as Neighbor } from '@/api'
 import { LLDPTable, NeighborTable } from '@/components/monitor/NeighborsPanel'
 import { api } from '@/lib/client'
-import { Input, Spinner, ReloadButton } from 'cheval-ui'
-import { Search } from 'lucide-react'
+import { OnActionChange } from '@/components/monitor/shared'
+import { NoticeBanner, ReloadButton, SearchInput, Spinner } from 'cheval-ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-export function NeighborsPanel() {
+type NeighborsPanelShape = { onActionChange: OnActionChange }
+
+export function NeighborsPanel({ onActionChange }: NeighborsPanelShape) {
   const [neighbors, setNeighbors] = useState<Neighbor[] | null>(null)
   const [lldp, setLldp] = useState<LLDPNeighbor[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
 
@@ -22,7 +23,7 @@ export function NeighborsPanel() {
         api.apiRoutingNeighborsGet({ q: debouncedQuery || undefined }),
         api.apiRoutingLldpGet({ q: debouncedQuery || undefined }),
       ])
-      setNeighbors(result.neighbors ?? []); setLldp(lldpResult.neighbors ?? []); setError(null); setLastUpdated(new Date())
+      setNeighbors(result.neighbors ?? []); setLldp(lldpResult.neighbors ?? []); setError(null)
     } catch (e) { setError((e as Error).message) }
     finally { setLoading(false) }
   }, [debouncedQuery])
@@ -34,23 +35,21 @@ export function NeighborsPanel() {
     return { v4: neighbors.filter((n) => n.family === 'ipv4'), v6: neighbors.filter((n) => n.family === 'ipv6') }
   }, [neighbors])
 
+  useEffect(() => {
+    onActionChange(
+      <div className="flex items-center gap-2">
+        <SearchInput placeholder="Filter by IP, MAC, interface, state…" aria-label="Filter neighbors" value={query} onChange={(e) => setQuery(e.target.value)} onClear={() => setQuery('')} className="w-48 sm:w-64" />
+        <ReloadButton onClick={refresh} loading={loading} />
+      </div>
+    )
+  }, [query, loading, refresh, onActionChange])
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <div className="relative max-w-xs flex-1">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
-          <Input placeholder="Filter by IP, MAC, interface, state…" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-8 h-8 text-xs" />
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {lastUpdated && <span className="text-xs text-muted-foreground hidden sm:inline">{lastUpdated.toLocaleTimeString()}</span>}
-          <ReloadButton onClick={refresh} loading={loading} />
-        </div>
-      </div>
-
-      {error && <div className="rounded-md border border-danger/30 bg-danger/8 px-4 py-3 text-sm text-danger">{error}</div>}
+      {error && <NoticeBanner intent="danger">{error}</NoticeBanner>}
 
       {loading && !neighbors ? <Spinner /> : (
-        <div className="space-y-5">
+        <div className="space-y-6">
           <NeighborTable label={`IPv4 - ARP (${split.v4.length})`} rows={split.v4} />
           <NeighborTable label={`IPv6 - NDP (${split.v6.length})`} rows={split.v6} />
           <LLDPTable label={`LLDP / CDP (${(lldp ?? []).length})`} rows={lldp ?? []} />

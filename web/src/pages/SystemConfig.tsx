@@ -19,11 +19,13 @@ export default function SystemConfig() {
   const [activeTab, setActiveTab] = useTabState<SystemTab>('system-config', 'general')
   const deepLinked = useHasParam('system-config')
   const [saveState, setSaveState] = useState<TabSaveState>(EMPTY_SAVE)
+  const [tabAction, setTabAction] = useState<React.ReactNode>(null)
   const { bump } = useDataVersion()
 
   const handleTabChange = (tab: SystemTab) => {
     setActiveTab(tab)
     setSaveState(EMPTY_SAVE)
+    setTabAction(null)
   }
 
   const groupedTab = ['general', 'hostname', 'dns', 'ssh'].includes(activeTab)
@@ -34,19 +36,19 @@ export default function SystemConfig() {
     <div className="space-y-6">
       <PageHeader
         title="General"
-        action={isConfigTab ? <DraftControls isDirty={saveState.isDirty} saving={saveState.saving} onClick={saveState.save} /> : undefined}
+        action={isConfigTab ? <DraftControls isDirty={saveState.isDirty} saving={saveState.saving} onClick={saveState.save} /> : tabAction}
       />
       <SectionNav items={SYSTEM_TABS} active={selectedTab} onChange={handleTabChange} initiallyEntered={deepLinked}>
         {groupedTab && <GeneralTab initialSection={activeTab} />}
         {activeTab === 'sysctl'    && <SysctlTab onStateChange={setSaveState} />}
         {activeTab === 'monitoring' && <MonitoringTab onStateChange={setSaveState} />}
-        {activeTab === 'users' && <ConfigUsers embedded />}
-        {activeTab === 'services' && <Services embedded />}
-        {activeTab === 'updates'   && <UpdatesPanel />}
-        {activeTab === 'apply'     && <ApplyHistoryTab />}
+        {activeTab === 'users' && <ConfigUsers embedded onActionChange={setTabAction} />}
+        {activeTab === 'services' && <Services embedded onActionChange={setTabAction} />}
+        {activeTab === 'updates'   && <UpdatesPanel onActionChange={setTabAction} />}
+        {activeTab === 'apply'     && <ApplyHistoryTab onActionChange={setTabAction} />}
         {activeTab === 'snapshots' && <SnapshotsTab onChanged={bump} />}
         {activeTab === 'backup'    && <BackupTab onChanged={bump} />}
-        {activeTab === 'apikeys'   && <ApiKeysTab />}
+        {activeTab === 'apikeys'   && <ApiKeysTab onActionChange={setTabAction} />}
         {activeTab === 'apidocs'   && <ApiDocsTab />}
       </SectionNav>
     </div>

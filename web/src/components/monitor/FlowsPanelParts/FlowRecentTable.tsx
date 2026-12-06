@@ -1,6 +1,5 @@
 import type { TypesFlow as Flow } from '@/api'
-import { EmptyState, fmtBytes, Input, Pagination, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
-import { Search } from 'lucide-react'
+import { EmptyState, fmtBytes, Pagination, SearchInput, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
 import { endpoint, protocolName } from './flowFormat'
 
 type FlowRecentTableShape = {
@@ -14,13 +13,12 @@ export function FlowRecentTable({ flows, address, onAddressChange, ifaceLabel }:
   const { page, setPage, totalPages, pageItems, total, pageSize } = usePagination(flows, 25)
 
   return (
-    <div className="space-y-3">
-      <div className="relative max-w-xs">
-        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50" />
-        <Input placeholder="Filter by Address…" value={address} onChange={(e) => onAddressChange(e.target.value.trim())} className="pl-8 h-8 text-xs font-mono" />
-      </div>
+    <TableGroup
+      title="Recent Flows"
+      header={<SearchInput placeholder="Filter by Address…" aria-label="Filter by address" value={address} onChange={(e) => onAddressChange(e.target.value.trim())} onClear={() => onAddressChange('')} className="w-56 max-w-full" inputClassName="font-mono" />}
+    >
       {flows.length === 0 ? (
-        <EmptyState className="py-8" title={address ? 'No Results' : 'No Flows'} />
+        <EmptyState title={address ? 'No Results' : 'No Flows'} />
       ) : (
         <>
           <Table>
@@ -29,10 +27,10 @@ export function FlowRecentTable({ flows, address, onAddressChange, ifaceLabel }:
                 <TableHead>Source</TableHead>
                 <TableHead>Destination</TableHead>
                 <TableHead>Protocol</TableHead>
-                <TableHead>Interfaces</TableHead>
+                <TableHead priority={3}>Interfaces</TableHead>
                 <TableHead className="text-right">Bytes</TableHead>
-                <TableHead className="text-right">Packets</TableHead>
-                <TableHead>Last Seen</TableHead>
+                <TableHead className="text-right" priority={2}>Packets</TableHead>
+                <TableHead priority={2}>Last Seen</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -52,6 +50,6 @@ export function FlowRecentTable({ flows, address, onAddressChange, ifaceLabel }:
           <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPage={setPage} unit="flows" />
         </>
       )}
-    </div>
+    </TableGroup>
   )
 }

@@ -6,13 +6,13 @@ import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
 import { Button, EmptyState, PageHeader, Pagination, ReloadButton, Sheet, Spinner, usePagination, PreferencesGroup } from 'cheval-ui'
-import { Plus, Server } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Server } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
-type ServicesShape = { embedded?: boolean }
+type ServicesShape = { embedded?: boolean; onActionChange?: (a: React.ReactNode) => void }
 
-export default function Services({ embedded = false }: ServicesShape = {}) {
+export default function Services({ embedded = false, onActionChange }: ServicesShape = {}) {
   const { data, isLoading, reload } = useFetch<ServicesMap>(
     () => api.apiConfigSectionGet({ section: 'services' }) as Promise<ServicesMap>
   )
@@ -72,42 +72,39 @@ export default function Services({ embedded = false }: ServicesShape = {}) {
   const names = Object.keys(current)
   const { page, setPage, totalPages, pageItems, total, pageSize } = usePagination(names, 12)
 
+  const actions = useMemo(() => {
+    const payload = buildPayload(services ?? data ?? {}, configRows)
+    const refresh = () => { setServices(null); reset(); reload(true) }
+    const addNew = () => { setFormDraft(defaultService()); setFormDraftRows([]); setNewName(''); setOpenSheet(NEW_KEY) }
+    return (
+      <div className="flex items-center gap-2">
+        <DraftControls isDirty={isDirty} saving={saving} onClick={() => save(payload)} onCancel={refresh} />
+        <ReloadButton onClick={refresh} />
+        <Button variant="suggested" onClick={addNew}>Add Service…</Button>
+      </div>
+    )
+  }, [services, data, configRows, isDirty, saving, save, reset, reload])
+
+  useEffect(() => { onActionChange?.(actions) }, [actions, onActionChange])
+  useEffect(() => () => onActionChange?.(null), [onActionChange])
+
   if (isLoading) return <Spinner />
-
-  const handleClick = () => { setServices(null); reset(); reload(true) }
-
-  const handleCancel = () => { setServices(null); reset(); reload(true) }
-
-  const actions = (
-        <div className="flex items-center gap-2">
-          <DraftControls isDirty={isDirty} saving={saving} onClick={() => save(buildPayload(current, configRows))} onCancel={handleCancel} />
-          <ReloadButton onClick={handleClick} />
-        </div>
-  )
 
   return (
     <div className="space-y-6">
-      {embedded ? <div className="flex flex-wrap items-center justify-between gap-3">
-        {actions}
-      </div> : <PageHeader title="Services" action={actions} />}
+      {!embedded && <PageHeader title="Services" action={actions} />}
+      {embedded && !onActionChange && actions}
 
       {names.length === 0 ? (
         <div className="w-full max-w-2xl mx-auto">
           <EmptyState
             icon={<Server />}
             title="No Services"
-            action={<Button variant="outline" size="sm" onClick={handleAddNew} className="gap-2"><Plus className="h-4 w-4" />Add Service…</Button>}
+            action={<Button variant="suggested" onClick={handleAddNew}>Add Service…</Button>}
           />
         </div>
       ) : (
-        <PreferencesGroup
-          title="Services"
-          header={
-            <Button variant="outline" size="sm" onClick={handleAddNew} className="gap-1.5">
-              <Plus className="h-4 w-4" />Add Service…
-            </Button>
-          }
-        >
+        <PreferencesGroup title="Services">
           {pageItems.map((name) => (
             <ServiceRow
               key={name}
@@ -127,6 +124,14 @@ export default function Services({ embedded = false }: ServicesShape = {}) {
         open={!!openSheet}
         onClose={handleCloseSheet}
         title={openSheet === NEW_KEY ? 'New Service' : (openSheet ?? '')}
+        inspector={openSheet !== NEW_KEY}
+        dirty={openSheet === NEW_KEY ? undefined : false}
+        footer={openSheet === NEW_KEY ? (
+          <>
+            <Button variant="outline" onClick={handleCloseSheet}>Cancel</Button>
+            <Button variant="suggested" onClick={handleCommitNew}>Add Service</Button>
+          </>
+        ) : undefined}
       >
         {openSheet && (openSheet === NEW_KEY ? formDraft : current[openSheet]) && (
           <ServiceForm
@@ -136,8 +141,6 @@ export default function Services({ embedded = false }: ServicesShape = {}) {
             onRowsChange={openSheet === NEW_KEY ? setFormDraftRows : (r) => updateRows(openSheet, r)}
             nameInput={openSheet === NEW_KEY ? newName : undefined}
             onNameChange={openSheet === NEW_KEY ? setNewName : undefined}
-            onAdd={openSheet === NEW_KEY ? handleCommitNew : undefined}
-            onDone={handleCloseSheet}
           />
         )}
       </Sheet>

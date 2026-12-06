@@ -1,17 +1,13 @@
 import type { TypesFriendInfo as FriendInfo, TypesFriendStatus as FriendStatus } from '@/api'
 import { FriendDetailView } from '@/components/ha/FriendDetailView'
-import { AddFriendSheet, FriendCard } from '@/components/ha/FriendsPanel'
+import { AddFriendSheet, FriendRow } from '@/components/ha/FriendsPanel'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Button, EmptyState, PageHeader, Sheet, Spinner, ReloadButton } from 'cheval-ui'
+import { Button, EmptyState, PageHeader, ReloadButton, Spinner, Table, TableBody, TableHead, TableHeader, TableRow } from 'cheval-ui'
 import { Handshake, Plus, Send } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-
-interface FriendsLocationState {
-  fromList?: boolean
-}
 
 export function FriendsPanel() {
   const { data: friends, isLoading, reload } = useFetch<FriendInfo[]>(() => api.apiFriendsGet())
@@ -19,13 +15,10 @@ export function FriendsPanel() {
   const [adding, setAdding] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [params, setParams] = useSearchParams()
-  const location = useLocation()
-  const navigate = useNavigate()
   const selected = params.get('friend')
-  const [lastReload, setLastReload] = useState(() => Date.now())
 
   useEffect(() => {
-    const tick = () => { reloadStatus(); setLastReload(Date.now()) }
+    const tick = () => { reloadStatus() }
     const id = setInterval(tick, 10000)
     return () => clearInterval(id)
   }, [reloadStatus])
@@ -35,13 +28,12 @@ export function FriendsPanel() {
     if (viewed.current && !selected) {
       reload()
       reloadStatus()
-      setLastReload(Date.now())
     }
     viewed.current = selected
   }, [selected, reload, reloadStatus])
 
   const statusByName = new Map((statuses ?? []).map((s) => [s.name, s]))
-  const reloadAll = () => { reload(); reloadStatus(); setLastReload(Date.now()) }
+  const reloadAll = () => { reload(); reloadStatus() }
 
   const syncAll = async () => {
     setSyncing(true)
@@ -55,14 +47,11 @@ export function FriendsPanel() {
     } finally { setSyncing(false); reloadAll() }
   }
 
-  const open = (name: string) => setParams({ friend: name }, { state: { fromList: true } })
-  const close = () => {
-    if ((location.state as FriendsLocationState | null)?.fromList) navigate(-1)
-    else setParams({}, { replace: true })
-  }
+  const open = (name: string) => setParams({ friend: name })
+
 
   if (selected) {
-    return <FriendDetailView name={selected} onBack={close} />
+    return <FriendDetailView name={selected} />
   }
 
   if (isLoading) return <Spinner />
@@ -74,40 +63,53 @@ export function FriendsPanel() {
     <div className="space-y-6">
       <PageHeader
         title="Friends"
+        compactAction={
+          <>
+            <ReloadButton onClick={reloadAll} />
+            {hasHA && <Button variant="ghost" size="icon" onClick={syncAll} busy={syncing} aria-label="Sync HA" title="Sync HA">{!syncing && <Send className="h-4 w-4" />}</Button>}
+            {list.length > 0 && <Button variant="ghost" size="icon" onClick={() => setAdding(true)} aria-label="Add Friend…" title="Add Friend…"><Plus className="h-4 w-4" /></Button>}
+          </>
+        }
         action={
           <div className="flex items-center gap-2">
-            <span className="hidden text-xs text-muted-foreground sm:inline">Updated {new Date(lastReload).toLocaleTimeString()}</span>
             <ReloadButton onClick={reloadAll} />
             {hasHA && (
-              <Button variant="outline" size="sm" className="gap-1.5" onClick={syncAll} disabled={syncing}>
-                <Send className="h-3.5 w-3.5" />{syncing ? 'Syncing…' : 'Sync HA'}
+              <Button variant="outline" className="gap-1.5" onClick={syncAll} busy={syncing}>
+                {!syncing && <Send className="h-3.5 w-3.5" />}Sync HA
               </Button>
             )}
             {list.length > 0 && (
-              <Button size="sm" className="gap-1.5" onClick={() => setAdding(true)}>
-                <Plus className="h-3.5 w-3.5" />Add Friend…
-              </Button>
+              <Button variant="suggested" onClick={() => setAdding(true)}>Add Friend…</Button>
             )}
           </div>
         }
       />
 
       {list.length === 0 ? (
-        <EmptyState className="max-w-2xl mx-auto" icon={<Handshake />} title="No Friends"
-          action={<Button size="sm" className="gap-1.5" onClick={() => setAdding(true)}><Plus className="h-3.5 w-3.5" />Add Friend…</Button>} />
+        <EmptyState icon={<Handshake />} title="No Friends"
+          action={<Button variant="suggested" onClick={() => setAdding(true)}>Add Friend…</Button>} />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((f) => (
-            <FriendCard key={f.name} info={f} status={statusByName.get(f.name)} onOpen={() => open(f.name)} onChanged={reloadAll} />
-          ))}
-        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead priority={2}>Tags</TableHead>
+              <TableHead priority={2}>Version</TableHead>
+              <TableHead priority={3}>VRRP</TableHead>
+              <TableHead priority={3}>URL</TableHead>
+              <TableHead className="w-10"><span className="sr-only">Actions</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {list.map((f) => (
+              <FriendRow key={f.name} info={f} status={statusByName.get(f.name)} onOpen={() => open(f.name)} onChanged={reloadAll} />
+            ))}
+          </TableBody>
+        </Table>
       )}
 
-      {adding && (
-        <Sheet open onClose={() => setAdding(false)} title="Add Friend">
-          <AddFriendSheet onClose={() => setAdding(false)} onAdded={reloadAll} />
-        </Sheet>
-      )}
+      {adding && <AddFriendSheet onClose={() => setAdding(false)} onAdded={reloadAll} />}
     </div>
   )
 }

@@ -1,37 +1,34 @@
 import { defaultUser, isAdmin, type UsersMap } from '@/components/users/UserForm'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Badge, Button, EmptyState, EntryRow, PageHeader, Pagination, ReloadButton, Spinner, usePagination, PreferencesGroup } from 'cheval-ui'
-import { ChevronRight, KeyRound, Users } from 'lucide-react'
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Badge, Button, EmptyState, EntryRow, PageHeader, Pagination, PreferencesGroup, ReloadButton, Row, Sheet, Spinner, usePagination } from 'cheval-ui'
+import { KeyRound, Users } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
-type UserRowShape = { username: string; user: UsersMap[string] }
+type UserRowShape = { username: string; user: UsersMap[string]; onOpen: () => void }
 
-type ConfigUsersShape = { embedded?: boolean }
+type ConfigUsersShape = { embedded?: boolean; onActionChange?: (a: React.ReactNode) => void }
 
-function UserRow({ username, user }: UserRowShape) {
+function UserRow({ username, user, onOpen }: UserRowShape) {
   const keyCount = (user.ssh_keys ?? []).length
   return (
-    <Link to={`/system/users/${encodeURIComponent(username)}`} className="flex items-center gap-3 px-4 py-3 hover:bg-accent/50 transition-colors">
-      <span className="w-28 shrink-0 truncate font-mono text-sm font-semibold">{username}</span>
-      <div className="flex min-w-0 flex-1 flex-wrap gap-1">
-        {isAdmin(user) && <Badge variant="default">admin</Badge>}
-        {user.system && <Badge variant="neutral">system</Badge>}
-        {!user.password_hash && username !== 'routier' && <Badge variant="outline" className="text-muted-foreground">no password</Badge>}
-        {keyCount > 0 && <Badge variant="outline" className="gap-1"><KeyRound className="h-3 w-3" />{keyCount}</Badge>}
-      </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-    </Link>
+    <Row title={<span className="font-mono">{username}</span>} onClick={onOpen}>
+      {isAdmin(user) && <Badge variant="default">admin</Badge>}
+      {user.system && <Badge variant="neutral">system</Badge>}
+      {!user.password_hash && username !== 'routier' && <Badge variant="neutral">no password</Badge>}
+      {keyCount > 0 && <Badge variant="neutral" className="gap-1"><KeyRound className="h-3 w-3" />{keyCount}</Badge>}
+    </Row>
   )
 }
 
-export default function ConfigUsers({ embedded = false }: ConfigUsersShape = {}) {
+export default function ConfigUsers({ embedded = false, onActionChange }: ConfigUsersShape = {}) {
   const navigate = useNavigate()
   const { data, isLoading, reload } = useFetch<UsersMap>(() => api.apiConfigSectionGet({ section: 'users' }) as Promise<UsersMap>)
   const [newName, setNewName] = useState('')
   const [adding, setAdding] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
 
   const current: UsersMap = data ?? {}
   const names = Object.keys(current)
@@ -52,40 +49,66 @@ export default function ConfigUsers({ embedded = false }: ConfigUsersShape = {})
     }
   }
 
+  const closeAdd = () => { setAddOpen(false); setNewName('') }
+
+  const actions = useMemo(() => (
+    <div className="flex items-center gap-2">
+      <ReloadButton onClick={() => reload()} />
+      <Button variant="suggested" onClick={() => setAddOpen(true)}>Add User…</Button>
+    </div>
+  ), [reload])
+
+  useEffect(() => {
+    onActionChange?.(actions)
+    return () => onActionChange?.(null)
+  }, [actions, onActionChange])
+
   if (isLoading) return <Spinner />
 
   return (
     <div className="space-y-6">
-      {embedded ? <div className="flex items-center justify-between gap-3"><span /><ReloadButton onClick={() => reload()} /></div> : <PageHeader title="Users" action={
-        <ReloadButton onClick={reload} />
-      } />}
-
-      <PreferencesGroup title="Add User" className="max-w-3xl">
-        <EntryRow
-          title="Username"
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !adding) add() }}
-          placeholder="username"
-          autoComplete="off"
-          disabled={adding}
-          suffix={<Button onClick={add} disabled={adding || !newName.trim()}>{adding ? 'Adding…' : 'Add User'}</Button>}
-        />
-      </PreferencesGroup>
+      {!embedded && <PageHeader title="Users" action={actions} />}
+      {embedded && !onActionChange && actions}
 
       {names.length === 0 ? (
         <div className="mx-auto w-full max-w-2xl">
-          <EmptyState icon={<Users />} title="No Users" />
+          <EmptyState icon={<Users />} title="No Users" action={<Button variant="suggested" onClick={() => setAddOpen(true)}>Add User…</Button>} />
         </div>
       ) : (
         <PreferencesGroup title="Users">
           {pageItems.map((username) => (
-            <UserRow key={username} username={username} user={current[username]} />
+            <UserRow key={username} username={username} user={current[username]} onOpen={() => navigate(`/system/users/${encodeURIComponent(username)}`)} />
           ))}
         </PreferencesGroup>
       )}
 
       <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPage={setPage} unit="users" />
+
+      <Sheet
+        open={addOpen}
+        onClose={closeAdd}
+        title="New User"
+        footer={
+          <>
+            <Button variant="outline" onClick={closeAdd} disabled={adding}>Cancel</Button>
+            <Button variant="suggested" onClick={add} disabled={!newName.trim()} busy={adding}>Add User</Button>
+          </>
+        }
+      >
+        <PreferencesGroup>
+          <EntryRow
+            title="Username"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !adding) add() }}
+            placeholder="username"
+            autoComplete="off"
+            autoFocus
+            disabled={adding}
+            className="font-mono"
+          />
+        </PreferencesGroup>
+      </Sheet>
     </div>
   )
 }

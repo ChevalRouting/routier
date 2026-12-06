@@ -42,18 +42,17 @@ export function SysctlTab({ onStateChange }: SysctlTabShape) {
     <>
       {current.length === 0 ? (
         <EmptyState
-          className="max-w-2xl mx-auto"
           icon={<SlidersHorizontal />}
           title="No Parameters"
-          action={<Button variant="outline" onClick={handleAdd} className="gap-2"><Plus className="h-4 w-4" />Add Parameter</Button>}
+          action={<Button variant="outline" onClick={handleAdd}>Add Parameter</Button>}
         />
       ) : (
         <PreferencesGroup
           title="Parameters"
           description="Written to /etc/sysctl.d/99-routier.conf on apply"
           header={
-            <Button variant="outline" size="sm" onClick={handleAdd} className="gap-1.5">
-              <Plus className="h-4 w-4" />Add
+            <Button variant="ghost" size="icon" onClick={handleAdd} aria-label="Add Parameter" title="Add Parameter">
+              <Plus className="h-4 w-4" />
             </Button>
           }
         >
@@ -67,7 +66,7 @@ export function SysctlTab({ onStateChange }: SysctlTabShape) {
                   placeholder="net.ipv4.ip_forward"
                   emptyMessage="No matching parameter"
                   popupMinWidth={360}
-                  className="font-mono text-sm"
+                  className="font-mono"
                   inputProps={{ 'aria-label': 'Parameter' }}
                 />
               </div>
@@ -77,14 +76,16 @@ export function SysctlTab({ onStateChange }: SysctlTabShape) {
                 onChange={(e) => handleChange(index, 'value', e.target.value)}
                 placeholder={currentValues.get(entry.key) ?? '1'}
                 aria-label="Value"
-                className="min-w-0 flex-1 bg-transparent font-mono text-sm sm:w-32 sm:flex-none text-foreground outline-none placeholder:text-muted-foreground/50"
+                className="min-w-0 flex-1 font-mono sm:w-32 sm:flex-none"
               />
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => handleRemove(index)}
-                className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-               aria-label="Remove Parameter" title="Remove Parameter">
+                className="shrink-0 text-muted-foreground"
+                aria-label="Remove Parameter"
+                title="Remove Parameter"
+              >
                 <Trash2 className="h-4 w-4" />
               </Button>
             </div>

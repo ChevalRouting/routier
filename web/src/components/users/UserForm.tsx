@@ -1,6 +1,6 @@
 import { activeBaseUrl } from '@/lib/instance'
 import { getToken } from '@/lib/utils'
-import { Button, ComboRow, EntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { Button, ComboRow, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -60,7 +60,7 @@ export function UserFields({ user, onChange }: UserFieldsShape) {
   return (
     <div className="space-y-5">
       <PreferencesGroup title="Account">
-        <EntryRow title="UID" type="number" min={0} step={1} help="Use 0 to assign a UID automatically" value={user.uid || ''} onChange={(e) => set('uid', Number(e.target.value) || 0)} placeholder="0" />
+        <IntegerEntryRow title="UID" optional min={0} help="Use 0 to assign a UID automatically" value={user.uid || null} onValueChange={(v) => set('uid', v ?? 0)} placeholder="0" />
         <EntryRow title="Shell" value={user.shell} onChange={(e) => set('shell', e.target.value)} placeholder="/bin/ash" />
         <EntryRow title="Home Directory" value={user.home} onChange={(e) => set('home', e.target.value)} placeholder="/home/username" />
         <SwitchRow title="System Account" subtitle="Create as a system user" checked={user.system} onCheckedChange={(v) => set('system', v)} />
@@ -85,7 +85,7 @@ export function UserFields({ user, onChange }: UserFieldsShape) {
           autoComplete="new-password"
           disabled={hashing}
           help={user.password_hash ? 'A password is set; leave empty to keep it' : 'No password is set'}
-          suffix={<Button variant="outline" disabled={!pw || hashing} onClick={setPassword}>{hashing ? 'Setting…' : 'Set Password'}</Button>}
+          suffix={<Button variant="outline" disabled={!pw} busy={hashing} onClick={setPassword}>Set Password</Button>}
         />
       </PreferencesGroup>
 

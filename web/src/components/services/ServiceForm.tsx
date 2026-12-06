@@ -1,8 +1,8 @@
 import { ConfigFileRow, ServiceConfig, ServiceFormProps, newConfigFileId } from '@/components/services/shared'
-import { Input, Button, EntryRow, PreferencesGroup, SwitchRow } from 'cheval-ui'
+import { Button, EntryRow, Input, PreferencesGroup, Row, SwitchRow } from 'cheval-ui'
 import { Plus, Trash2 } from 'lucide-react'
 
-export function ServiceForm({ service, rows, onServiceChange, onRowsChange, nameInput, onNameChange, onAdd, onDone }: ServiceFormProps) {
+export function ServiceForm({ service, rows, onServiceChange, onRowsChange, nameInput, onNameChange }: ServiceFormProps) {
   const set = <K extends keyof ServiceConfig>(key: K, val: ServiceConfig[K]) =>
     onServiceChange({ ...service, [key]: val })
 
@@ -42,13 +42,13 @@ export function ServiceForm({ service, rows, onServiceChange, onRowsChange, name
       <PreferencesGroup
         title="Config Files"
         header={
-          <Button variant="outline" size="sm" onClick={addRow} className="gap-1.5">
-            <Plus className="h-4 w-4" />Add
+          <Button variant="ghost" size="icon" onClick={addRow} aria-label="Add File" title="Add File">
+            <Plus className="h-4 w-4" />
           </Button>
         }
       >
         {rows.length === 0 ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">No config files</p>
+          <Row subtitle="No config files" />
         ) : (
           rows.map((row) => (
             <div key={row.id} className="flex items-center gap-2 px-4 py-2">
@@ -56,38 +56,35 @@ export function ServiceForm({ service, rows, onServiceChange, onRowsChange, name
                 value={row.src}
                 onChange={(e) => updRow(row.id, { src: e.target.value })}
                 placeholder="/templates/nginx.conf"
-                className="min-w-0 flex-1 bg-transparent font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/50"
+                className="min-w-0 flex-1 font-mono"
               />
               <span className="shrink-0 text-muted-foreground">→</span>
               <Input
                 value={row.dest}
                 onChange={(e) => updRow(row.id, { dest: e.target.value })}
                 placeholder="/etc/nginx/nginx.conf"
-                className="min-w-0 flex-1 bg-transparent font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/50"
+                className="min-w-0 flex-1 font-mono"
               />
               <Input
                 value={row.mode}
                 onChange={(e) => updRow(row.id, { mode: Number(e.target.value) })}
                 placeholder="644"
-                className="w-12 shrink-0 bg-transparent font-mono text-xs text-foreground outline-none placeholder:text-muted-foreground/50"
+                className="w-14 shrink-0 font-mono"
               />
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+                className="shrink-0 text-muted-foreground"
                 onClick={() => delRow(row.id)}
-               aria-label="Remove File" title="Remove File">
-                <Trash2 className="h-3.5 w-3.5" />
+                aria-label="Remove File"
+                title="Remove File"
+              >
+                <Trash2 className="h-4 w-4" />
               </Button>
             </div>
           ))
         )}
       </PreferencesGroup>
-
-      <div className="flex justify-end gap-2 pt-2">
-        <Button variant="outline" onClick={onDone}>{onAdd ? 'Cancel' : 'Close'}</Button>
-        {onAdd && <Button onClick={onAdd}>Add Service</Button>}
-      </div>
     </div>
   )
 }

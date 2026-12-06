@@ -54,8 +54,8 @@ export default function Settings() {
         <PreferencesGroup
           title="Password"
           header={(
-            <Button type="submit" disabled={saving || !current || !newPassword || newPassword !== confirm}>
-              {saving ? 'Changing…' : 'Change Password'}
+            <Button type="submit" variant="suggested" disabled={!current || !newPassword || newPassword !== confirm} busy={saving}>
+              Change Password
             </Button>
           )}
         >

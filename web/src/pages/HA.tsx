@@ -22,13 +22,14 @@ export default function HAPage() {
   const [section, setSection] = useTabState<HAPageSection>('ha', 'status')
   const deepLinked = useHasParam('ha')
   const [action, setAction] = useState<React.ReactNode>(null)
+  const [statusAction, setStatusAction] = useState<React.ReactNode>(null)
   const configSection = section === 'status' ? null : section
 
   return (
     <div className="space-y-6">
-      <PageHeader title="HA" action={action} />
+      <PageHeader title="HA" action={<>{action}{section === 'status' && statusAction}</>} />
       <SectionNav items={SECTIONS} active={section} onChange={setSection} initiallyEntered={deepLinked}>
-        {section === 'status' && <HAStatusPanel />}
+        {section === 'status' && <HAStatusPanel onActionChange={setStatusAction} />}
         <div className={cn('max-w-3xl', !configSection && 'hidden')}>
           <HAConfig section={configSection ?? 'vrrp'} onActionChange={setAction} />
         </div>

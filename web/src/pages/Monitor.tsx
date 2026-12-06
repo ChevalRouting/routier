@@ -35,13 +35,13 @@ export default function Monitor({ group }: MonitorShape) {
       <SectionNav items={tabs} active={activeTab} onChange={handleTabChange} initiallyEntered={deepLinked}>
         {activeTab === 'system'     && <SystemPanel onActionChange={setTabAction} />}
         {activeTab === 'processes'  && <ProcessesPanel onActionChange={setTabAction} />}
-        {activeTab === 'logs'       && <LogsPanel />}
+        {activeTab === 'logs'       && <LogsPanel onActionChange={setTabAction} />}
         {activeTab === 'topology'   && <Suspense fallback={<Spinner />}><Topology /></Suspense>}
-        {activeTab === 'traffic'    && <TrafficPanel />}
-        {activeTab === 'live'       && <LiveTrafficPanel />}
-        {activeTab === 'flows'      && <FlowsPanel />}
+        {activeTab === 'traffic'    && <TrafficPanel onActionChange={setTabAction} />}
+        {activeTab === 'live'       && <LiveTrafficPanel onActionChange={setTabAction} />}
+        {activeTab === 'flows'      && <FlowsPanel onActionChange={setTabAction} />}
         {activeTab === 'bgp'        && <BGPPanel onActionChange={setTabAction} />}
-        {activeTab === 'neighbors'  && <NeighborsPanel />}
+        {activeTab === 'neighbors'  && <NeighborsPanel onActionChange={setTabAction} />}
         {activeTab === 'probes'     && <ProbesPanel onActionChange={setTabAction} />}
       </SectionNav>
     </div>

@@ -1,35 +1,24 @@
 import { ValueNode } from '@/components/ConfigView'
-import { Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Spinner } from 'cheval-ui'
-import { ChevronDown, ChevronRight } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-
-type FieldShape = { label: string; value?: ReactNode; mono?: boolean }
+import { Button, Dialog, EmptyState, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { useState } from 'react'
 
 type TABSShape = { key: Tab; label: string }
 
 type LoadingStateShape = { error: string | null; onRetry: () => void }
 
-type WgCardShape = { name: string; wg: WgInstance }
+type WgTableShape = { entries: [string, WgInstance][] }
 
-type TunCardShape = { name: string; tun: TunInstance }
+type TunTableShape = { entries: [string, TunInstance][] }
 
-export function Field({ label, value, mono }: FieldShape) {
-  return (
-    <div className="min-w-0">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={`truncate ${mono ? 'font-mono text-xs' : ''}`}>{value ?? '-'}</div>
-    </div>
-  )
-}
+type ConfigDialogShape = { name: string | null; value: unknown; onClose: () => void }
 
 export function LoadingState({ error, onRetry }: LoadingStateShape) {
   if (!error) return <Spinner />
   return (
     <EmptyState
-      className="py-8"
       title="Could Not Load Configuration"
       message={error}
-      action={<Button variant="outline" size="sm" onClick={onRetry}>Retry</Button>}
+      action={<Button variant="outline" onClick={onRetry}>Retry</Button>}
     />
   )
 }
@@ -53,32 +42,46 @@ export interface WgInstance {
   peers?: WgPeer[]
 }
 
-export function WgCard({ name, wg }: WgCardShape) {
-  const [open, setOpen] = useState(false)
-  const endpoints = (wg.peers ?? []).map((p) => p.endpoint).filter(Boolean).join(', ')
-  const allowed = (wg.peers ?? []).flatMap((p) => p.allowed_ips ?? []).join(', ')
+function ConfigDialog({ name, value, onClose }: ConfigDialogShape) {
   return (
-    <Card>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="w-full text-left">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center justify-between text-base">
-            <span className="font-mono">{name}</span>
-            {open ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 md:grid-cols-4">
-          <Field label="Addresses" value={(wg.addresses ?? []).join(', ') || undefined} mono />
-          <Field label="Listen Port" value={wg.listen_port} />
-          <Field label="Peer Endpoint" value={endpoints || undefined} mono />
-          <Field label="Allowed IPs" value={allowed || undefined} mono />
-        </CardContent>
-      </button>
-      {open && (
-        <CardContent className="pt-4">
-          <ValueNode val={wg} depth={1} />
-        </CardContent>
-      )}
-    </Card>
+    <Dialog open={name !== null} onClose={onClose} title={name ?? ''} size="lg">
+      {name !== null && <ValueNode val={value} depth={1} />}
+    </Dialog>
+  )
+}
+
+function joined(values: (string | undefined)[]): string {
+  return values.filter(Boolean).join(', ') || '-'
+}
+
+export function WgTable({ entries }: WgTableShape) {
+  const [open, setOpen] = useState<string | null>(null)
+  return (
+    <>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            <TableHead>Addresses</TableHead>
+            <TableHead priority={3}>Listen Port</TableHead>
+            <TableHead priority={2}>Peer Endpoint</TableHead>
+            <TableHead priority={2}>Allowed IPs</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {entries.map(([name, wg]) => (
+            <TableRow key={name} openLabel={name} onClick={() => setOpen(name)}>
+              <TableCell data-title className="font-mono">{name}</TableCell>
+              <TableCell className="font-mono text-xs">{joined(wg.addresses ?? [])}</TableCell>
+              <TableCell className="tabular-nums">{wg.listen_port ?? '-'}</TableCell>
+              <TableCell className="font-mono text-xs">{joined((wg.peers ?? []).map((p) => p.endpoint))}</TableCell>
+              <TableCell className="font-mono text-xs">{joined((wg.peers ?? []).flatMap((p) => p.allowed_ips ?? []))}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <ConfigDialog name={open} value={entries.find(([n]) => n === open)?.[1]} onClose={() => setOpen(null)} />
+    </>
   )
 }
 
@@ -92,30 +95,34 @@ export interface TunInstance {
   mtu?: number
 }
 
-export function TunCard({ name, tun }: TunCardShape) {
-  const [open, setOpen] = useState(false)
+export function TunTable({ entries }: TunTableShape) {
+  const [open, setOpen] = useState<string | null>(null)
   return (
-    <Card>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="w-full text-left">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center justify-between text-base">
-            <span className="font-mono">{name}</span>
-            {open ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 md:grid-cols-4">
-          <Field label="Mode" value={tun.mode} />
-          <Field label="Addresses" value={(tun.addresses ?? []).join(', ') || undefined} mono />
-          <Field label="Local" value={tun.local || undefined} mono />
-          <Field label="Remote" value={tun.remote || undefined} mono />
-        </CardContent>
-      </button>
-      {open && (
-        <CardContent className="pt-4">
-          <ValueNode val={tun} depth={1} />
-        </CardContent>
-      )}
-    </Card>
+    <>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            <TableHead>Mode</TableHead>
+            <TableHead>Addresses</TableHead>
+            <TableHead priority={2}>Local</TableHead>
+            <TableHead priority={2}>Remote</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {entries.map(([name, tun]) => (
+            <TableRow key={name} openLabel={name} onClick={() => setOpen(name)}>
+              <TableCell data-title className="font-mono">{name}</TableCell>
+              <TableCell>{tun.mode ?? '-'}</TableCell>
+              <TableCell className="font-mono text-xs">{joined(tun.addresses ?? [])}</TableCell>
+              <TableCell className="font-mono text-xs">{tun.local || '-'}</TableCell>
+              <TableCell className="font-mono text-xs">{tun.remote || '-'}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <ConfigDialog name={open} value={entries.find(([n]) => n === open)?.[1]} onClose={() => setOpen(null)} />
+    </>
   )
 }
 

@@ -1,8 +1,8 @@
 import type { TypesSnapshotInfo as SnapshotInfo } from '@/api'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { AlertDialog, Button, EmptyState, Pagination, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
-import { RotateCcw } from 'lucide-react'
+import { AlertDialog, EmptyState, MenuButton, type MenuSections, NoticeBanner, Pagination, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
+import { Ellipsis, FolderOpen, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { SnapshotBrowser } from './SnapshotBrowser'
@@ -28,13 +28,18 @@ export function SnapshotsTab({ onChanged }: SnapshotsTabShape) {
       .finally(() => setBusy(null))
   }
 
+  const snapshotMenu = (s: SnapshotInfo): MenuSections => [
+    [{ key: 'browse', label: 'Browse', icon: FolderOpen, onSelect: () => setBrowsing(s) }],
+    [{ key: 'restore', label: 'Restore…', icon: RotateCcw, destructive: true, disabled: busy === s.id, onSelect: () => restore(s) }],
+  ]
+
   const snapshots = data?.snapshots ?? []
   const { page, setPage, totalPages, pageItems, total, pageSize } = usePagination(snapshots, 15)
   if (isLoading) return <Spinner />
 
   return (
     <div className="space-y-3">
-      {error && <p role="alert" className="text-sm text-danger">Could not load snapshots: {error}</p>}
+      {error && <NoticeBanner intent="danger">Could not load snapshots: {error}</NoticeBanner>}
       {snapshots.length === 0 ? (
         <EmptyState
           icon={<RotateCcw />}
@@ -44,22 +49,24 @@ export function SnapshotsTab({ onChanged }: SnapshotsTabShape) {
         <>
         <Table>
           <TableHeader>
-            <TableRow><TableHead>Time</TableHead><TableHead>ID</TableHead><TableHead>Files</TableHead><TableHead></TableHead></TableRow>
+            <TableRow><TableHead>Time</TableHead><TableHead priority={2}>ID</TableHead><TableHead priority={3}>Files</TableHead><TableHead className="w-10"><span className="sr-only">Actions</span></TableHead></TableRow>
           </TableHeader>
           <TableBody>
-            {pageItems.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell className="font-mono text-xs">{new Date(s.time).toLocaleString()}</TableCell>
+            {pageItems.map((s) => {
+              const menu = snapshotMenu(s)
+              return (
+              <TableRow key={s.id} openLabel={new Date(s.time).toLocaleString()} onClick={() => setBrowsing(s)} rowMenu={menu}>
+                <TableCell data-title className="font-mono text-xs">{new Date(s.time).toLocaleString()}</TableCell>
                 <TableCell className="font-mono text-xs text-muted-foreground">{s.id}</TableCell>
                 <TableCell>{(s.files ?? []).length}</TableCell>
-                <TableCell className="text-right">
-                  <Button variant="ghost" size="sm" onClick={() => setBrowsing(s)}>Browse</Button>
-                  <Button variant="outline" size="sm" className="gap-1.5" disabled={busy === s.id} onClick={() => restore(s)}>
-                    <RotateCcw className="h-3.5 w-3.5" />Restore…
-                  </Button>
+                <TableCell data-wide className="text-right">
+                  <MenuButton label={`Actions for ${s.id}`} sections={menu} align="end">
+                    <Ellipsis className="h-4 w-4" />
+                  </MenuButton>
                 </TableCell>
               </TableRow>
-            ))}
+              )
+            })}
           </TableBody>
         </Table>
         <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPage={setPage} unit="snapshots" />

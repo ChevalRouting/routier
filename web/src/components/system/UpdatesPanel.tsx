@@ -1,6 +1,6 @@
 import { apiRequest } from '@/lib/client'
-import { Badge, Button, PreferencesGroup, Row } from 'cheval-ui'
-import { useEffect, useState } from 'react'
+import { AlertDialog, Badge, Button, PreferencesGroup, Row, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { UpgradeModal } from './UpgradeModal'
 
@@ -27,19 +27,22 @@ interface SystemUpdates {
   checked_at: string
 }
 
-export default function UpdatesPanel() {
+type UpdatesPanelShape = { onActionChange: (a: React.ReactNode) => void }
+
+export default function UpdatesPanel({ onActionChange }: UpdatesPanelShape) {
   const [version, setVersion] = useState<SystemVersion | null>(null)
   const [updates, setUpdates] = useState<SystemUpdates | null>(null)
   const [checking, setChecking] = useState(false)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   const [rebooting, setRebooting] = useState(false)
+  const [confirmReboot, setConfirmReboot] = useState(false)
 
   const loadVersion = () =>
     apiRequest<SystemVersion>('/api/system/version').then(setVersion).catch(() => {})
 
   useEffect(() => { loadVersion() }, [])
 
-  const check = async () => {
+  const check = useCallback(async () => {
     setChecking(true)
     try {
       const result = await apiRequest<SystemUpdates>('/api/system/updates?refresh=1')
@@ -51,7 +54,7 @@ export default function UpdatesPanel() {
     } finally {
       setChecking(false)
     }
-  }
+  }, [])
 
   const reboot = async () => {
     setRebooting(true)
@@ -66,64 +69,81 @@ export default function UpdatesPanel() {
 
   const live = version?.live ?? false
   const pkgs = updates?.packages ?? []
+  const pkgCount = pkgs.length
+
+  useEffect(() => {
+    onActionChange(
+      <div className="flex items-center gap-2">
+        <Button variant="outline" onClick={check} disabled={live} busy={checking}>Check for Updates</Button>
+        <Button variant="suggested" onClick={() => setUpgradeOpen(true)} disabled={live || pkgCount === 0}>Update…</Button>
+      </div>
+    )
+    return () => onActionChange(null)
+  }, [checking, live, pkgCount, check, onActionChange])
 
   return (
-    <PreferencesGroup>
-      <Row title="Current Version" subtitle={version ? `kernel ${version.kernel}` : undefined}>
-        <span className="font-mono text-sm">{version?.version || '…'}</span>
-      </Row>
-
-      {version?.reboot_pending && (
-        <Row title="Reboot Pending" subtitle="A new kernel is installed but not running">
-          <Button size="sm" variant="destructive" onClick={reboot} disabled={rebooting}>
-            {rebooting ? 'Rebooting…' : 'Reboot Now'}
-          </Button>
+    <div className="space-y-6">
+      <PreferencesGroup>
+        <Row title="Current Version" subtitle={version ? `kernel ${version.kernel}` : undefined}>
+          <span className="font-mono text-sm">{version?.version || '…'}</span>
         </Row>
-      )}
 
-      {live && (
-        <div className="px-4 py-3 text-sm text-muted-foreground">
-          Running from the live image. Updates require a disk install (run setup-routier).
-        </div>
-      )}
+        {version?.reboot_pending && (
+          <Row title="Reboot Pending" subtitle="A new kernel is installed but not running">
+            <Button size="sm" variant="destructive" onClick={() => setConfirmReboot(true)} busy={rebooting}>Reboot Now…</Button>
+          </Row>
+        )}
 
-      {updates && !live && (
-        <div className="px-4 py-3 space-y-2">
-          {pkgs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">System is up to date</p>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium">
-                  {pkgs.length} update{pkgs.length === 1 ? '' : 's'} available
-                </span>
-                {updates.reboot_required && <Badge variant="warning">kernel, reboot needed</Badge>}
-                {updates.self_update && <Badge variant="neutral">web UI will restart</Badge>}
-              </div>
-              <ul className="max-h-48 overflow-auto rounded-md bg-muted/40 p-2 text-xs font-mono space-y-0.5">
-                {pkgs.map((p) => (
-                  <li key={p.name}>{p.name}  {p.old} → {p.new}</li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      )}
+        {live && <Row title="Live Image" subtitle="Running from the live image. Updates require a disk install (run setup-routier)." />}
 
-      <div className="flex items-center gap-2 px-4 py-3">
-        <Button variant="outline" onClick={check} disabled={checking || live}>
-          {checking ? 'Checking…' : 'Check for Updates'}
-        </Button>
-        <Button onClick={() => setUpgradeOpen(true)} disabled={live || pkgs.length === 0}>
-          Update…
-        </Button>
-      </div>
+        {updates && !live && (
+          <Row
+            title={pkgs.length === 0 ? 'System is up to date' : `${pkgs.length} update${pkgs.length === 1 ? '' : 's'} available`}
+          >
+            {updates.reboot_required && <Badge variant="warning">kernel, reboot needed</Badge>}
+            {updates.self_update && <Badge variant="neutral">web UI will restart</Badge>}
+          </Row>
+        )}
+      </PreferencesGroup>
+
+      {updates && !live && pkgs.length > 0 && (
+        <TableGroup title="Packages">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Package</TableHead>
+                <TableHead>Installed</TableHead>
+                <TableHead>Available</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pkgs.map((p) => (
+                <TableRow key={p.name}>
+                  <TableCell data-title className="font-mono text-xs">{p.name}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{p.old}</TableCell>
+                  <TableCell className="font-mono text-xs">{p.new}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableGroup>
+      )}
 
       <UpgradeModal
         open={upgradeOpen}
         selfUpdate={updates?.self_update ?? false}
         onClose={() => { setUpgradeOpen(false); loadVersion() }}
       />
-    </PreferencesGroup>
+
+      <AlertDialog
+        open={confirmReboot}
+        onCancel={() => setConfirmReboot(false)}
+        onConfirm={() => { setConfirmReboot(false); void reboot() }}
+        title="Reboot Router?"
+        description="Connectivity drops until the router is back up"
+        confirmLabel="Reboot"
+        destructive
+      />
+    </div>
   )
 }

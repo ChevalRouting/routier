@@ -22,11 +22,11 @@ type FlowDimensionSelectShape = {
 export function FlowDimensionSelect({ value, onChange }: FlowDimensionSelectShape) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as FlowDimension)}>
-      <SelectTrigger aria-label="Group by" className="h-8 w-40 text-xs">
+      <SelectTrigger aria-label="Group by" className="w-40">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {DIMENSIONS.map((d) => <SelectItem key={d.value} value={d.value} className="text-xs">{d.label}</SelectItem>)}
+        {DIMENSIONS.map((d) => <SelectItem key={d.value} value={d.value}>{d.label}</SelectItem>)}
       </SelectContent>
     </Select>
   )
@@ -43,7 +43,7 @@ export function FlowTopTable({ dimension, entries, ifaceLabel }: FlowTopTableSha
   const total = entries.reduce((sum, e) => sum + e.bytes, 0)
   const label = (key: string) => dimension === 'in_if' && key ? ifaceLabel(key) : topKeyLabel(dimension, key)
 
-  if (entries.length === 0) return <EmptyState className="py-8" title="No Flows" message="No traffic was sampled in this period" />
+  if (entries.length === 0) return <EmptyState title="No Flows" message="No traffic was sampled in this period" />
 
   return (
     <Table>
@@ -52,8 +52,8 @@ export function FlowTopTable({ dimension, entries, ifaceLabel }: FlowTopTableSha
           <TableHead>{column}</TableHead>
           <TableHead className="text-right">Bytes</TableHead>
           <TableHead className="text-right">Share</TableHead>
-          <TableHead className="text-right">Packets</TableHead>
-          <TableHead className="text-right">Flows</TableHead>
+          <TableHead className="text-right" priority={2}>Packets</TableHead>
+          <TableHead className="text-right" priority={3}>Flows</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

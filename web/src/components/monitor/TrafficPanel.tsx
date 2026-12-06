@@ -1,12 +1,14 @@
 import type { TypesStatsHistoryResponse as StatsHistoryResponse } from '@/api'
 import { api } from '@/lib/client'
 import { useIfaceLabels } from '@/lib/ifaceNames'
-import { Card, CardContent, CardHeader, CardTitle, fmtBitrate, fmtBytes, fmtPps, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner, Segmented } from 'cheval-ui'
+import { Card, fmtBitrate, fmtBytes, fmtPps, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Spinner, TableGroup } from 'cheval-ui'
 import { TimeSeriesChart } from 'cheval-ui/charts'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { C, Legend, PERIODS } from './shared'
+import { C, Legend, OnActionChange, PERIODS } from './shared'
 
-export function TrafficPanel() {
+type TrafficPanelShape = { onActionChange: OnActionChange }
+
+export function TrafficPanel({ onActionChange }: TrafficPanelShape) {
   const [history, setHistory] = useState<StatsHistoryResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [periodIdx, setPeriodIdx] = useState(0)
@@ -67,60 +69,56 @@ export function TrafficPanel() {
     return selectedIface === '__all__' ? history.usage.total : history.usage.per_iface?.[selectedIface]
   }, [history, selectedIface])
 
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
+  const labelKey = ifaceNames.map(ifaceLabel).join('\n')
+
+  useEffect(() => {
+    const labels = labelKey.split('\n')
+    onActionChange(
+      <div className="flex items-center gap-2">
         {ifaceNames.length > 0 && (
           <Select value={selectedIface} onValueChange={setSelectedIface}>
-            <SelectTrigger className="h-7 w-44 text-xs">
+            <SelectTrigger className="w-44" aria-label="Interface">
               <SelectValue placeholder="Select interface" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all__" className="text-xs">All interfaces</SelectItem>
-              {ifaceNames.map((name) => <SelectItem key={name} value={name} className="text-xs font-mono">{ifaceLabel(name)}</SelectItem>)}
+              <SelectItem value="__all__">All interfaces</SelectItem>
+              {ifaceNames.map((name, i) => <SelectItem key={name} value={name} className="font-mono">{labels[i]}</SelectItem>)}
             </SelectContent>
           </Select>
         )}
-        <div className="ml-auto">
-          <Segmented value={String(periodIdx)} onChange={(v) => setPeriodIdx(Number(v))} options={PERIODS.map((p, i) => ({ value: String(i), label: p.label }))} />
-        </div>
+        <Select value={String(periodIdx)} onValueChange={(v) => setPeriodIdx(Number(v))}>
+          <SelectTrigger className="w-24" aria-label="Period">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {PERIODS.map((p, i) => <SelectItem key={p.label} value={String(i)}>{p.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
+    )
+  }, [ifaceNames, labelKey, selectedIface, periodIdx, onActionChange])
 
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Interface Traffic</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {loading ? <div className="flex justify-center py-8"><Spinner /></div> : (
-            <>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">Data consumption</span>
-                  <div className="flex items-center gap-4 text-xs">
-                    <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: C.rx }} /><span className="text-muted-foreground">RX</span><span className="font-medium tabular-nums text-foreground">{fmtBytes(usageTotal?.rx_bytes ?? 0)}</span></span>
-                    <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: C.tx }} /><span className="text-muted-foreground">TX</span><span className="font-medium tabular-nums text-foreground">{fmtBytes(usageTotal?.tx_bytes ?? 0)}</span></span>
-                  </div>
-                </div>
-                <TimeSeriesChart data={usageData} series={[{ dataKey: 'rx_bytes', label: 'RX', color: C.rx }, { dataKey: 'tx_bytes', label: 'TX', color: C.tx }]} yFormatter={fmtBytes} height={200} />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">Bandwidth</span>
-                  <Legend items={[{ color: C.rx, label: 'RX' }, { color: C.tx, label: 'TX' }]} />
-                </div>
-                <TimeSeriesChart data={ifaceData} series={[{ dataKey: 'rx_bytes_ps', label: 'RX', color: C.rx }, { dataKey: 'tx_bytes_ps', label: 'TX', color: C.tx }]} yFormatter={fmtBitrate} height={200} />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">Packets / second</span>
-                  <Legend items={[{ color: C.rx, label: 'RX' }, { color: C.tx, label: 'TX' }]} />
-                </div>
-                <TimeSeriesChart data={ifaceData} series={[{ dataKey: 'rx_pps', label: 'RX pkt/s', color: C.rx }, { dataKey: 'tx_pps', label: 'TX pkt/s', color: C.tx }]} yFormatter={fmtPps} height={200} />
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+  if (loading) return <Spinner />
+
+  const legend = [{ color: C.rx, label: 'RX' }, { color: C.tx, label: 'TX' }]
+
+  return (
+    <div className="space-y-6">
+      <TableGroup title="Data Consumption" header={<span className="text-xs text-muted-foreground tabular-nums">RX {fmtBytes(usageTotal?.rx_bytes ?? 0)} · TX {fmtBytes(usageTotal?.tx_bytes ?? 0)}</span>}>
+        <Card className="p-4">
+          <TimeSeriesChart data={usageData} series={[{ dataKey: 'rx_bytes', label: 'RX', color: C.rx }, { dataKey: 'tx_bytes', label: 'TX', color: C.tx }]} yFormatter={fmtBytes} height={200} />
+        </Card>
+      </TableGroup>
+      <TableGroup title="Bandwidth" header={<Legend items={legend} />}>
+        <Card className="p-4">
+          <TimeSeriesChart data={ifaceData} series={[{ dataKey: 'rx_bytes_ps', label: 'RX', color: C.rx }, { dataKey: 'tx_bytes_ps', label: 'TX', color: C.tx }]} yFormatter={fmtBitrate} height={200} />
+        </Card>
+      </TableGroup>
+      <TableGroup title="Packets per Second" header={<Legend items={legend} />}>
+        <Card className="p-4">
+          <TimeSeriesChart data={ifaceData} series={[{ dataKey: 'rx_pps', label: 'RX pkt/s', color: C.rx }, { dataKey: 'tx_pps', label: 'TX pkt/s', color: C.tx }]} yFormatter={fmtPps} height={200} />
+        </Card>
+      </TableGroup>
     </div>
   )
 }

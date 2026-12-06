@@ -1,14 +1,16 @@
 import { resultBadge } from '@/components/system-config/shared'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Badge, Button, Dialog, EmptyState, Pagination, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
-import { History, RefreshCw } from 'lucide-react'
+import { Badge, Button, Dialog, EmptyState, MenuButton, type MenuSections, NoticeBanner, Pagination, ReloadButton, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
+import { Ellipsis, FileText, FolderOpen, History } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { CodeBlock } from '@/components/ui/CodeBlock'
 import type { TypesSnapshotInfo } from '@/api'
 import { SnapshotBrowser } from './SnapshotBrowser'
 
-export function ApplyHistoryTab() {
+type ApplyHistoryTabShape = { onActionChange: (a: React.ReactNode) => void }
+
+export function ApplyHistoryTab({ onActionChange }: ApplyHistoryTabShape) {
   const { data, isLoading, reload } = useFetch(() => api.apiApplyLogsGet())
   const { data: snapshotData, error: snapshotError } = useFetch(() => api.apiSnapshotsGet())
   const [openId, setOpenId] = useState<string | null>(null)
@@ -41,16 +43,25 @@ export function ApplyHistoryTab() {
     return () => { active = false }
   }, [openId])
 
+  useEffect(() => {
+    onActionChange(<ReloadButton onClick={() => reload()} />)
+    return () => onActionChange(null)
+  }, [reload, onActionChange])
+
+  const recordMenu = (id: string, snapId: string | undefined): MenuSections => [
+    [
+      { key: 'log', label: 'View Log', icon: FileText, onSelect: () => view(id) },
+      ...(snapId && snapshots.has(snapId) ? [{ key: 'snapshot', label: 'Browse Snapshot', icon: FolderOpen, onSelect: () => browseLinkedSnapshot(snapId) }] : []),
+    ],
+  ]
+
   const records = data?.records ?? []
   const { page, setPage, totalPages, pageItems, total, pageSize } = usePagination(records, 15)
   if (isLoading) return <Spinner />
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <Button variant="outline" size="sm" onClick={() => reload()} className="gap-2"><RefreshCw className="h-3.5 w-3.5" />Refresh</Button>
-      </div>
-      {snapshotError && <p role="alert" className="text-sm text-danger">Could not check linked snapshots: {snapshotError}</p>}
+      {snapshotError && <NoticeBanner intent="danger">Could not check linked snapshots: {snapshotError}</NoticeBanner>}
       {records.length === 0 ? (
         <EmptyState
           icon={<History />}
@@ -61,26 +72,29 @@ export function ApplyHistoryTab() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Started</TableHead><TableHead>Source</TableHead>
-              <TableHead>Status</TableHead><TableHead>Snapshot</TableHead><TableHead></TableHead>
+              <TableHead>Started</TableHead><TableHead priority={3}>Source</TableHead>
+              <TableHead>Status</TableHead><TableHead priority={2}>Snapshot</TableHead><TableHead className="w-10"><span className="sr-only">Actions</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {pageItems.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell className="font-mono text-xs">{new Date(r.started_at).toLocaleString()}</TableCell>
-                <TableCell><Badge variant="outline">{r.source}</Badge></TableCell>
-                <TableCell>{resultBadge(r)}</TableCell>
-                <TableCell className="font-mono text-xs text-muted-foreground">
-                  {r.snap_id && snapshots.has(r.snap_id)
-                    ? <Button variant="ghost" size="sm" className="font-mono text-xs" onClick={() => browseLinkedSnapshot(r.snap_id)}>{r.snap_id}</Button>
-                    : r.snap_id ? <span>{r.snap_id}{snapshotData ? ' (unavailable)' : ''}</span> : '-'}
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button variant="ghost" size="sm" onClick={() => view(r.id)}>View Log</Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {pageItems.map((r) => {
+              const menu = recordMenu(r.id, r.snap_id)
+              return (
+                <TableRow key={r.id} openLabel={new Date(r.started_at).toLocaleString()} onClick={() => view(r.id)} rowMenu={menu}>
+                  <TableCell data-title className="font-mono text-xs">{new Date(r.started_at).toLocaleString()}</TableCell>
+                  <TableCell><Badge variant="neutral">{r.source}</Badge></TableCell>
+                  <TableCell>{resultBadge(r)}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">
+                    {r.snap_id ? <span>{r.snap_id}{snapshotData && !snapshots.has(r.snap_id) ? ' (unavailable)' : ''}</span> : '-'}
+                  </TableCell>
+                  <TableCell data-wide className="text-right">
+                    <MenuButton label={`Actions for ${r.id}`} sections={menu} align="end">
+                      <Ellipsis className="h-4 w-4" />
+                    </MenuButton>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
           </TableBody>
         </Table>
         <Pagination page={page} totalPages={totalPages} total={total} pageSize={pageSize} onPage={setPage} unit="applies" />
@@ -89,7 +103,7 @@ export function ApplyHistoryTab() {
 
       {browsing && <SnapshotBrowser key={browsing.id} snapshot={browsing} onClose={() => setBrowsing(null)} />}
 
-      <Dialog open={!!openId} onClose={() => setOpenId(null)} title={`Apply Log · ${openId ?? ''}`} className="max-w-3xl" footer={linkedSnapshot && <Button variant="outline" onClick={() => browseSnapshot(linkedSnapshot)}>Browse Snapshot</Button>}>
+      <Dialog open={!!openId} onClose={() => setOpenId(null)} title={`Apply Log · ${openId ?? ''}`} size="lg" footer={linkedSnapshot && <Button variant="outline" onClick={() => browseSnapshot(linkedSnapshot)}>Browse Snapshot</Button>}>
         <CodeBlock className="max-h-[60vh]">{logText}</CodeBlock>
       </Dialog>
     </div>

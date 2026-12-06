@@ -1,6 +1,6 @@
 import { Conntrackd } from '@/components/ha/types'
 import { checkIP } from '@/lib/validate'
-import { Choice, ChoiceRow, EntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { Choice, ChoiceRow, ComboRow, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 
 type ConntrackdConfigShape = {
   cfg: Conntrackd | null
@@ -52,19 +52,21 @@ export function ConntrackdConfig({ cfg, ifaceNames, onChange }: ConntrackdConfig
               placeholder="10.255.0.1"
               className="font-mono"
             />
-            <EntryRow
-              title="Port (0 = default 3780)"
-              value={cfg.port || ''}
-              onChange={(e) => set('port', Number(e.target.value) || 0)}
+            <IntegerEntryRow
+              title="Port"
+              optional
+              min={1}
+              max={65535}
+              value={cfg.port || null}
+              onValueChange={(v) => set('port', v ?? 0)}
               placeholder="3780"
-              className="font-mono"
             />
           </PreferencesGroup>
 
-          <PreferencesGroup title="Peer Addresses">
-            <div className="px-4 py-3">
-              <TagInput values={cfg.peer_ips ?? []} onChange={(v) => set('peer_ips', v)} placeholder="10.255.0.2" mono validate={checkIP} />
-            </div>
+          <PreferencesGroup>
+            <ComboRow title="Peer Addresses">
+              <TagInput label="Peer Addresses" values={cfg.peer_ips ?? []} onChange={(v) => set('peer_ips', v)} placeholder="10.255.0.2" mono validate={checkIP} />
+            </ComboRow>
           </PreferencesGroup>
 
           <PreferencesGroup>

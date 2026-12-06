@@ -24,7 +24,7 @@ export function VRRPTab({ instances, setInstances, ifaceNames, onDirty }: VRRPTa
 
   if (ifaceNames.length === 0) {
     return (
-      <EmptyState className="py-12" title="No Interfaces"
+      <EmptyState title="No Interfaces"
         message="Add an interface first" />
     )
   }

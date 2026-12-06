@@ -46,8 +46,6 @@ export interface ServiceFormProps {
   onRowsChange: (r: ConfigFileRow[]) => void
   nameInput?: string
   onNameChange?: (n: string) => void
-  onAdd?: () => void
-  onDone: () => void
 }
 
 export interface ServiceRowProps {
@@ -62,8 +60,8 @@ export function ServiceRow({ name, service, configCount, onEdit, onDelete }: Ser
   return (
     <EntityRow title={name} onOpen={onEdit} onRemove={onDelete} removeLabel="Remove Service">
       <StatusChip intent={service.enable ? 'success' : 'neutral'} label={service.enable ? 'Enabled' : 'Disabled'} />
-      {service.after && <Badge variant="outline" className="font-mono">after: {service.after}</Badge>}
-      {configCount > 0 && <Badge variant="outline">{plural(configCount, 'file')}</Badge>}
+      {service.after && <Badge variant="neutral" className="font-mono">after: {service.after}</Badge>}
+      {configCount > 0 && <Badge variant="neutral">{plural(configCount, 'file')}</Badge>}
     </EntityRow>
   )
 }

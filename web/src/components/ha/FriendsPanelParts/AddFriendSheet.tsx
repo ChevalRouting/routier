@@ -1,6 +1,6 @@
 import type { TypesFriendInfo as FriendInfo } from '@/api'
 import { api } from '@/lib/client'
-import { Button, EntryRow, PreferencesGroup, Switch } from 'cheval-ui'
+import { Button, EntryRow, PreferencesGroup, Row, Sheet, SwitchRow } from 'cheval-ui'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -46,25 +46,39 @@ export function AddFriendSheet({ onClose, onAdded }: AddFriendSheetShape) {
 
   if (added) {
     return (
-      <div className="space-y-5">
-        <div className="rounded-md bg-muted/30 p-3 space-y-2 text-sm">
-          <div className="flex justify-between"><span className="text-muted-foreground">Friend</span><span className="font-mono">{added.name}</span></div>
-          {added.hostname && <div className="flex justify-between"><span className="text-muted-foreground">Hostname</span><span className="font-mono">{added.hostname}</span></div>}
-          <div className="flex justify-between gap-4"><span className="text-muted-foreground">Fingerprint</span><span className="font-mono text-xs break-all text-right">{added.fingerprint}</span></div>
-          <p className="text-xs text-muted-foreground">
-            Verify the fingerprint out of band before pairing
-          </p>
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={onClose}>Verify Later</Button>
-          <Button onClick={doVerify} disabled={busy}>{busy ? 'Pairing…' : 'Verify & Pair'}</Button>
-        </div>
-      </div>
+      <Sheet
+        open
+        onClose={onClose}
+        title="Add Friend"
+        dirty={false}
+        footer={
+          <>
+            <Button variant="outline" onClick={onClose}>Verify Later</Button>
+            <Button variant="suggested" onClick={doVerify} busy={busy}>Verify &amp; Pair</Button>
+          </>
+        }
+      >
+        <PreferencesGroup description="Verify the fingerprint out of band before pairing">
+          <Row title="Friend"><span className="font-mono">{added.name}</span></Row>
+          {added.hostname && <Row title="Hostname"><span className="font-mono">{added.hostname}</span></Row>}
+          <Row title="Fingerprint"><span className="font-mono text-xs break-all">{added.fingerprint}</span></Row>
+        </PreferencesGroup>
+      </Sheet>
     )
   }
 
   return (
-    <div className="space-y-5">
+    <Sheet
+      open
+      onClose={onClose}
+      title="Add Friend"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="suggested" onClick={doAdd} busy={busy}>Add Friend</Button>
+        </>
+      }
+    >
       <PreferencesGroup>
         <EntryRow title="Friend Name" value={name} onChange={(e) => setName(e.target.value)}
           placeholder="edge-b" className="font-mono" autoFocus />
@@ -72,16 +86,8 @@ export function AddFriendSheet({ onClose, onAdded }: AddFriendSheetShape) {
           placeholder="https://10.0.0.2:8080" className="font-mono" />
         <EntryRow title="Shared Token" type="password" value={token} onChange={(e) => setToken(e.target.value)}
           placeholder="bearer token shared by both nodes" className="font-mono" />
-        <div className="flex items-center justify-between px-4 py-2.5">
-          <span className="text-sm">Skip TLS verification</span>
-          <Switch checked={tlsSkip} onCheckedChange={setTlsSkip} />
-        </div>
+        <SwitchRow title="Skip TLS Verification" checked={tlsSkip} onCheckedChange={setTlsSkip} />
       </PreferencesGroup>
-
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
-        <Button onClick={doAdd} disabled={busy}>{busy ? 'Adding…' : 'Add Friend'}</Button>
-      </div>
-    </div>
+    </Sheet>
   )
 }

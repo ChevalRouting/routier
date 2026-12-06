@@ -4,19 +4,13 @@ import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
-import { Button, PageHeader, Spinner } from 'cheval-ui'
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { EmptyState, MenuButton, PageHeader, Spinner } from 'cheval-ui'
+import { Ellipsis, Trash2, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
-function BackLink() {
-  return (
-    <Link to={'/system?system-config=users'} className="inline-flex max-md:hidden items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-      <ArrowLeft className="h-4 w-4" />Users
-    </Link>
-  )
-}
+const BACK = { to: '/system?system-config=users', label: 'Users' }
 
 export default function UserDetail() {
   const { name = '' } = useParams()
@@ -33,9 +27,9 @@ export default function UserDetail() {
   const user = users[name]
   if (!user) {
     return (
-      <div className="space-y-4">
-        <BackLink />
-        <p className="text-sm text-muted-foreground">User {name} not found</p>
+      <div className="space-y-6">
+        <PageHeader title={name} back={BACK} />
+        <EmptyState icon={<UserX />} title="User Not Found" message={`No user named ${name}`} />
       </div>
     )
   }
@@ -58,13 +52,12 @@ export default function UserDetail() {
 
   return (
     <div className="space-y-6">
-      <BackLink />
-      <PageHeader title={name} description="System user account" action={
+      <PageHeader title={name} description="System user account" back={BACK} action={
         <div className="flex items-center gap-2">
           <DraftControls isDirty={isDirty} saving={saving} onClick={() => save(users)} onCancel={handleCancel} />
-          <Button variant="outline" onClick={remove} className="gap-1.5 text-destructive hover:text-destructive">
-            <Trash2 className="h-4 w-4" />Delete
-          </Button>
+          <MenuButton label="More Actions" sections={[[{ key: 'delete', label: 'Delete User', icon: Trash2, destructive: true, onSelect: () => { void remove() } }]]}>
+            <Ellipsis className="h-4 w-4" />
+          </MenuButton>
         </div>
       } />
       <div className="max-w-3xl">

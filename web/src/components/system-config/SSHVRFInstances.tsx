@@ -1,8 +1,7 @@
 import { ListenBuilder } from '@/components/dns-config/ListenBuilder'
 import { ROOT_LOGIN_OPTS, SSHVRFConfig, YES_NO } from '@/components/system-config/shared'
 import { EntityRow } from '@/components/ui/EntityRow'
-import { checkPort } from '@/lib/validate'
-import { Badge, Button, ComboRow, EmptyState, EntryRow, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, SwitchRow, TagInput } from 'cheval-ui'
+import { Badge, Button, ComboRow, EmptyState, IntegerEntryRow, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, SwitchRow, TagInput } from 'cheval-ui'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
@@ -16,8 +15,6 @@ type SSHVRFFormShape = {
   mainPort: string
   onName?: (v: string) => void
   onChange: (v: SSHVRFConfig) => void
-  onAdd?: () => void
-  onDone: () => void
 }
 
 type SSHVRFRowShape = {
@@ -65,15 +62,9 @@ function InheritSelect({ value, options, onChange }: InheritSelectShape) {
   )
 }
 
-export function SSHVRFForm({ name, instance, vrfChoices, ifaces, mainPort, onName, onChange, onAdd, onDone }: SSHVRFFormShape) {
+export function SSHVRFForm({ name, instance, vrfChoices, ifaces, mainPort, onName, onChange }: SSHVRFFormShape) {
   const set = (patch: Partial<SSHVRFConfig>) => onChange({ ...instance, ...patch })
   const members = vrfInterfaces(ifaces, name)
-  const port = instance.port ? String(instance.port) : ''
-
-  const handlePort = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const n = Number(e.target.value)
-    set({ port: e.target.value && Number.isInteger(n) ? n : undefined })
-  }
 
   return (
     <div className="space-y-5">
@@ -95,7 +86,7 @@ export function SSHVRFForm({ name, instance, vrfChoices, ifaces, mainPort, onNam
         <ComboRow title="Listen Addresses" subtitle="Empty listens on every address in the VRF">
           <ListenBuilder value={instance.listen ?? []} options={vrfListenOptions(ifaces, name)} onChange={(v) => set({ listen: v.length ? v : undefined })} />
         </ComboRow>
-        <EntryRow title="Port" value={port} onChange={handlePort} placeholder={`${mainPort || '22'} (inherited)`} className="font-mono" error={checkPort(port)} />
+        <IntegerEntryRow title="Port" optional min={1} max={65535} value={instance.port ?? null} onValueChange={(v) => set({ port: v ?? undefined })} placeholder={mainPort || '22'} />
       </PreferencesGroup>
 
       <PreferencesGroup title="Firewall">
@@ -122,11 +113,6 @@ export function SSHVRFForm({ name, instance, vrfChoices, ifaces, mainPort, onNam
           <TagInput values={instance.allow_users ?? []} onChange={(v) => set({ allow_users: v.length ? v : undefined })} placeholder="inherited" mono />
         </ComboRow>
       </PreferencesGroup>
-
-      <div className="flex justify-end gap-2 pt-2">
-        <Button variant="outline" onClick={onDone}>{onAdd ? 'Cancel' : 'Close'}</Button>
-        {onAdd && <Button onClick={onAdd} disabled={!name || !!checkPort(port)}>Add Instance</Button>}
-      </div>
     </div>
   )
 }
@@ -136,10 +122,10 @@ export function SSHVRFRow({ name, instance, onEdit, onDelete }: SSHVRFRowShape) 
   return (
     <EntityRow title={name} onOpen={onEdit} onRemove={onDelete} removeLabel="Remove Instance">
       {listen.length > 0
-        ? listen.map((l) => <Badge key={l} variant="outline" className="font-mono">{l}</Badge>)
+        ? listen.map((l) => <Badge key={l} variant="neutral" className="font-mono">{l}</Badge>)
         : <span className="text-xs text-muted-foreground">All addresses</span>}
-      {!!instance.port && <Badge variant="outline" className="font-mono">port {instance.port}</Badge>}
-      {!instance.enabled && <Badge variant="secondary">disabled</Badge>}
+      {!!instance.port && <Badge variant="neutral" className="font-mono">port {instance.port}</Badge>}
+      {!instance.enabled && <Badge variant="neutral">disabled</Badge>}
     </EntityRow>
   )
 }
@@ -169,14 +155,14 @@ export function SSHVRFInstances({ instances, vrfNames, ifaces, mainPort, onChang
   if (vrfNames.length === 0 && names.length === 0) return null
 
   const addButton = (
-    <Button variant="outline" size="sm" onClick={handleAddNew} disabled={available.length === 0} className="gap-1.5"><Plus className="h-4 w-4" />Add Instance…</Button>
+    <Button variant="ghost" size="icon" onClick={handleAddNew} disabled={available.length === 0} aria-label="Add Instance…" title="Add Instance…"><Plus className="h-4 w-4" /></Button>
   )
   const editing = openName !== null ? instances[openName] : undefined
 
   return (
     <>
       {names.length === 0 ? (
-        <EmptyState title="No VRF Instances" message="The main sshd serves the default VRF only" action={addButton} />
+        <EmptyState title="No VRF Instances" message="The main sshd serves the default VRF only" action={<Button variant="outline" onClick={handleAddNew} disabled={available.length === 0}>Add Instance…</Button>} />
       ) : (
         <PreferencesGroup title="VRF Instances" description="Each runs its own sshd; the main sshd keeps serving the default VRF" header={addButton}>
           {names.map((name) => (
@@ -185,12 +171,24 @@ export function SSHVRFInstances({ instances, vrfNames, ifaces, mainPort, onChang
         </PreferencesGroup>
       )}
 
-      <Sheet open={draft !== null || editing !== undefined} onClose={handleClose} title={draft ? 'Add SSH Instance' : `SSH in VRF ${openName ?? ''}`}>
+      <Sheet
+        open={draft !== null || editing !== undefined}
+        onClose={handleClose}
+        title={draft ? 'Add SSH Instance' : `SSH in VRF ${openName ?? ''}`}
+        inspector={!draft}
+        dirty={draft ? undefined : false}
+        footer={draft ? (
+          <>
+            <Button variant="outline" onClick={handleClose}>Cancel</Button>
+            <Button variant="suggested" onClick={handleCommitNew} disabled={!draftName}>Add Instance</Button>
+          </>
+        ) : undefined}
+      >
         {draft && (
-          <SSHVRFForm name={draftName} instance={draft} vrfChoices={available} ifaces={ifaces} mainPort={mainPort} onName={setDraftName} onChange={setDraft} onAdd={handleCommitNew} onDone={handleClose} />
+          <SSHVRFForm name={draftName} instance={draft} vrfChoices={available} ifaces={ifaces} mainPort={mainPort} onName={setDraftName} onChange={setDraft} />
         )}
         {!draft && openName !== null && editing !== undefined && (
-          <SSHVRFForm name={openName} instance={editing ?? {}} ifaces={ifaces} mainPort={mainPort} onChange={(next) => handleUpdate(openName, next)} onDone={handleClose} />
+          <SSHVRFForm name={openName} instance={editing ?? {}} ifaces={ifaces} mainPort={mainPort} onChange={(next) => handleUpdate(openName, next)} />
         )}
       </Sheet>
     </>

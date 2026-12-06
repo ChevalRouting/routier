@@ -23,7 +23,7 @@ export function ThroughputGraph({ values, color, label }: ThroughputGraphProps) 
         aria-label={label}
         viewBox={`0 0 ${LIVE_WINDOW * BAR_WIDTH} ${GRAPH_HEIGHT}`}
         preserveAspectRatio="none"
-        className="block h-32 w-full rounded-md bg-muted/40"
+        className="block h-32 w-full rounded-[var(--radius-control)] bg-muted/40"
       >
         {values.map((value, i) => {
           const height = Math.max(value > 0 ? 1 : 0, value * scale)

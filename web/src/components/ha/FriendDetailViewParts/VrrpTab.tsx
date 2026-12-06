@@ -1,10 +1,11 @@
 import type {
   TypesVRRPInstanceStatus as VRRPInstanceStatus
 } from '@/api'
-import { Field, LoadingState, VrrpConfigInstance } from '@/components/ha/FriendDetailView'
+import { LoadingState, VrrpConfigInstance } from '@/components/ha/FriendDetailView'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { Button, Card, CardContent, CardHeader, CardTitle, ComboRow, EmptyState, EntryRow, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StateChip, TagInput } from 'cheval-ui'
+import { Badge, Button, ComboRow, EmptyState, IntegerEntryRow, MenuButton, type MenuSections, PreferencesGroup, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, StateChip, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow, TagInput } from 'cheval-ui'
+import { Ellipsis, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -30,13 +31,13 @@ export function VrrpTab({ friendName, vrrpStatus }: VrrpTabShape) {
 
   const [localIface, setLocalIface] = useState('')
   const [friendIface, setFriendIface] = useState('')
-  const [vrid, setVrid] = useState('')
+  const [vrid, setVrid] = useState<number | null>(null)
   const [vips, setVips] = useState<string[]>([])
-  const [priority, setPriority] = useState('')
+  const [priority, setPriority] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
 
   const statusFor = (id?: number) => vrrpStatus.find((s) => s.id === id)
-  const ready = !!localIface && !!friendIface && !!vrid && vips.length > 0
+  const ready = !!localIface && !!friendIface && vrid !== null && vips.length > 0
 
   const addInstance = async () => {
     setSaving(true)
@@ -44,12 +45,12 @@ export function VrrpTab({ friendName, vrrpStatus }: VrrpTabShape) {
       await api.apiFriendsNameVrrpPost({ name: friendName, TypesConfigureVRRPRequest: {
         local_interface: localIface,
         friend_interface: friendIface,
-        vrid: Number(vrid),
+        vrid: vrid ?? 0,
         vips,
-        ...(priority ? { priority: Number(priority) } : {}),
+        ...(priority ? { priority } : {}),
       } })
       toast.success('VRRP configured and applied on both sides')
-      setVrid(''); setVips([]); setPriority('')
+      setVrid(null); setVips([]); setPriority(null)
       reload()
     } catch (e) {
       toast.error((e as Error).message)
@@ -75,39 +76,60 @@ export function VrrpTab({ friendName, vrrpStatus }: VrrpTabShape) {
   }
 
   return (
-    <div className="space-y-4">
-      {friendVrrp.length === 0 ? (
-        <EmptyState className="py-10" title="No VRRP Instances" message="Configure VRRP below to create a failover group with this friend" />
-      ) : friendVrrp.map(({ iface: ifn, v }) => {
-        const s = statusFor(v.id)
-        return (
-          <Card key={`${ifn}-${v.id}`}>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  {v.name || `${ifn} (VRID ${v.id})`}
-                  {s && <StateChip state={s.state} />}
-                </CardTitle>
-                <Button variant="ghost" size="sm" className="text-destructive" disabled={saving} onClick={() => removeInstance(ifn, v.id)}>Remove</Button>
-              </div>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 md:grid-cols-3">
-              <Field label="Interface" value={ifn} mono />
-              <Field label="VRID" value={v.id} />
-              <Field label="Priority" value={v.priority} />
-              <Field label="VIPs" value={(v.vips ?? []).join(', ')} mono />
-              <Field label="Master" value={s?.master_ip} mono />
-            </CardContent>
-          </Card>
-        )
-      })}
+    <div className="space-y-6">
+      <TableGroup title="VRRP Instances">
+        {friendVrrp.length === 0 ? (
+          <EmptyState title="No VRRP Instances" message="Configure VRRP below to create a failover group with this friend" />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Interface</TableHead>
+                <TableHead priority={3}>VRID</TableHead>
+                <TableHead priority={3}>Priority</TableHead>
+                <TableHead priority={2}>Virtual IPs</TableHead>
+                <TableHead>State</TableHead>
+                <TableHead priority={2}>Master</TableHead>
+                <TableHead className="w-10"><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {friendVrrp.map(({ iface: ifn, v }) => {
+                const s = statusFor(v.id)
+                const menu: MenuSections = [[{ key: 'remove', label: 'Remove', icon: Trash2, destructive: true, disabled: saving, onSelect: () => { void removeInstance(ifn, v.id) } }]]
+                return (
+                  <TableRow key={`${ifn}-${v.id}`} rowMenu={menu}>
+                    <TableCell data-title className="font-medium">{v.name || `${ifn} (VRID ${v.id})`}</TableCell>
+                    <TableCell className="font-mono text-xs">{ifn}</TableCell>
+                    <TableCell className="tabular-nums">{v.id ?? '-'}</TableCell>
+                    <TableCell className="tabular-nums">{v.priority ?? '-'}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {(v.vips ?? []).map((vip) => <Badge key={vip} variant="neutral" className="font-mono">{vip}</Badge>)}
+                      </div>
+                    </TableCell>
+                    <TableCell>{s ? <StateChip state={s.state} /> : '-'}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">{s?.master_ip || '-'}</TableCell>
+                    <TableCell data-wide className="text-right">
+                      <MenuButton label={`Actions for ${v.name || ifn}`} sections={menu} align="end">
+                        <Ellipsis className="h-4 w-4" />
+                      </MenuButton>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </TableGroup>
 
       {!cfg ? <LoadingState error={cfgError} onRetry={() => reload(true)} /> : (
         <PreferencesGroup
           title="Configure VRRP With This Friend"
           header={(
-            <Button variant="suggested" onClick={addInstance} disabled={saving || !ready}>
-              {saving ? 'Applying…' : 'Configure & Apply on Both Sides'}
+            <Button variant="suggested" onClick={addInstance} disabled={!ready} busy={saving}>
+              Configure &amp; Apply on Both Sides
             </Button>
           )}
         >
@@ -127,8 +149,8 @@ export function VrrpTab({ friendName, vrrpStatus }: VrrpTabShape) {
               </SelectContent>
             </Select>
           </ComboRow>
-          <EntryRow title="VRID" value={vrid} onChange={(e) => setVrid(e.target.value)} className="font-mono" placeholder="51" />
-          <EntryRow title="Priority" value={priority} onChange={(e) => setPriority(e.target.value)} className="font-mono" placeholder="150" />
+          <IntegerEntryRow title="VRID" optional min={1} max={255} value={vrid} onValueChange={setVrid} placeholder="51" />
+          <IntegerEntryRow title="Priority" optional min={1} max={254} value={priority} onValueChange={setPriority} placeholder="150" />
           <ComboRow title="Virtual IPs">
             <TagInput values={vips} onChange={setVips} placeholder="10.0.0.1/24" mono />
           </ComboRow>

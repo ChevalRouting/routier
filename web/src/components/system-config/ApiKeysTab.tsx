@@ -1,21 +1,24 @@
 import type { TypesAPIKey } from '@/api'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
-import { AlertDialog, Badge, Button, CopyButton, Dialog, EmptyState, Input, Label, SectionLabel, Spinner, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
-import { KeyRound, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { AlertDialog, Badge, Button, CopyButton, Dialog, EmptyState, EntryRow, MenuButton, type MenuSections, PreferencesGroup, Sheet, Spinner, SwitchRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { Ellipsis, KeyRound, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
-type ApiKeysTabShape = { name: string; token: string; readOnly: boolean }
+type CreatedKeyShape = { name: string; token: string; readOnly: boolean }
 
-export function ApiKeysTab() {
+type ApiKeysTabShape = { onActionChange: (a: React.ReactNode) => void }
+
+export function ApiKeysTab({ onActionChange }: ApiKeysTabShape) {
   const { data, isLoading, reload } = useFetch(() => api.apiAuthApiKeysGet())
   const [name, setName] = useState('')
   const [readOnly, setReadOnly] = useState(false)
   const [creating, setCreating] = useState(false)
-  const [created, setCreated] = useState<ApiKeysTabShape | null>(null)
+  const [created, setCreated] = useState<CreatedKeyShape | null>(null)
   const [revoke, setRevoke] = useState<TypesAPIKey | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
 
   const keys = (data ?? []).filter((k) => !k.revoked_at)
 
@@ -27,6 +30,7 @@ export function ApiKeysTab() {
       .then((res) => {
         const token = res.token ?? ''
         setCreated({ name: trimmed, token, readOnly })
+        setCreateOpen(false)
         setName('')
         setReadOnly(false)
         reload()
@@ -46,33 +50,25 @@ export function ApiKeysTab() {
       .finally(() => setBusy(null))
   }
 
+  const closeCreate = () => { setCreateOpen(false); setName(''); setReadOnly(false) }
+
+  useEffect(() => {
+    onActionChange(<Button variant="suggested" onClick={() => setCreateOpen(true)}>Generate Key…</Button>)
+    return () => onActionChange(null)
+  }, [onActionChange])
+
+  const keyMenu = (k: TypesAPIKey): MenuSections => [
+    [{ key: 'revoke', label: 'Revoke…', icon: Trash2, destructive: true, disabled: busy === k.id, onSelect: () => setRevoke(k) }],
+  ]
+
   return (
     <div className="space-y-4">
-      <SectionLabel>API Keys</SectionLabel>
-      <p className="text-sm text-muted-foreground">
-        API keys authenticate programmatic clients such as <code className="text-xs bg-muted px-1 py-0.5 rounded">routier-mcp</code> using a
-        <code className="text-xs bg-muted px-1 py-0.5 rounded">Bearer</code> token. They cannot manage authentication credentials. A read-only key
+      <p className="px-1 text-sm text-muted-foreground">
+        API keys authenticate programmatic clients such as <code className="font-mono">routier-mcp</code> using a{' '}
+        <code className="font-mono">Bearer</code> token. They cannot manage authentication credentials. A read-only key
         can only read: it cannot change or apply configuration, and secrets in the configuration it reads are redacted. The full token is
         shown only once at creation.
       </p>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') create() }}
-          placeholder="edge-a-mcp"
-          className="max-w-xs"
-          disabled={creating}
-        />
-        <div className="flex items-center gap-1.5">
-          <Label htmlFor="api-key-read-only" className="cursor-pointer text-sm">Read Only</Label>
-          <Switch id="api-key-read-only" checked={readOnly} onCheckedChange={setReadOnly} disabled={creating} />
-        </div>
-        <Button onClick={create} disabled={creating || !name.trim()} className="gap-2">
-          {creating ? 'Generating…' : 'Generate Key'}
-        </Button>
-      </div>
 
       {isLoading ? <Spinner /> : keys.length === 0 ? (
         <EmptyState
@@ -82,22 +78,22 @@ export function ApiKeysTab() {
       ) : (
         <Table>
           <TableHeader>
-            <TableRow><TableHead>Name</TableHead><TableHead>Access</TableHead><TableHead>Prefix</TableHead><TableHead>Created</TableHead><TableHead>Created By</TableHead><TableHead></TableHead></TableRow>
+            <TableRow><TableHead>Name</TableHead><TableHead>Access</TableHead><TableHead priority={2}>Prefix</TableHead><TableHead priority={2}>Created</TableHead><TableHead priority={3}>Created By</TableHead><TableHead className="w-10"><span className="sr-only">Actions</span></TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {keys.map((k) => (
-              <TableRow key={k.id}>
-                <TableCell>{k.name}</TableCell>
+              <TableRow key={k.id} rowMenu={keyMenu(k)}>
+                <TableCell data-title>{k.name}</TableCell>
                 <TableCell>
-                  <Badge variant={k.read_only ? 'secondary' : 'outline'} className="text-xs">{k.read_only ? 'Read Only' : 'Full Access'}</Badge>
+                  <Badge variant={k.read_only ? 'neutral' : 'info'}>{k.read_only ? 'Read Only' : 'Full Access'}</Badge>
                 </TableCell>
                 <TableCell className="font-mono text-xs text-muted-foreground">{k.prefix}…</TableCell>
                 <TableCell className="font-mono text-xs">{new Date(k.created_at * 1000).toLocaleString()}</TableCell>
                 <TableCell className="text-muted-foreground">{k.created_by}</TableCell>
-                <TableCell className="text-right">
-                  <Button variant="outline" size="sm" className="gap-1.5" disabled={busy === k.id} onClick={() => setRevoke(k)}>
-                    <Trash2 className="h-3.5 w-3.5" />Revoke…
-                  </Button>
+                <TableCell data-wide className="text-right">
+                  <MenuButton label={`Actions for ${k.name}`} sections={keyMenu(k)} align="end">
+                    <Ellipsis className="h-4 w-4" />
+                  </MenuButton>
                 </TableCell>
               </TableRow>
             ))}
@@ -110,12 +106,37 @@ export function ApiKeysTab() {
           <p className="text-sm text-muted-foreground">
             Copy the {created?.readOnly ? 'read-only ' : ''}token for <span className="font-medium text-foreground">{created?.name}</span> now, it is not shown again
           </p>
-          <div className="flex items-center gap-2 rounded-md bg-muted p-3">
+          <div className="flex items-center gap-2 rounded-[var(--radius-control)] border border-field-border bg-field p-2 pl-3">
             <code className="flex-1 overflow-auto whitespace-nowrap font-mono text-xs text-foreground">{created?.token}</code>
             <CopyButton text={created?.token ?? ''} />
           </div>
         </div>
       </Dialog>
+
+      <Sheet
+        open={createOpen}
+        onClose={closeCreate}
+        title="New API Key"
+        footer={
+          <>
+            <Button variant="outline" onClick={closeCreate} disabled={creating}>Cancel</Button>
+            <Button variant="suggested" onClick={create} disabled={!name.trim()} busy={creating}>Generate Key</Button>
+          </>
+        }
+      >
+        <PreferencesGroup>
+          <EntryRow
+            title="Name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') create() }}
+            placeholder="edge-a-mcp"
+            autoFocus
+            disabled={creating}
+          />
+          <SwitchRow title="Read Only" subtitle="Cannot change or apply configuration; secrets are redacted" checked={readOnly} onCheckedChange={setReadOnly} disabled={creating} />
+        </PreferencesGroup>
+      </Sheet>
 
       <AlertDialog
         open={!!revoke}

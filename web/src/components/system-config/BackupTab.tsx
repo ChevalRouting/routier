@@ -1,5 +1,5 @@
 import { api } from '@/lib/client'
-import { Button, SectionLabel, Separator } from 'cheval-ui'
+import { Button, PreferencesGroup, Row } from 'cheval-ui'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -52,26 +52,22 @@ export function BackupTab({ onChanged }: BackupTabShape) {
   }
 
   return (
-    <div className="max-w-3xl space-y-5">
-      <div className="space-y-2">
-        <SectionLabel>Export</SectionLabel>
-        <p className="text-sm text-muted-foreground">
-          Download a <code className="text-xs bg-muted px-1 py-0.5 rounded">.bin</code> archive (zstd) of the config and referenced files
-          (nftables, WireGuard keys, template overrides). It contains private keys</p>
-        <Button onClick={doExport} disabled={exporting} className="gap-2">
-          {exporting ? 'Exporting…' : 'Export Backup'}
-        </Button>
-      </div>
-      <Separator />
-      <div className="space-y-2">
-        <SectionLabel>Import</SectionLabel>
-        <p className="text-sm text-muted-foreground">Restores and applies a <code>.bin</code> archive; confirm within the watchdog window to keep it</p>
-        <input ref={fileRef} type="file" accept=".bin" className="hidden"
-          onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f) }} />
-        <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={importing} className="gap-2">
-          {importing ? 'Importing…' : 'Import Backup…'}
-        </Button>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <PreferencesGroup title="Export">
+        <Row
+          title="Export Backup"
+          subtitle="Downloads a .bin archive (zstd) of the config and referenced files (nftables, WireGuard keys, template overrides). It contains private keys"
+        >
+          <Button variant="outline" onClick={doExport} busy={exporting}>Export Backup</Button>
+        </Row>
+      </PreferencesGroup>
+      <PreferencesGroup title="Import">
+        <Row title="Import Backup" subtitle="Restores and applies a .bin archive; confirm within the watchdog window to keep it">
+          <input ref={fileRef} type="file" accept=".bin" className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f) }} />
+          <Button variant="outline" onClick={() => fileRef.current?.click()} busy={importing}>Import Backup…</Button>
+        </Row>
+      </PreferencesGroup>
     </div>
   )
 }

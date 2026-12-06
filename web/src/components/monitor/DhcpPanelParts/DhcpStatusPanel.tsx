@@ -35,7 +35,7 @@ export function DhcpStatusPanel() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         {(stats?.services ?? []).map((s) => (
           <div key={s.service} className="flex items-center gap-1.5">
@@ -43,9 +43,7 @@ export function DhcpStatusPanel() {
             <StateChip state={s.running ? 'RUNNING' : 'STOPPED'} />
           </div>
         ))}
-        <Button variant="outline" size="sm" className="gap-1.5" disabled={restarting || !running} onClick={() => void restart()}>
-          {restarting ? 'Restarting…' : 'Restart'}
-        </Button>
+        <Button variant="outline" disabled={!running} busy={restarting} onClick={() => void restart()}>Restart</Button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

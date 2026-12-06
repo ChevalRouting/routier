@@ -5,7 +5,7 @@ import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
-import { PreferencesGroup, Spinner, SwitchRow, TagInput, EntryRow } from 'cheval-ui'
+import { ComboRow, IntegerEntryRow, PreferencesGroup, Spinner, SwitchRow, TagInput } from 'cheval-ui'
 import { useCallback, useEffect, useState } from 'react'
 
 type MonitoringTabShape = { onStateChange: OnStateChange }
@@ -46,13 +46,22 @@ export function MonitoringTab({ onStateChange }: MonitoringTabShape) {
 
   return (
     <div className="space-y-6">
-      <PreferencesGroup title="Collection Intervals" description="In seconds, minimum 10">
+      <PreferencesGroup title="Collection Intervals" description="Minimum 10 seconds">
         {INTERVAL_KEYS.map(({ key, label }) => (
-          <EntryRow key={key} title={label} value={intervalRaw[key] ?? ''} onChange={(e) => updateInterval(key, e.target.value)} className="font-mono" placeholder="60" suffix={<span className="text-xs text-muted-foreground">s</span>} />
+          <IntegerEntryRow
+            key={key}
+            title={label}
+            optional
+            min={10}
+            units={[{ label: 's', factor: 1 }, { label: 'min', factor: 60 }]}
+            value={intervalRaw[key] ? Number(intervalRaw[key]) : null}
+            onValueChange={(v) => updateInterval(key, v === null ? '' : String(v))}
+            placeholder="60"
+          />
         ))}
       </PreferencesGroup>
 
-      <PreferencesGroup title="Link-Layer Discovery (LLDP / CDP)" description="Discovered devices appear in Monitoring › Network › Neighbors">
+      <PreferencesGroup title="Link-Layer Discovery" description="Discovered devices appear in Monitoring › Network › Neighbors">
         <SwitchRow
           title="LLDP / CDP"
           subtitle="Run lldpd"
@@ -78,10 +87,10 @@ export function MonitoringTab({ onStateChange }: MonitoringTabShape) {
             />
           </PreferencesGroup>
 
-          <PreferencesGroup title="Interfaces" description="Empty uses every interface">
-            <div className="px-4 py-3">
-              <TagInput values={lldp.interfaces ?? []} onChange={(v) => patchLldp({ interfaces: v })} placeholder="eth1" mono />
-            </div>
+          <PreferencesGroup>
+            <ComboRow title="Interfaces" subtitle="Empty uses every interface">
+              <TagInput label="Interfaces" values={lldp.interfaces ?? []} onChange={(v) => patchLldp({ interfaces: v })} placeholder="eth1" mono />
+            </ComboRow>
           </PreferencesGroup>
         </>
       )}

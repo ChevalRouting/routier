@@ -1,8 +1,8 @@
 import type { DhcpLeaseView as DhcpLeaseRow, KeaSubnet } from '@/api'
 import { DnsServerSection, LeaseFamily, NO_ZONE, forwardZoneNames, subnetService } from '@/components/monitor/DhcpPanel'
 import { api } from '@/lib/client'
-import { AlertDialog, Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Input, Pagination, Segmented, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, usePagination, ReloadButton, PreferencesGroup, EntryRow, ComboRow, Row } from 'cheval-ui'
-import { Pin, Search, Trash2 } from 'lucide-react'
+import { AlertDialog, Badge, Button, ComboRow, EmptyState, EntryRow, MenuButton, type MenuSections, NoticeBanner, Pagination, PreferencesGroup, ReloadButton, Row, SearchInput, Segmented, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, Spinner, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
+import { Ellipsis, Pin, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -136,15 +136,14 @@ export function DhcpLeases() {
   const handleConfirm = () => { const ip = clearing; setClearing(null); if (ip) doClear(ip) }
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-2">
-        <CardTitle className="text-sm">Active leases ({filtered.length})</CardTitle>
-        <div className="flex flex-wrap items-center gap-2">
+    <TableGroup
+      title={`Active Leases (${filtered.length})`}
+      header={
+        <>
           <ReloadButton onClick={() => load(q)} loading={loading} />
           <Segmented
             value={family}
             onChange={changeFamily}
-            className="text-xs"
             options={[
               { value: 'all', label: 'All' },
               { value: 'dhcp4', label: 'IPv4' },
@@ -152,85 +151,70 @@ export function DhcpLeases() {
             ]}
           />
           <Select value={subnetKey} onValueChange={setSubnetKey}>
-            <SelectTrigger className="h-8 w-44 text-xs">
+            <SelectTrigger className="w-44" aria-label="Subnet">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all" className="text-xs">All subnets</SelectItem>
+              <SelectItem value="all">All subnets</SelectItem>
               {subnetOptions.map((s) => {
                 const key = `${subnetService(s.subnet)}:${s.id}`
-                return <SelectItem key={key} value={key} className="font-mono text-xs">{s.subnet}</SelectItem>
+                return <SelectItem key={key} value={key} className="font-mono">{s.subnet}</SelectItem>
               })}
             </SelectContent>
           </Select>
-          <div className="relative w-72 max-w-full">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search IP, MAC, DUID, hostname" className="h-8 pl-8 text-xs" />
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {loadError && <p role="alert" className="mb-3 text-sm text-danger">Unable to refresh leases: {loadError}{rows.length > 0 ? ' Showing the last successful result.' : ''}</p>}
+          <SearchInput value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Search IP, MAC, DUID, hostname" aria-label="Search leases" className="w-72 max-w-full" />
+        </>
+      }
+    >
+        {loadError && <NoticeBanner intent="danger">Unable to refresh leases: {loadError}{rows.length > 0 ? ' Showing the last successful result.' : ''}</NoticeBanner>}
         {filtered.length === 0 && (loadError || loading) ? (
-          loading && !loadError ? <p className="py-10 text-sm text-muted-foreground">Loading leases…</p> : null
+          loading && !loadError ? <Spinner /> : null
         ) : filtered.length === 0 ? (
           q || family !== 'all' || subnetKey !== 'all' ? (
-            <p className="text-sm text-muted-foreground">No Results</p>
+            <EmptyState title="No Results" />
           ) : (
-            <EmptyState className="py-10" title="No Active Leases" />
+            <EmptyState title="No Active Leases" />
           )
         ) : (
-          <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>IP</TableHead>
-                <TableHead>MAC / DUID</TableHead>
+                <TableHead priority={2}>MAC / DUID</TableHead>
                 <TableHead>Hostname</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead className="w-[1%]" />
+                <TableHead priority={3}>Type</TableHead>
+                <TableHead className="w-10"><span className="sr-only">Actions</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {paged.pageItems.map((l) => {
                 const ip = l.ip_address
+                const menu: MenuSections = [
+                  ...(!l.reserved ? [[{ key: 'reserve', label: 'Reserve…', icon: Pin, disabled: busy, onSelect: () => openReserve(l) }]] : []),
+                  [{ key: 'clear', label: 'Clear Lease…', icon: Trash2, destructive: true, disabled: busy, onSelect: () => setClearing(ip) }],
+                ]
                 return (
-                  <TableRow key={`${l.service}-${ip}`}>
-                    <TableCell className="font-mono whitespace-nowrap">{ip}</TableCell>
+                  <TableRow key={`${l.service}-${ip}`} rowMenu={menu}>
+                    <TableCell data-title className="font-mono whitespace-nowrap">{ip}</TableCell>
                     <TableCell className="font-mono text-xs whitespace-nowrap">{l.service === 'dhcp6' ? l.duid : (l.hw_address || l.duid || '')}</TableCell>
                     <TableCell>{l.hostname || <span className="text-muted-foreground">-</span>}</TableCell>
                     <TableCell>
-                      <Badge variant={l.reserved ? 'default' : 'secondary'} className="text-xs">
+                      <Badge variant={l.reserved ? 'info' : 'neutral'}>
                         {l.reserved ? 'Reservation' : 'Dynamic'}
                       </Badge>
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-right">
-                      {!l.reserved && (
-                        <Button
-                          variant="ghost" size="sm" className="gap-1.5" disabled={busy}
-                          title="Create a Reservation for This Host and Clear the Lease"
-                          onClick={() => openReserve(l)}
-                        >
-                          <Pin className="h-3.5 w-3.5" />Reserve…
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                        disabled={busy}
-                        onClick={() => setClearing(ip)}
-                        aria-label="Clear Lease" title="Clear Lease">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                    <TableCell data-wide className="text-right">
+                      <MenuButton label={`Actions for ${ip}`} sections={menu} align="end">
+                        <Ellipsis className="h-4 w-4" />
+                      </MenuButton>
                     </TableCell>
                   </TableRow>
                 )
               })}
             </TableBody>
           </Table>
-          </div>
         )}
-        <Pagination page={paged.page} totalPages={paged.totalPages} total={paged.total} pageSize={paged.pageSize} onPage={paged.setPage} unit="leases" className="mt-3" />
-      </CardContent>
+        <Pagination page={paged.page} totalPages={paged.totalPages} total={paged.total} pageSize={paged.pageSize} onPage={paged.setPage} unit="leases" />
       <AlertDialog
         open={clearing !== null}
         busy={busy}
@@ -245,6 +229,12 @@ export function DhcpLeases() {
         open={reserving !== null}
         onClose={() => setReserving(null)}
         title="Reserve Host"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setReserving(null)} disabled={busy}>Cancel</Button>
+            <Button variant="suggested" onClick={doReserve} disabled={resIP.trim() === '' || (resZone !== NO_ZONE && resDnsName.trim() === '')} busy={busy}>Reserve</Button>
+          </>
+        }
       >
         {reserving && (
           <div className="space-y-6">
@@ -277,11 +267,7 @@ export function DhcpLeases() {
             )}
           </div>
         )}
-        <div className="mt-6 flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setReserving(null)} disabled={busy}>Cancel</Button>
-          <Button onClick={doReserve} disabled={busy || resIP.trim() === '' || (resZone !== NO_ZONE && resDnsName.trim() === '')} variant="suggested">Reserve</Button>
-        </div>
       </Sheet>
-    </Card>
+    </TableGroup>
   )
 }

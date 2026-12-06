@@ -10,7 +10,7 @@ export function DhcpLogsPanel() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs tabs={DHCP_LOG_TABS} active={source} onChange={setSource} variant="pills" />
-        <LiveLogControls log={log} />
+        <LiveLogControls {...log} />
       </div>
 
       <LiveLogView log={log} waitingLabel={`Waiting for ${source} log output…`} />

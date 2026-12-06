@@ -1,7 +1,7 @@
 import { VRRPInstance } from '@/components/ha/types'
 import { VRRPPrependGroup } from '@/components/ha/VRRPTabParts/VRRPPrependGroup'
 import { checkIPOrCIDR } from '@/lib/validate'
-import { ComboRow, EntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { ComboRow, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
 import { SelectRow } from '@/components/ui/SelectRow'
 
 type VRRPBodyShape = {
@@ -18,8 +18,8 @@ export function VRRPBody({ v, ifaceNames, onChange }: VRRPBodyShape) {
       <PreferencesGroup description={v.friend ? `Derived from friend ${v.friend}; edits may be overwritten on the next sync` : undefined}>
         <EntryRow title="Name" value={v.name ?? ''} onChange={(e) => set('name', e.target.value)} placeholder="vrrp-gateway" />
         <SelectRow title="Interface" subtitle="Hosts the virtual IPs" value={v.interface} onChange={(val) => set('interface', val ?? '')} options={ifaceNames} placeholder="Select interface" />
-        <EntryRow title="VRRP ID" value={v.id || ''} onChange={(e) => set('id', Number(e.target.value) || 0)} placeholder="1" className="font-mono" />
-        <EntryRow title="Priority" value={v.priority || ''} onChange={(e) => set('priority', Number(e.target.value) || 0)} placeholder="100" className="font-mono" />
+        <IntegerEntryRow title="VRRP ID" optional min={1} max={255} value={v.id || null} onValueChange={(val) => set('id', val ?? 0)} placeholder="1" />
+        <IntegerEntryRow title="Priority" optional min={1} max={254} value={v.priority || null} onValueChange={(val) => set('priority', val ?? 0)} placeholder="100" />
         <SelectRow title="Transport" value={v.transport} onChange={(val) => set('transport', val)} options={ifaceNames} noneLabel="Same as interface" />
         <ComboRow title="Virtual IPs">
           <TagInput values={v.vips ?? []} onChange={(val) => set('vips', val)} placeholder="10.0.0.1/24" mono validate={checkIPOrCIDR} />
