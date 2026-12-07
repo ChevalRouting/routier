@@ -1,7 +1,7 @@
 import type { SystemInterfaceStatus } from '@/api'
 import { api } from '@/lib/client'
 import { CodeBlock } from '@/components/ui/CodeBlock'
-import { DetailRow, DetailSection, Dialog, NoticeBanner, Spinner } from 'cheval-ui'
+import { DetailHeader, DetailRow, DetailSection, NoticeBanner, Sheet, Spinner } from 'cheval-ui'
 import { Fragment, useEffect, useState } from 'react'
 
 type ValueShape = { value: unknown }
@@ -61,11 +61,10 @@ function Section({ title, fields }: SectionShape) {
 }
 
 export function InterfaceDetails({ name, onClose }: InterfaceDetailsShape) {
-  return <Dialog open onClose={onClose} title={`${name}, Interface status`} size="lg"
-    description="Live kernel state · refreshes every 5 seconds"
-  >
+  return <Sheet open onClose={onClose} title={name} inspector dirty={false}>
+    <DetailHeader subtitle="Live kernel state, refreshed every 5 seconds" />
     <InterfaceStatus key={name} name={name} />
-  </Dialog>
+  </Sheet>
 }
 
 function InterfaceStatus({ name }: InterfaceStatusShape) {

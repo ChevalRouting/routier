@@ -20,7 +20,7 @@ line when they are touched.
 | Banner | `NoticeBanner`, layout banners |
 | Toast | `toast` (Sonner) |
 | Alert dialog | `AlertDialog` |
-| Action dialog, secondary window | `Sheet` (editing), `Dialog` (read-only) |
+| Action dialog, secondary window | `Sheet` (editing, item details with `inspector`), `Dialog` (logs, results) |
 | Spinner | `Spinner` |
 
 ## Principles
@@ -144,8 +144,9 @@ that explains the interface is a sign the interface needs restructuring.
 
 ### Sheets and dialogs
 
-* `Sheet` edits or creates one entity; `Dialog` shows read-only information or
-  runs an action with options; `AlertDialog` confirms (see code-style.md for the
+* `Sheet` edits or creates one entity, or (with `inspector`) shows the details
+  of the item that was tapped; `Dialog` shows logs, diffs and results or runs
+  an action with options; `AlertDialog` confirms (see code-style.md for the
   per-feature choice).
 * Overlays open only in response to a user action, never unexpectedly.
 * The heading names the action or entity ("Add Neighbor", "Interface eth0").

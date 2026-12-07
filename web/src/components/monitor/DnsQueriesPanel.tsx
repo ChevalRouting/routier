@@ -1,5 +1,5 @@
 import { readEventStream } from '@/lib/eventStream'
-import { Badge, Button, DetailRow, DetailSection, Dialog, EmptyState, SearchInput, StatusChip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { Badge, Button, DetailRow, DetailSection, EmptyState, SearchInput, Sheet, StatusChip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
 import { Pause, Play, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -165,7 +165,7 @@ export function DnsQueriesPanel() {
         </Table>
       )}
 
-      <Dialog open={selected !== null} onClose={() => setSelected(null)} title={selected?.name ?? 'Query'}>
+      <Sheet open={selected !== null} onClose={() => setSelected(null)} title={selected?.name ?? 'Query'} inspector dirty={false}>
         {selected && (
           <DetailSection>
             <DetailRow label="Timestamp" mono>{selected.time || '–'}</DetailRow>
@@ -178,7 +178,7 @@ export function DnsQueriesPanel() {
             <DetailRow label="Raw" mono><span className="break-all">{selected.raw}</span></DetailRow>
           </DetailSection>
         )}
-      </Dialog>
+      </Sheet>
     </div>
   )
 }

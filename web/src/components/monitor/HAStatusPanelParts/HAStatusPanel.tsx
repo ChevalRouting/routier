@@ -1,5 +1,5 @@
 import type { TypesHAStatusResponse as HAStatusResponse, TypesVRRPInstanceStatus as VRRPInstanceStatus } from '@/api'
-import { VRRPInstanceDialog, vrrpInstanceKey } from '@/components/monitor/HAStatusPanel'
+import { VRRPInstanceSheet, vrrpInstanceKey } from '@/components/monitor/HAStatusPanel'
 import { OnActionChange } from '@/components/monitor/shared'
 import { api } from '@/lib/client'
 import { Badge, BreakdownRow, EmptyState, NoticeBanner, PreferencesGroup, ReloadButton, Row, Spinner, StateChip, StatusChip, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
@@ -107,7 +107,7 @@ export function HAStatusPanel({ onActionChange }: HAStatusPanelShape) {
         </>
       ) : null}
 
-      <VRRPInstanceDialog inst={selected} onClose={() => setSelected(null)} />
+      <VRRPInstanceSheet inst={selected} onClose={() => setSelected(null)} />
     </div>
   )
 }

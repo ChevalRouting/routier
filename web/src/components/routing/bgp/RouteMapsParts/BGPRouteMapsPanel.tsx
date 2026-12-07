@@ -2,7 +2,7 @@ import type { RenderImportedRouteMap } from '@/api'
 import { RouteMapForm, RouteMapRow } from '@/components/routing/bgp/RouteMaps'
 import { fromRecord, newId, toRecord } from '@/components/routing/shared'
 import { RouteMapEntry } from '@/components/routing/types'
-import { ImportedRouteMapDialog } from '@/components/routing/bgp/RouteMapsParts/ImportedRouteMapDialog'
+import { ImportedRouteMapSheet } from '@/components/routing/bgp/RouteMapsParts/ImportedRouteMapSheet'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
 import { useSectionAction } from '@/components/routing/sectionAction'
@@ -150,7 +150,7 @@ export function BGPRouteMapsPanel({
         </PreferencesGroup>
       )}
 
-      {importedOpen && <ImportedRouteMapDialog map={importedOpen} onClose={() => setImportedOpen(null)} />}
+      {importedOpen && <ImportedRouteMapSheet map={importedOpen} onClose={() => setImportedOpen(null)} />}
 
       <Dialog
         open={creating}

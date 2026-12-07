@@ -2,7 +2,7 @@ import type { RenderImportedPrefixList } from '@/api'
 import { PrefixListForm, PrefixListRow } from '@/components/routing/bgp/PrefixLists'
 import { newId } from '@/components/routing/shared'
 import { PrefixEntry } from '@/components/routing/types'
-import { ImportedPrefixListDialog } from '@/components/routing/bgp/PrefixListsParts/ImportedPrefixListDialog'
+import { ImportedPrefixListSheet } from '@/components/routing/bgp/PrefixListsParts/ImportedPrefixListSheet'
 import { api } from '@/lib/client'
 import { useFetch } from '@/lib/useFetch'
 import { useSectionAction } from '@/components/routing/sectionAction'
@@ -133,7 +133,7 @@ export function BGPPrefixListsPanel({
         </PreferencesGroup>
       )}
 
-      {importedOpen && <ImportedPrefixListDialog list={importedOpen} onClose={() => setImportedOpen(null)} />}
+      {importedOpen && <ImportedPrefixListSheet list={importedOpen} onClose={() => setImportedOpen(null)} />}
 
       <Dialog
         open={creating}

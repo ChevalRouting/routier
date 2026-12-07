@@ -2,7 +2,7 @@ import { selfApi } from '@/lib/client'
 import { signInFromHub } from '@/lib/hubSession'
 import { SELF, switchInstance } from '@/lib/instance'
 import { setToken } from '@/lib/utils'
-import { LoginForm, PreferencesGroup, Spinner, SwitchRow } from 'cheval-ui'
+import { Label, LoginForm, Spinner, Switch } from 'cheval-ui'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { hubSaveCredential, inHub } from 'winterboard-client'
@@ -45,13 +45,16 @@ export default function Login() {
   if (checking) return <Spinner />
 
   return (
-    <>
-      <LoginForm onSubmit={handleSubmit} />
+    <LoginForm onSubmit={handleSubmit}>
       {hub && (
-        <PreferencesGroup className="mt-4">
-          <SwitchRow title="Remember in Winterboard" subtitle="Sign in automatically next time" checked={remember} onCheckedChange={setRemember} />
-        </PreferencesGroup>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <Label htmlFor="hub-remember">Remember in Winterboard</Label>
+            <p id="hub-remember-description" className="text-xs text-muted-foreground">Sign in automatically next time</p>
+          </div>
+          <Switch id="hub-remember" aria-describedby="hub-remember-description" checked={remember} onCheckedChange={setRemember} />
+        </div>
       )}
-    </>
+    </LoginForm>
   )
 }

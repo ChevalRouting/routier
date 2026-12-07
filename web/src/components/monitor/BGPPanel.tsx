@@ -3,7 +3,7 @@ import { BGPPeerGroup, BGPPeerHealth, groupBGPPeers, peerHealth } from '@/compon
 import { BGPNeighbor, RoutingConfig, WgIface } from '@/components/routing/overview/types'
 import { api } from '@/lib/client'
 import { CodeBlock } from '@/components/ui/CodeBlock'
-import { Dialog, EmptyState, ReloadButton, Spinner, StatStrip, StatusChip, type StatusIntent, TableGroup } from 'cheval-ui'
+import { DetailHeader, DetailRow, DetailSection, EmptyState, ReloadButton, Sheet, Spinner, StateChip, StatStrip, StatusChip, type StatusIntent, TableGroup } from 'cheval-ui'
 import { useCallback, useEffect, useState } from 'react'
 import { BGPSessionTable } from './BGPSessionTable'
 import { OnActionChange } from './shared'
@@ -80,6 +80,7 @@ export function BGPPanel({ onActionChange }: BGPPanelShape) {
   const groups = groupBGPPeers(sessionNeighbors(peers, neighbors), wireguard, peers)
   const routers = groups.filter((g) => g.sessions.length > 1)
   const others = groups.filter((g) => g.sessions.length === 1).flatMap((g) => g.sessions)
+  const selectedPeer = selected === null ? undefined : peers.find((p) => p.address.split('%')[0] === selected.split('%')[0])
 
   return (
     <div className="space-y-6">
@@ -108,11 +109,24 @@ export function BGPPanel({ onActionChange }: BGPPanelShape) {
         </TableGroup>
       )}
 
-      <Dialog open={selected !== null} onClose={() => setSelected(null)} title={selected ? `BGP neighbor ${selected}` : 'BGP neighbor'} size="lg">
-        {detailLoading
-          ? <Spinner />
-          : <CodeBlock>{detail || 'No output.'}</CodeBlock>}
-      </Dialog>
+      <Sheet open={selected !== null} onClose={() => setSelected(null)} title={selected ?? 'BGP Neighbor'} inspector dirty={false}>
+        {selected !== null && (
+          <>
+            <DetailHeader subtitle={selectedPeer?.description} status={selectedPeer && <StateChip state={selectedPeer.state} />} />
+            {selectedPeer && (
+              <DetailSection>
+                <DetailRow label="Remote AS" mono>AS{selectedPeer.asn}</DetailRow>
+                <DetailRow label="Uptime" mono>{selectedPeer.uptime || '-'}</DetailRow>
+                <DetailRow label="Prefixes Received">{selectedPeer.prefixes}</DetailRow>
+                <DetailRow label="Messages">{selectedPeer.msg_rcvd} received, {selectedPeer.msg_sent} sent</DetailRow>
+              </DetailSection>
+            )}
+            <DetailSection title="Neighbor Output">
+              {detailLoading ? <Spinner /> : <CodeBlock className="rounded-none bg-transparent [box-shadow:none]">{detail || 'No output.'}</CodeBlock>}
+            </DetailSection>
+          </>
+        )}
+      </Sheet>
     </div>
   )
 }

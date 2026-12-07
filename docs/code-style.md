@@ -63,14 +63,20 @@ UI rules, adapted from the GNOME HIG, live in [ui-guidelines.md](ui-guidelines.m
 * Follow Adwaita/GNOME patterns with the existing primitives.
 * Use Cheval UI `Sheet` for creating or editing an entity, including DHCP
   reservations and friend tunnels. Keep the form and its actions in the sheet.
-* Use Cheval UI `Dialog` (a modal) for read-only information such as monitoring
-  details, logs, diffs, exports, and results, and for action confirmations.
-  Use `AlertDialog` for destructive confirmations. An entity being editable
-  elsewhere does not make its read-only monitoring details an editor. Filters,
-  export options, and confirmation controls do not turn a modal into an editor.
+* Tapping an item to see its details (a lease, a query, a BGP neighbor, an
+  interface's status, a VRRP instance, a probe, an imported policy) opens a
+  Cheval UI `Sheet` with `inspector`, filled with `DetailHeader`,
+  `DetailSection`, `DetailRow` and `DetailActions`. It is a bottom sheet on
+  phones and an inspector beside the list on wide screens. Do not expand rows
+  inline or navigate to a page only to show details.
+* Use Cheval UI `Dialog` (a modal) for logs, diffs, exports, and results, and
+  for action confirmations. Use `AlertDialog` for destructive confirmations.
+  An entity being editable elsewhere does not make its read-only details an
+  editor. Filters, export options, and confirmation controls do not turn a
+  modal into an editor.
 * Choose the overlay by the current interaction, consistently across features:
-  BGP neighbor status and interface status use modals; BGP neighbor configuration
-  and interface configuration use sheets. Navigation drawers follow the shell's
+  BGP neighbor status and interface status use detail sheets; BGP neighbor
+  configuration and interface configuration use editing sheets. Navigation drawers follow the shell's
   responsive navigation pattern.
 * Switch ports are the exception: clicking a port opens one modal that shows its
   status and edits its role, VLANs and bond, so a click never chains a modal into

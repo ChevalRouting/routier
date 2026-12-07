@@ -1,10 +1,49 @@
 import type { DhcpLeaseView as DhcpLeaseRow, KeaSubnet } from '@/api'
 import { DnsServerSection, LeaseFamily, NO_ZONE, forwardZoneNames, subnetService } from '@/components/monitor/DhcpPanel'
 import { api } from '@/lib/client'
-import { AlertDialog, Badge, Button, ComboRow, EmptyState, EntryRow, type MenuSections, NoticeBanner, Pagination, PreferencesGroup, ReloadButton, Row, SearchInput, Segmented, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, Spinner, Table, TableActionsCell, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
+import { AlertDialog, Badge, Button, ComboRow, DetailAction, DetailActions, DetailHeader, DetailRow, DetailSection, EmptyState, EntryRow, type MenuSections, NoticeBanner, Pagination, PreferencesGroup, ReloadButton, Row, SearchInput, Segmented, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, Spinner, Table, TableActionsCell, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow, usePagination } from 'cheval-ui'
 import { Pin, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+
+type LeaseDetailShape = {
+  lease: DhcpLeaseRow
+  subnet?: string
+  busy: boolean
+  onReserve: () => void
+  onClear: () => void
+}
+
+function leaseKey(lease: DhcpLeaseRow): string {
+  return `${lease.service}-${lease.ip_address}`
+}
+
+function leaseClient(lease: DhcpLeaseRow): string {
+  return lease.service === 'dhcp6' ? lease.duid : (lease.hw_address || lease.duid || '')
+}
+
+function LeaseDetail({ lease, subnet, busy, onReserve, onClear }: LeaseDetailShape) {
+  return (
+    <>
+      <DetailHeader
+        subtitle={lease.hostname || undefined}
+        status={<Badge variant={lease.reserved ? 'info' : 'neutral'}>{lease.reserved ? 'Reservation' : 'Dynamic'}</Badge>}
+      />
+      <DetailSection>
+        <DetailRow label="Family">{lease.service === 'dhcp6' ? 'IPv6' : 'IPv4'}</DetailRow>
+        {subnet && <DetailRow label="Subnet" mono>{subnet}</DetailRow>}
+        <DetailRow label={lease.service === 'dhcp6' ? 'DUID' : 'MAC'} mono>{leaseClient(lease) || '-'}</DetailRow>
+        {lease.service !== 'dhcp6' && lease.duid && <DetailRow label="DUID" mono>{lease.duid}</DetailRow>}
+        <DetailRow label="Hostname">{lease.hostname || '-'}</DetailRow>
+        <DetailRow label="Expires">{lease.expire > 0 ? new Date(lease.expire * 1000).toLocaleString() : '-'}</DetailRow>
+      </DetailSection>
+      <DetailActions>
+        {!lease.reserved && <DetailAction icon={<Pin className="h-4 w-4" aria-hidden="true" />} disabled={busy} onClick={onReserve}>Reserve…</DetailAction>}
+        <DetailAction destructive icon={<Trash2 className="h-4 w-4" aria-hidden="true" />} disabled={busy} onClick={onClear}>Clear Lease…</DetailAction>
+      </DetailActions>
+    </>
+  )
+}
 
 export function DhcpLeases() {
   const [q, setQ] = useState('')
@@ -17,6 +56,7 @@ export function DhcpLeases() {
   const [subnetKey, setSubnetKey] = useState('all')
   const [busy, setBusy] = useState(false)
   const [clearing, setClearing] = useState<string | null>(null)
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [reserving, setReserving] = useState<DhcpLeaseRow | null>(null)
   const [resIP, setResIP] = useState('')
   const [resHostname, setResHostname] = useState('')
@@ -132,6 +172,11 @@ export function DhcpLeases() {
     (subnetKey === 'all' || `${l.service}:${l.subnet_id}` === subnetKey),
   )
   const paged = usePagination(filtered, 15)
+  const selected = selectedKey === null ? undefined : rows.find((l) => leaseKey(l) === selectedKey)
+  const selectedSubnet = selected && subnets.find((sub) => `${subnetService(sub.subnet)}:${sub.id}` === `${selected.service}:${selected.subnet_id}`)?.subnet
+
+  const reserveSelected = () => { if (!selected) return; setSelectedKey(null); void openReserve(selected) }
+  const clearSelected = () => { if (!selected) return; setSelectedKey(null); setClearing(selected.ip_address) }
 
   const handleConfirm = () => { const ip = clearing; setClearing(null); if (ip) doClear(ip) }
 
@@ -194,9 +239,9 @@ export function DhcpLeases() {
                   [{ key: 'clear', label: 'Clear Lease…', icon: Trash2, destructive: true, disabled: busy, onSelect: () => setClearing(ip) }],
                 ]
                 return (
-                  <TableRow key={`${l.service}-${ip}`} rowMenu={menu}>
+                  <TableRow key={leaseKey(l)} openLabel={ip} selected={selectedKey === leaseKey(l)} onClick={() => setSelectedKey(leaseKey(l))} rowMenu={menu}>
                     <TableCell data-title className="font-mono whitespace-nowrap">{ip}</TableCell>
-                    <TableCell className="font-mono text-xs whitespace-nowrap">{l.service === 'dhcp6' ? l.duid : (l.hw_address || l.duid || '')}</TableCell>
+                    <TableCell className="font-mono text-xs whitespace-nowrap">{leaseClient(l)}</TableCell>
                     <TableCell>{l.hostname || <span className="text-muted-foreground">-</span>}</TableCell>
                     <TableCell>
                       <Badge variant={l.reserved ? 'info' : 'neutral'}>
@@ -211,6 +256,10 @@ export function DhcpLeases() {
           </Table>
         )}
         <Pagination page={paged.page} totalPages={paged.totalPages} total={paged.total} pageSize={paged.pageSize} onPage={paged.setPage} unit="leases" />
+      <Sheet open={selected !== undefined} onClose={() => setSelectedKey(null)} title={selected?.ip_address ?? 'Lease'} inspector dirty={false}>
+        {selected && <LeaseDetail lease={selected} subnet={selectedSubnet} busy={busy} onReserve={reserveSelected} onClear={clearSelected} />}
+      </Sheet>
+
       <AlertDialog
         open={clearing !== null}
         busy={busy}

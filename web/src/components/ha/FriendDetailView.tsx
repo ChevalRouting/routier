@@ -1,5 +1,5 @@
 import { ValueNode } from '@/components/ConfigView'
-import { Button, Dialog, EmptyState, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
+import { Button, EmptyState, Sheet, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'cheval-ui'
 import { useState } from 'react'
 
 type TABSShape = { key: Tab; label: string }
@@ -10,7 +10,7 @@ type WgTableShape = { entries: [string, WgInstance][] }
 
 type TunTableShape = { entries: [string, TunInstance][] }
 
-type ConfigDialogShape = { name: string | null; value: unknown; onClose: () => void }
+type ConfigSheetShape = { name: string | null; value: unknown; onClose: () => void }
 
 export function LoadingState({ error, onRetry }: LoadingStateShape) {
   if (!error) return <Spinner />
@@ -42,11 +42,11 @@ export interface WgInstance {
   peers?: WgPeer[]
 }
 
-function ConfigDialog({ name, value, onClose }: ConfigDialogShape) {
+function ConfigSheet({ name, value, onClose }: ConfigSheetShape) {
   return (
-    <Dialog open={name !== null} onClose={onClose} title={name ?? ''} size="lg">
+    <Sheet open={name !== null} onClose={onClose} title={name ?? ''} inspector dirty={false}>
       {name !== null && <ValueNode val={value} depth={1} />}
-    </Dialog>
+    </Sheet>
   )
 }
 
@@ -80,7 +80,7 @@ export function WgTable({ entries }: WgTableShape) {
           ))}
         </TableBody>
       </Table>
-      <ConfigDialog name={open} value={entries.find(([n]) => n === open)?.[1]} onClose={() => setOpen(null)} />
+      <ConfigSheet name={open} value={entries.find(([n]) => n === open)?.[1]} onClose={() => setOpen(null)} />
     </>
   )
 }
@@ -121,7 +121,7 @@ export function TunTable({ entries }: TunTableShape) {
           ))}
         </TableBody>
       </Table>
-      <ConfigDialog name={open} value={entries.find(([n]) => n === open)?.[1]} onClose={() => setOpen(null)} />
+      <ConfigSheet name={open} value={entries.find(([n]) => n === open)?.[1]} onClose={() => setOpen(null)} />
     </>
   )
 }
