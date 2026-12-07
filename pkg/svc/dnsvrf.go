@@ -1,6 +1,7 @@
 package svc
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -84,21 +85,29 @@ func dnsVRFPID(path string) (int, error) {
 		return 0, fmt.Errorf("invalid DNS pid file %s", path)
 	}
 
-	if err := syscall.Kill(pid, 0); err == syscall.ESRCH {
+	if err := signalProcess(pid, 0); errors.Is(err, syscall.ESRCH) {
 		return 0, nil
 	}
 
-	data, err = os.ReadFile(fmt.Sprintf("/proc/%d/cmdline", pid))
+	cmdline, err := os.ReadFile(filepath.Join(procRoot, strconv.Itoa(pid), "cmdline"))
+	if os.IsNotExist(err) {
+		return 0, nil
+	}
+
 	if err != nil {
 		return 0, err
 	}
 
-	conf := filepath.Join(filepath.Dir(filepath.Dir(path)), "named.conf")
-	if !strings.Contains(string(data), "named\x00") || !strings.Contains(string(data), "-c\x00"+conf+"\x00") {
-		return 0, fmt.Errorf("pid file %s does not identify its resolver", path)
+	if !namedServes(cmdline, filepath.Join(filepath.Dir(filepath.Dir(path)), "named.conf")) {
+		return 0, nil
 	}
 
 	return pid, nil
+}
+
+func namedServes(cmdline []byte, conf string) bool {
+	args := string(cmdline)
+	return strings.Contains(args, "named\x00") && strings.Contains(args, "-c\x00"+conf+"\x00")
 }
 
 func stopDNSVRF(path string) error {
@@ -138,7 +147,7 @@ func applyDNSVRF(name string, server *config.DNSServer) error {
 	}
 
 	if pid > 0 {
-		return syscall.Kill(pid, syscall.SIGHUP)
+		return signalProcess(pid, syscall.SIGHUP)
 	}
 
 	threads := server.Threads
