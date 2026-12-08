@@ -114,7 +114,7 @@ export function PackagesTab({ onStateChange }: PackagesTabShape) {
   return (
     <div className="space-y-6">
       <PreferencesGroup title="Network">
-        <ComboRow title="VRF" subtitle="dns.nameservers must include a server reachable in this VRF">
+        <ComboRow title="VRF" subtitle="Needs a nameserver reachable in this VRF">
           <Select value={draft.vrf || NO_VRF} onValueChange={(v) => patch({ vrf: v === NO_VRF ? undefined : v })}>
             <SelectTrigger className="font-mono"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -124,12 +124,12 @@ export function PackagesTab({ onStateChange }: PackagesTabShape) {
           </Select>
         </ComboRow>
         <EntryRow title="Proxy" value={draft.proxy ?? ''} onChange={(e) => patch({ proxy: e.target.value })} placeholder="Optional" error={validateHTTP(draft.proxy?.trim() ?? '')} autoComplete="off" className="font-mono" />
-        <IntegerEntryRow title="Timeout" optional min={1} value={draft.timeout ?? null} onValueChange={(v) => patch({ timeout: v ?? undefined })} placeholder="apk default (60)" suffix="s" className="font-mono" />
-        <SwitchRow title="Package Cache" subtitle="Keeps downloaded packages in /var/cache/apk" checked={!!draft.cache} onCheckedChange={(v) => patch({ cache: v || undefined })} />
+        <IntegerEntryRow title="Timeout" optional min={1} value={draft.timeout ?? null} onValueChange={(v) => patch({ timeout: v ?? undefined })} placeholder="60" suffix="s" className="font-mono" />
+        <SwitchRow title="Package Cache" checked={!!draft.cache} onCheckedChange={(v) => patch({ cache: v || undefined })} />
       </PreferencesGroup>
 
       <PreferencesGroup title="Repositories">
-        <SwitchRow title="Manage Repositories" subtitle="Replaces /etc/apk/repositories on apply" checked={!!repos} onCheckedChange={toggleRepos} />
+        <SwitchRow title="Manage Repositories" subtitle="Replaces the repository list on apply" checked={!!repos} onCheckedChange={toggleRepos} />
         {repos && (
           <>
             <EntryRow title="Alpine Mirror" value={repos.mirror ?? ''} onChange={(e) => patchRepos({ mirror: e.target.value })} placeholder={DEFAULT_MIRROR} error={validateHTTP(repos.mirror?.trim() ?? '')} className="font-mono" />
@@ -156,7 +156,7 @@ export function PackagesTab({ onStateChange }: PackagesTabShape) {
       )}
 
       {keyNames.length > 0 && (
-        <PreferencesGroup title="Trusted Keys" description="Written to /etc/apk/keys; add keys in the configuration file">
+        <PreferencesGroup title="Trusted Keys" description="Add keys in the configuration file">
           {keyNames.map((name) => (
             <Row key={name} title={<span className="font-mono">{name}.rsa.pub</span>}>
               <Button variant="ghost" size="icon" onClick={() => removeKey(name)} aria-label={`Remove ${name}`} title="Remove Key" className="text-muted-foreground hover:text-destructive">

@@ -129,7 +129,7 @@ export default function Firewall() {
               vars={acVars}
               errorLines={errorLinesFor('defines')} />
             <p className="text-xs text-muted-foreground">
-              Raw nft <code>define</code> lines, emitted before the ruleset
+              nft <code>define</code> lines, available in every chain
             </p>
           </div>
         ) : chainMeta ? (

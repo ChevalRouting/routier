@@ -56,13 +56,13 @@ export function BackupTab({ onChanged }: BackupTabShape) {
       <PreferencesGroup title="Export">
         <Row
           title="Export Backup"
-          subtitle="Downloads a .bin archive (zstd) of the config and referenced files (nftables, WireGuard keys, template overrides). It contains private keys"
+          subtitle="Downloads the configuration and the files it references, private keys included"
         >
           <Button variant="outline" onClick={doExport} busy={exporting}>Export Backup</Button>
         </Row>
       </PreferencesGroup>
       <PreferencesGroup title="Import">
-        <Row title="Import Backup" subtitle="Restores and applies a .bin archive; confirm within the watchdog window to keep it">
+        <Row title="Import Backup" subtitle="Restores and applies a backup; confirm the changes in time to keep them">
           <input ref={fileRef} type="file" accept=".bin" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f) }} />
           <Button variant="outline" onClick={() => fileRef.current?.click()} busy={importing}>Import Backup…</Button>

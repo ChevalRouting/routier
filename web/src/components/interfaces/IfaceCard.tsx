@@ -21,7 +21,7 @@ export function IfaceCard({ name, iface, nic, hasVrrp, onEdit, onDelete }: Iface
         )}
         <span className="truncate font-mono text-sm font-semibold">{name}</span>
         {nic && nic.name !== name && (
-          <span className="shrink-0 font-mono text-xs text-muted-foreground" title="kernel device">→ {nic.name}</span>
+          <span className="shrink-0 font-mono text-xs text-muted-foreground" title="Device">→ {nic.name}</span>
         )}
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <Badge variant="secondary" className="font-mono">{iface.type || 'physical'}</Badge>

@@ -94,7 +94,7 @@ export default function UpdatesPanel({ onActionChange }: UpdatesPanelShape) {
           </Row>
         )}
 
-        {live && <Row title="Live Image" subtitle="Running from the live image. Updates require a disk install (run setup-routier)." />}
+        {live && <Row title="Live Image" subtitle="Updates require installing Routier to a disk" />}
 
         {updates && !live && (
           <Row

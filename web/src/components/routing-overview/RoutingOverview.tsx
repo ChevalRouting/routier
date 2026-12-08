@@ -279,7 +279,7 @@ export default function RoutingOverview() {
     ...(routing?.bgp ? [{ key: 'bgp', label: 'BGP', value: `AS${routing.bgp.asn}`, caption: `${plural(routing.bgp.neighbors?.length ?? 0, 'neighbor')}${routing.bgp.router_id ? ` · ID ${routing.bgp.router_id}` : ''}` }] : []),
     ...(routing?.ospf ? [{ key: 'ospf', label: 'OSPF Areas', value: routing.ospf.areas?.length ?? 0, caption: `${plural(ospfNeighbors, 'live neighbor')}${routing.ospf.router_id ? ` · ID ${routing.ospf.router_id}` : ''}` }] : []),
     ...(routing?.ospf6 ? [{ key: 'ospf6', label: 'OSPFv3 Areas', value: routing.ospf6.areas?.length ?? 0, caption: routing.ospf6.router_id ? `ID ${routing.ospf6.router_id}` : undefined }] : []),
-    ...((routing?.static?.length ?? 0) > 0 ? [{ key: 'static', label: 'Static Routes', value: routing!.static!.length, caption: 'Kernel-managed (proto routier)' }] : []),
+    ...((routing?.static?.length ?? 0) > 0 ? [{ key: 'static', label: 'Static Routes', value: routing!.static!.length }] : []),
     ...(kernelRoutes.length > 0 ? [{ key: 'default', label: 'Default Routes', value: kernelRoutes.length }] : []),
     ...(vrfCount > 0 ? [{ key: 'vrfs', label: 'VRFs', value: vrfCount, caption: `${Object.values(routing?.vrfs ?? {}).filter((v) => v.bgp || v.ospf || v.ospf6).length} with routing protocols` }] : []),
     ...(tunnelCount > 0 ? [{ key: 'tunnels', label: 'Tunnels', value: tunnelCount }] : []),

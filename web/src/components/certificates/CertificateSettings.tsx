@@ -155,7 +155,7 @@ export function CertificateSettings({ onStateChange }: CertificateSettingsShape)
     <div className="max-w-3xl space-y-6">
       {status.latest?.error && <NoticeBanner intent="danger">{status.latest.error}</NoticeBanner>}
 
-      <PreferencesGroup title="Certificate" description={mode === 'self-signed' ? 'Served by the web UI and API. Generated in /var/lib/routier; browsers warn until it is trusted' : 'Served by the web UI and API'}>
+      <PreferencesGroup title="Certificate" description={mode === 'self-signed' ? 'Served by the web UI and API; browsers warn until it is trusted' : 'Served by the web UI and API'}>
         <Row title="Source">
           <Segmented value={mode} onChange={edit(setMode)} options={MODE_OPTIONS} />
         </Row>
@@ -181,7 +181,7 @@ export function CertificateSettings({ onStateChange }: CertificateSettingsShape)
       </PreferencesGroup>
 
       {mode === 'acme' && (
-        <PreferencesGroup title="ACME" description="Certificates are requested on apply and renewed 30 days before expiry">
+        <PreferencesGroup title="ACME" description="Requested on apply and renewed before expiry">
           <EntryRow
             title="Directory"
             value={directory}

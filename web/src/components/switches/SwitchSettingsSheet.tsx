@@ -91,7 +91,7 @@ export function SwitchSettingsSheet({ name, definition, model, onChange, onCrede
           <EntryRow title="Switch Uplink Port" value={uplink} onChange={(e) => setUplink(e.target.value)} className="font-mono" />
         </PreferencesGroup>
         {model && model.credentials.length > 0 && (
-          <PreferencesGroup title="Credentials" description="Sealed in the Routier database, never written to the configuration; empty keeps the current ones">
+          <PreferencesGroup title="Credentials" description="Never written to the configuration; empty keeps the current ones">
             <CredentialFields fields={model.credentials} values={credentials} onChange={handleCredential} />
           </PreferencesGroup>
         )}

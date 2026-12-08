@@ -157,9 +157,9 @@ export function SSHVRFInstances({ instances, vrfNames, ifaces, mainPort, onChang
   return (
     <>
       {names.length === 0 ? (
-        <EmptyState title="No VRF Instances" message="The main sshd serves the default VRF only" action={<Button variant="outline" onClick={handleAddNew} disabled={available.length === 0}>Add Instance…</Button>} />
+        <EmptyState title="No VRF Instances" message="SSH serves the default VRF only" action={<Button variant="outline" onClick={handleAddNew} disabled={available.length === 0}>Add Instance…</Button>} />
       ) : (
-        <PreferencesGroup title="VRF Instances" description="Each runs its own sshd; the main sshd keeps serving the default VRF" header={addButton}>
+        <PreferencesGroup title="VRF Instances" description="Each serves one VRF, alongside the default VRF" header={addButton}>
           {names.map((name) => (
             <SSHVRFRow key={name} name={name} instance={instances[name] ?? {}} onEdit={() => setOpenName(name)} onDelete={() => remove(name)} />
           ))}

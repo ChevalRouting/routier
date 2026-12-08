@@ -28,7 +28,6 @@ export function NAT64Panel({ available, subnets, onChange }: NAT64PanelProps) {
     onChange(subnets.filter((subnet) => subnet.key !== key))
     if (selected === key) setSelected(null)
   }
-  const description = 'Enable IPv6 clients to reach IPv4 through Jool. Each instance has its own translation prefix, discovered through PREF64 router advertisements.'
 
   return (
     <div className="space-y-6">
@@ -37,13 +36,11 @@ export function NAT64Panel({ available, subnets, onChange }: NAT64PanelProps) {
         <EmptyState
           icon={<Shuffle />}
           title="No NAT64 Subnets"
-          message={description}
           action={<Button variant="outline" onClick={add} disabled={!available}><Plus className="h-4 w-4" aria-hidden="true" />Add Subnet…</Button>}
         />
       ) : (
         <PreferencesGroup
           title="NAT64 Subnets"
-          description={description}
           header={<Button variant="ghost" size="sm" onClick={add} disabled={!available}><Plus className="h-4 w-4" aria-hidden="true" />Add Subnet…</Button>}
         >
           {subnets.map((subnet) => (

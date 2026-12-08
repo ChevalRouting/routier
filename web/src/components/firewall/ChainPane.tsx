@@ -48,7 +48,7 @@ export function ChainPane({ meta, chain, onChange, varNames, acVars, errorLines 
         vars={acVars}
         errorLines={errorLines} />
       <p className="text-xs text-muted-foreground">
-        Appended to <code>table inet routier</code> after the automatic and structured rules
+        Evaluated after the automatic and structured rules
       </p>
 
       <div>

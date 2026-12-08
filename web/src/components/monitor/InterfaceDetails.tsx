@@ -62,7 +62,7 @@ function Section({ title, fields }: SectionShape) {
 
 export function InterfaceDetails({ name, onClose }: InterfaceDetailsShape) {
   return <Sheet open onClose={onClose} title={name} inspector dirty={false}>
-    <DetailHeader subtitle="Live kernel state, refreshed every 5 seconds" />
+    <DetailHeader subtitle="Refreshed every 5 seconds" />
     <InterfaceStatus key={name} name={name} />
   </Sheet>
 }

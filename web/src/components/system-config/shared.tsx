@@ -43,7 +43,7 @@ export function HostnameTab({ onStateChange }: HostnameTabShape) {
 
   return (
     <div className="max-w-3xl">
-      <PreferencesGroup description="Written to /etc/hostname on apply">
+      <PreferencesGroup>
         <EntryRow
           id="hostname"
           title="Hostname"

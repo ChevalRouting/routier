@@ -52,7 +52,7 @@ export default function UserDetail() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={name} description="System user account" back={BACK} action={
+      <PageHeader title={name} back={BACK} action={
         <div className="flex items-center gap-2">
           <DraftControls isDirty={isDirty} saving={saving} onClick={() => save(users)} onCancel={handleCancel} />
           <MenuButton label="More Actions" sections={[[{ key: 'delete', label: 'Delete User', icon: Trash2, destructive: true, onSelect: () => { void remove() } }]]}>

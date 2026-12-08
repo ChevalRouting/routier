@@ -110,7 +110,7 @@ export function DnsPanel({ onActionChange }: DnsPanelProps) {
   if (loading) return <Spinner />
 
   if (!summary) {
-    return <EmptyState title="No DNS Server" message="Enable dns.server to run a local name server" />
+    return <EmptyState title="No DNS Server" message="Enable the DNS server under DNS › Resolver" />
   }
 
   const zones = summary.overview?.zones ?? []
@@ -173,7 +173,7 @@ export function DnsPanel({ onActionChange }: DnsPanelProps) {
           </Table>
         )}
         {zones.some((z) => !z.answered) && running && (
-          <NoticeBanner intent="warning">A declared zone that is not answering usually failed to load. Check the named log.</NoticeBanner>
+          <NoticeBanner intent="warning">A declared zone that is not answering usually failed to load; check the system log</NoticeBanner>
         )}
       </TableGroup>
 

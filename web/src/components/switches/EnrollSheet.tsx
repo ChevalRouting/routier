@@ -99,10 +99,10 @@ export function EnrollSheet({ candidate, models, interfaces, taken, onEnroll, on
             choices={[{ value: NO_INTERFACE, label: 'Not set' }, ...interfaces.map((option) => ({ value: option, label: option }))]}
             onChange={setIface}
           />
-          <EntryRow title="Switch Uplink Port" value={uplink} onChange={(e) => setUplink(e.target.value)} help="Port of the switch facing this routier" className="font-mono" />
+          <EntryRow title="Switch Uplink Port" value={uplink} onChange={(e) => setUplink(e.target.value)} help="Port of the switch facing this router" className="font-mono" />
         </PreferencesGroup>
         {model && (
-          <PreferencesGroup title="Credentials" description="Stored now, sealed in the routier database">
+          <PreferencesGroup title="Credentials" description="Stored immediately, never written to the configuration">
             <CredentialFields fields={model.credentials} values={credentials} onChange={(key, value) => setCredentials((current) => ({ ...current, [key]: value }))} />
           </PreferencesGroup>
         )}

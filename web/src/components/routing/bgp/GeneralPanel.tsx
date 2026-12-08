@@ -23,7 +23,7 @@ export function BGPGeneralPanel({
     { key: 'no_ebgp_requires_policy', label: 'No eBGP Requires Policy', desc: 'Allow eBGP sessions without explicit route policies' },
     { key: 'no_default_ipv4_unicast', label: 'No Default IPv4 Unicast', desc: 'Disable IPv4 unicast as the default address family' },
     { key: 'no_import_check', label: 'No Import Check', desc: 'Do not check that the nexthop is reachable' },
-    { key: 'no_rib', label: 'No RIB (route reflector)', desc: 'Do not install BGP routes into zebra or the kernel FIB' },
+    { key: 'no_rib', label: 'No RIB (route reflector)', desc: 'Do not install BGP routes into the FIB' },
   ]
   return (
     <div className="space-y-6">

@@ -26,7 +26,7 @@ export function ZoneEditor({ zone, onChange, zones, onZonesChange }: ZoneEditorS
   return (
     <div className="space-y-6">
       <PreferencesGroup
-        description={glueMissing ? 'A nameserver inside this zone has no A or AAAA record; BIND rejects the zone without one' : undefined}
+        description={glueMissing ? 'A nameserver inside this zone has no A or AAAA record; the zone does not load without one' : undefined}
       >
         <EntryRow title="Zone" value={zone.name} onChange={(e) => onChange({ ...zone, name: e.target.value })} className="font-mono" />
         <EntryRow title="Label" value={zone.label ?? ''} onChange={(e) => onChange({ ...zone, label: e.target.value || undefined })} placeholder="Shown instead of the zone name" />

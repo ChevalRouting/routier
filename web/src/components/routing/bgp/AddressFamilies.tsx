@@ -79,7 +79,7 @@ export function BGPAddressFamiliesPanel({
             </PreferencesGroup>
 
             {isUnicast && (
-              <PreferencesGroup title="Kernel Routes" description="Route map applied when BGP routes are installed, such as set src to a loopback">
+              <PreferencesGroup title="Kernel Routes" description="Applied when BGP routes are installed">
                 <NameChoiceRow title="Kernel Route Map" value={open.kernel_route_map} onChange={(v) => set({ kernel_route_map: v })} names={routeMapNames} />
               </PreferencesGroup>
             )}

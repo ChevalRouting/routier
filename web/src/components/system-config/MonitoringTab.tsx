@@ -74,7 +74,6 @@ export function MonitoringTab({ onStateChange }: MonitoringTabShape) {
       <PreferencesGroup title="Link-Layer Discovery" description="Discovered devices appear in Monitoring › Network › Neighbors">
         <SwitchRow
           title="LLDP / CDP"
-          subtitle="Run lldpd"
           checked={!!lldp.enabled}
           onCheckedChange={(v) => patchLldp({ enabled: v })}
         />
@@ -91,7 +90,7 @@ export function MonitoringTab({ onStateChange }: MonitoringTabShape) {
             />
             <SwitchRow
               title="Advertise This Router"
-              subtitle="When off, lldpd only listens"
+              subtitle="When off, only listens"
               checked={!!lldp.transmit}
               onCheckedChange={(v) => patchLldp({ transmit: v })}
             />

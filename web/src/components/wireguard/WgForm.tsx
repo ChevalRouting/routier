@@ -107,7 +107,7 @@ export function WgForm({ name, iface, vrfNames, onChange, onNameChange }: WgForm
           onChange={(v) => switchVrf(v || undefined)}
         />
         <SwitchRow title="Allow Inbound"
-          subtitle="Open this interface's listen port in the firewall (routier input chain)"
+          subtitle="Open this interface's listen port in the firewall"
           checked={iface.allow_inbound ?? false}
           onCheckedChange={(v) => set('allow_inbound', v)} />
       </PreferencesGroup>

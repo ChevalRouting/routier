@@ -29,7 +29,7 @@ export function ConntrackdConfig({ cfg, ifaceNames, onChange }: ConntrackdConfig
       <PreferencesGroup>
         <SwitchRow
           title="conntrackd"
-          subtitle="Run the conntrackd state-sync daemon on this node"
+          subtitle="Sync connection tracking state with the HA peers"
           checked={enabled}
           onCheckedChange={(v) => onChange(v ? emptyConntrackd() : null)}
         />
@@ -43,7 +43,7 @@ export function ConntrackdConfig({ cfg, ifaceNames, onChange }: ConntrackdConfig
               value={cfg.interface}
               choices={ifaceChoices}
               onChange={(v) => set('interface', v)}
-              help="Interface carrying conntrackd state-sync traffic between HA peers"
+              help="The link the peers sync state over"
             />
             <EntryRow
               title="Local Address"
@@ -70,7 +70,7 @@ export function ConntrackdConfig({ cfg, ifaceNames, onChange }: ConntrackdConfig
           <PreferencesGroup>
             <SwitchRow
               title="Allow Inbound"
-              subtitle="Open the conntrackd sync port on the sync interface in the firewall"
+              subtitle="Open the sync port on the sync interface in the firewall"
               checked={!!cfg.allow_inbound}
               onCheckedChange={(v) => set('allow_inbound', v)}
             />

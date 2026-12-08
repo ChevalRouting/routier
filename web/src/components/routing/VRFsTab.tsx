@@ -46,11 +46,10 @@ export function VRFsTab({
         <EmptyState
           icon={<Layers />}
           title="No VRFs"
-          message="New VRFs take the next free table from 40000"
           action={<NewButton label="Add VRF…" onClick={add} />}
         />
       ) : (
-        <PreferencesGroup title="VRFs" description="New VRFs take the next free table from 40000">
+        <PreferencesGroup title="VRFs">
           {rows.map((row) => (
             <EntityRow key={row._id} title={row.name} placeholder="New VRF" onOpen={() => setOpenId(row._id)} onRemove={() => remove(row._id)} removeLabel="Remove VRF">
               <span className="font-mono text-muted-foreground">table {row.table}</span>
@@ -68,7 +67,7 @@ export function VRFsTab({
               title="Table ID"
               value={open.table || null}
               onValueChange={(v) => upd(open._id, { table: v ?? 0 })}
-              placeholder="40000"
+              placeholder="Automatic"
               min={1}
               max={4294967295}
             />

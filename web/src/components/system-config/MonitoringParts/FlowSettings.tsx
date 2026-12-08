@@ -70,7 +70,7 @@ export function FlowSettings({ flows, onChange }: FlowSettingsShape) {
   return (
     <>
       <PreferencesGroup title="Traffic Flows (sFlow)" description="Sampled flows appear in Monitoring › Network › Flows">
-        <SwitchRow title="sFlow Sampling" subtitle="Adds a sampling rule to nftables" checked={!!flows.enabled} onCheckedChange={(v) => patch({ enabled: v })} />
+        <SwitchRow title="sFlow Sampling" checked={!!flows.enabled} onCheckedChange={(v) => patch({ enabled: v })} />
       </PreferencesGroup>
 
       {flows.enabled && (
@@ -86,7 +86,7 @@ export function FlowSettings({ flows, onChange }: FlowSettingsShape) {
 
           <PreferencesGroup
             title="Collectors"
-            description="Default port 6343; empty keeps flows only on this router"
+            description="Empty keeps flows only on this router"
             header={(
               <Button variant="ghost" size="icon" onClick={addCollector} aria-label="Add Collector" title="Add Collector">
                 <Plus className="h-4 w-4" />

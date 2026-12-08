@@ -21,7 +21,7 @@ export function ResolverSettings({ cfg, set, ifaces, ifaceNames, vrrpIfaces }: R
   return (
     <div className="space-y-6">
       <PreferencesGroup>
-        <SwitchRow title="DNS Server" subtitle="Runs a local BIND name server" checked={!!cfg.enabled} onCheckedChange={(v) => set('enabled', v || undefined)} />
+        <SwitchRow title="DNS Server" checked={!!cfg.enabled} onCheckedChange={(v) => set('enabled', v || undefined)} />
         <ChoiceRow
           title="Mode"
           help="authoritative answers only for its own zones"
@@ -37,7 +37,7 @@ export function ResolverSettings({ cfg, set, ifaces, ifaceNames, vrrpIfaces }: R
       <PreferencesGroup title="Listening">
         <ComboRow
           title="Listen Addresses"
-          subtitle={listensOnVIP ? 'Enables ip_nonlocal_bind so BIND can bind the VRRP address while BACKUP' : 'iface() and vips() survive an interface being renumbered'}
+          subtitle={listensOnVIP ? 'Turns on non-local binding so the VRRP address is served while BACKUP' : 'iface() and vips() survive an interface being renumbered'}
         >
           <ListenBuilder value={cfg.listen ?? []} options={listenOptions(ifaces ?? {}, vrrpIfaces)} onChange={(v) => set('listen', v.length ? v : undefined)} />
         </ComboRow>

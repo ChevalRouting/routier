@@ -63,13 +63,6 @@ export function ApiKeysTab({ onActionChange }: ApiKeysTabShape) {
 
   return (
     <div className="space-y-4">
-      <p className="px-1 text-sm text-muted-foreground">
-        API keys authenticate programmatic clients such as <code className="font-mono">routier-mcp</code> using a{' '}
-        <code className="font-mono">Bearer</code> token. They cannot manage authentication credentials. A read-only key
-        can only read: it cannot change or apply configuration, and secrets in the configuration it reads are redacted. The full token is
-        shown only once at creation.
-      </p>
-
       {isLoading ? <Spinner /> : keys.length === 0 ? (
         <EmptyState
           icon={<KeyRound />}
@@ -120,7 +113,7 @@ export function ApiKeysTab({ onActionChange }: ApiKeysTabShape) {
           </>
         }
       >
-        <PreferencesGroup>
+        <PreferencesGroup description="Keys cannot manage API keys or passwords">
           <EntryRow
             title="Name"
             value={name}

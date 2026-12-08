@@ -14,11 +14,11 @@ export function DdnsTab({ cfg, onChange }: DdnsTabShape) {
   return (
     <PreferencesGroup
       title="Dynamic DNS"
-      description={d.enabled ? 'Records go into the closest existing parent zone; missing zones are created. The TSIG key is generated on first apply.' : undefined}
+      description={d.enabled ? 'Records go into the closest parent zone; missing zones are created' : undefined}
     >
       <SwitchRow
         title="Register Leases in DNS"
-        subtitle="Updates A, AAAA and PTR records in the local BIND; requires the DNS server"
+        subtitle="Updates A, AAAA and PTR records; requires the DNS server"
         checked={!!d.enabled}
         onCheckedChange={(v) => set('enabled', v || undefined)}
       />

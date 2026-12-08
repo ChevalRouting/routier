@@ -119,7 +119,7 @@ export function FlowsPanel({ onActionChange }: FlowsPanelShape) {
       <EmptyState
         icon={<ArrowDownUp />}
         title="Flow Sampling Off"
-        message="Sampled flows are exported over sFlow and kept here"
+        message="Enable sFlow sampling under General › Monitoring"
         action={<Button variant="outline" asChild><Link to="/system?system-config=monitoring">Configure…</Link></Button>}
       />
     )

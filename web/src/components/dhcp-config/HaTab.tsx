@@ -80,7 +80,7 @@ export function HaTab({ cfg, ifaceNames, onChange }: HaTabShape) {
   return (
     <div className="space-y-5">
       <PreferencesGroup description="Use the same settings on every router">
-        <SwitchRow title="Pair Kea With Its Peers" checked={!!ha.enabled} onCheckedChange={(v) => set('enabled', v || undefined)} />
+        <SwitchRow title="Pair With Peers" checked={!!ha.enabled} onCheckedChange={(v) => set('enabled', v || undefined)} />
       </PreferencesGroup>
 
       {ha.enabled && (

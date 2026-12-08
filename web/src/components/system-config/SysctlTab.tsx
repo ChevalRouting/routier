@@ -45,7 +45,6 @@ export function SysctlTab({ onStateChange }: SysctlTabShape) {
   return (
     <KeyValueEditor
       title="Parameters"
-      description="Written to /etc/sysctl.d/99-routier.conf on apply"
       entries={current}
       onChange={handleEntries}
       keyLabel="Parameter"

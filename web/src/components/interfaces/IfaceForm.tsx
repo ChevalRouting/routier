@@ -121,7 +121,7 @@ export function IfaceForm({ name, iface, vrfNames, parents, transports = [], nic
         <PreferencesGroup title="VXLAN">
           <SwitchRow
             title="External (collect metadata)"
-            subtitle="Receive every VNI on the UDP port; the VNI comes from tunnel metadata. Only one per port unless VNI filter is on."
+            subtitle="Receive every VNI on the UDP port; one per port unless VNI filter is on"
             checked={!!iface.vxlan?.external}
             onCheckedChange={(v) => setVxlan(v ? { external: true, vni: 0 } : { external: undefined, vnifilter: undefined })}
           />
@@ -147,10 +147,9 @@ export function IfaceForm({ name, iface, vrfNames, parents, transports = [], nic
           <EntryRow title="Remote Address" value={iface.vxlan?.remote ?? ''} onChange={(e) => setVxlan({ remote: e.target.value || undefined })} placeholder="192.0.2.2" className="font-mono" error={iface.vxlan?.group ? 'Remote and group are mutually exclusive' : checkIP(iface.vxlan?.remote ?? '')} />
           <EntryRow title="Multicast Group" value={iface.vxlan?.group ?? ''} onChange={(e) => setVxlan({ group: e.target.value || undefined })} placeholder="239.1.1.1" className="font-mono" error={iface.vxlan?.remote ? 'Remote and group are mutually exclusive' : checkMulticastIP(iface.vxlan?.group ?? '')} />
           <EntryRow title="VTEP Interface" value={iface.vxlan?.vtep ?? ''} onChange={(e) => setVxlan({ vtep: e.target.value || undefined })} placeholder="underlay" className="font-mono" />
-          <IntegerEntryRow title="UDP Port (0 = 4789)" optional min={1} max={65535} value={iface.vxlan?.port || null} onValueChange={(v) => setVxlan({ port: v || undefined })} placeholder="4789" />
+          <IntegerEntryRow title="UDP Port" optional min={1} max={65535} value={iface.vxlan?.port || null} onValueChange={(v) => setVxlan({ port: v || undefined })} placeholder="4789" />
           <SwitchRow
             title="MAC Learning"
-            subtitle="Enabled by default; EVPN fabrics commonly disable it"
             checked={iface.vxlan?.learning !== false}
             onCheckedChange={(v) => setVxlan({ learning: v })}
           />
@@ -217,7 +216,7 @@ export function IfaceForm({ name, iface, vrfNames, parents, transports = [], nic
       {!isVxlanBridge && (
         <PreferencesGroup>
           <TagInput title="Addresses" label="Addresses" values={iface.addresses ?? []} onChange={(v) => set('addresses', v)} placeholder="192.168.1.1/24, dhcp, slaac" mono validate={checkInterfaceAddress} />
-          <TagInput title="Proxy Neighbors" help="Answer ARP and NDP on this interface for these addresses (proxy_ndp is turned on for IPv6)" label="Proxy Neighbors" values={iface.proxy_neighbors ?? []} onChange={(v) => set('proxy_neighbors', v)} placeholder="10.250.1.2, 2001:db8::2" mono validate={checkIP} />
+          <TagInput title="Proxy Neighbors" help="Answer ARP and NDP on this interface for these addresses" label="Proxy Neighbors" values={iface.proxy_neighbors ?? []} onChange={(v) => set('proxy_neighbors', v)} placeholder="10.250.1.2, 2001:db8::2" mono validate={checkIP} />
           {!isTunnel && (
             <TagInput title="DHCP Options" label="DHCP Options" values={iface.dhcp_options ?? []} onChange={(v) => set('dhcp_options', v)} placeholder="option:dns-server,8.8.8.8" />
           )}

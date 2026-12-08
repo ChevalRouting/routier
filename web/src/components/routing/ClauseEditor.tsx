@@ -32,7 +32,7 @@ export const MATCH_OPS: ClauseOp[] = [
 export const SET_OPS: ClauseOp[] = [
   { key: 'local-preference', label: 'Local Preference', desc: 'BGP local preference (higher is preferred)', group: 'Common', kind: 'number', placeholder: '200' },
   { key: 'metric', label: 'Metric (MED)', desc: 'MED metric (absolute), or +N / -N to adjust', group: 'Common', placeholder: '100 or +10' },
-  { key: 'weight', label: 'Weight', desc: 'Cisco-style weight (higher is preferred, local only)', group: 'Common', kind: 'number', placeholder: '100' },
+  { key: 'weight', label: 'Weight', desc: 'Higher is preferred, local to this router', group: 'Common', kind: 'number', placeholder: '100' },
   { key: 'origin', label: 'Origin', desc: 'BGP origin code', group: 'Common', kind: 'select', options: ['igp', 'egp', 'incomplete'] },
   { key: 'ip next-hop', label: 'IP Next-Hop', desc: 'Rewrite the IPv4 next-hop', group: 'Common', placeholder: '10.0.0.1' },
   { key: 'ipv6 next-hop global', label: 'IPv6 Next-Hop', desc: 'Rewrite the IPv6 global next-hop', group: 'Common', placeholder: '2001:db8::1' },
