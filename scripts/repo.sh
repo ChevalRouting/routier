@@ -2,7 +2,8 @@
 set -eu
 
 usage='usage: REPO_TARGET=<directory> repo.sh <command>
-  add <channel> <arch> <version> <release>   publish dist/<X.Y>/<arch> packages, then prune the channel
+  add <channel> <arch> <version> <release>   publish dist/<X.Y>/<arch> packages and the frr-*.APKINDEX.tar.gz builds,
+                                             then prune the channel
   remove <channel> <arch> <version>-r<release>
   promote <arch> <version>-r<release> [vX.Y] copy a nightly build into stable
   prune <channel> <arch>                     drop packages older than KEEP_DAYS and nightly builds beyond NIGHTLY_KEEP

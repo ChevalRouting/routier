@@ -76,9 +76,25 @@ the packages a router needs (everything except `-dbg` and `-doc`). The task is
 skipped while that index exists; `--force` rebuilds. A release without
 `packaging/frr/<release>` has no patched FRR.
 
-Drop the directory (and stop deploying with `DEPLOY_FRR`) once Alpine ships an
-FRR that contains the fixes; routers then move to Alpine's package with a plain
-`apk upgrade`, because its version is higher.
+The release workflow builds and publishes it (see
+[Continuous publishing](#continuous-publishing)), so a router that follows a
+routier channel gets the patched FRR with a plain `apk upgrade`, and an ISO
+built in the same run installs it. `task frr` and
+[`DEPLOY_FRR`](#deploy-directly-to-a-router) remain for local builds and for
+routers that do not follow the repository.
+
+apk installs the highest version any configured repository offers, whatever
+the repository order, so the patched build wins only while its version is
+above Alpine's: keep `pkgrel` above the `pkgrel` of the aports APKBUILD it is
+based on. Tagged repositories (`frr@routier` in the world) are not used, as
+every router would need the pin. The `packages` job of the workflow reads the
+`frr` version of Alpine's `v<X.Y>/community/<arch>` index and fails when
+Alpine's is not lower (`apk version -t`). When it fails, rebase the directory
+on the new aports APKBUILD with a `pkgrel` above Alpine's, keeping the
+backports that the new version still lacks, or drop the directory (and stop
+deploying with `DEPLOY_FRR`) once Alpine ships an FRR that contains the fixes;
+routers then move to Alpine's package with a plain `apk upgrade`, because its
+version is higher.
 
 ## Offline builds
 
@@ -120,6 +136,7 @@ list in `scripts/prefetch.sh` and re-run `task prefetch`.
 | `<dir>/npm` | `/var/cache/npm` | the npm download cache |
 | `<dir>/go-build` | `/home/builder/.cache/go-build` | the Go build cache |
 | `<dir>/aports-<alpine>-<flavor>` | `/aports` | the aports checkout, refreshed on each ISO build |
+| `<dir>/frr/<version>-<key>` | | the router packages and build index of the patched FRR, used by the workflow only |
 
 The directory is a path on the container engine's host. Without `BUILD_CACHE`,
 builds use `dist/cache` and `dist/aports-<alpine>` as before. The workflow
@@ -268,7 +285,8 @@ HTTP server; `apk` checks the index signature:
   index.html                       how to add the repository; every directory has a listing page
   routier.rsa.pub                  public signing key
   v<X.Y>/nightly/<arch>/           builds of main for Alpine X.Y, the last 3 builds within 30 days
-  v<X.Y>/stable/<arch>/            tagged releases (v*) for Alpine X.Y, kept
+  v<X.Y>/stable/<arch>/            tagged releases (v*) for Alpine X.Y, kept; both channels also
+                                   carry the patched FRR of that release
   nightly/<arch>/, stable/<arch>/  Alpine 3.23 builds at the old unversioned path
   iso/                             installation media, routier-latest-<arch>.iso and
                                    routier-latest-installer-virt-<arch>.iso
@@ -364,6 +382,17 @@ repository:
   site, and a Forgejo release with the packages and the checksums of the packages and the ISOs;
   the release notes point at the ISOs on the static file server, so they are not stored twice.
 
+Both kinds of build also publish the [patched FRR](#patched-frr) of
+`packaging/frr/<X.Y>` to their channel. The `packages` job of each
+architecture first checks that Alpine's `frr` is still older than the patched
+build, then looks for the build in `$BUILD_CACHE/frr/<version>-<key>`, where
+`<key>` is the start of the SHA-256 of `routier.rsa.pub`, so a new signing key
+forces a rebuild. On a miss it runs `task frr` on the container disk
+(`FRR_WORK_SIZE=` empty), which takes long, keeps the packages its build index
+lists (everything but `-dbg` and `-doc`) in the cache and drops other cached
+builds. It copies those packages and the index into `dist` before `task apk`,
+so the `dist` index, the uploaded artifact and the ISOs include them.
+
 `<X.Y>` is `ALPINE_VERSION` from `Taskfile.yml`. A nightly release number is
 one above both the release counters of the published tree and the highest
 `v<VERSION>-rN` tag, so nightly builds keep increasing and never reuse a
@@ -374,7 +403,8 @@ nightly channel; tag a higher release instead.
 The `publish` job keeps a copy of the published tree on the build runner,
 pulls the server's tree into it with `rsync --delete` (an empty server is a
 valid starting point), runs `scripts/repo.sh` against that copy (`add` for
-each architecture, `iso`, `counter set`), builds the site with
+each architecture, which also adds the FRR build, `iso`, `counter set`),
+builds the site with
 `scripts/build-site.sh` and mirrors it with `repo.sh site`, then pushes the
 copy back with `rsync --delete-delay --delay-updates`, so new packages appear
 together with the index that lists them. The transfer is rsync over SSH to
@@ -402,7 +432,7 @@ take a lock on `dist/.repo.lock` when `flock` is available.
 
 | Command | Effect |
 | --- | --- |
-| `add <channel> <arch> <version> <release>` | publish the `routier`, `routier-openrc` and `routier-kernel-*` packages of a build from `dist/<X.Y>/<arch>` (or `dist/<arch>` for a bare channel), then prune the channel |
+| `add <channel> <arch> <version> <release>` | publish the `routier`, `routier-openrc` and `routier-kernel-*` packages of a build from `dist/<X.Y>/<arch>` (or `dist/<arch>` for a bare channel) and the packages listed by each `frr-*.APKINDEX.tar.gz` there, then prune the channel |
 | `remove <channel> <arch> <version>-r<release>` | drop a build from a channel |
 | `promote <arch> <version>-r<release> [vX.Y]` | copy a nightly build into stable |
 | `prune <channel> <arch>` | drop packages older than `KEEP_DAYS` (30 for nightly, never for stable) and, on nightly, every build but the newest `NIGHTLY_KEEP` (3, 0 keeps all) |
@@ -418,6 +448,13 @@ take a lock on `dist/.repo.lock` when `flock` is available.
 `<channel>` is `vX.Y/nightly` or `vX.Y/stable`; the release script passes
 `v$ALPINE_VERSION/$CHANNEL`. A bare `nightly` or `stable` addresses the
 unversioned path directly.
+
+The FRR packages `add` publishes are exempt from pruning while a build index in
+`dist` lists them, so the single FRR build stays in nightly however old it is;
+an FRR build no longer listed ages out after `KEEP_DAYS` on nightly and stays
+on stable. A package already published under the same name is kept as it is,
+so adding the same FRR build again, even rebuilt, changes nothing. `promote`
+copies only routier packages; stable receives FRR when a tag is built.
 
 Every change to a channel copies its packages to a staging directory, rebuilds
 and signs `APKINDEX.tar.gz`, checks that the index describes every package and
@@ -488,8 +525,10 @@ it. The world keeps plain names (deployment also drops `frr><Q1...` and
 and because the build stays available from a repository, neither `apk upgrade`
 nor `apk upgrade --available` puts Alpine's lower `-r0` back. When Alpine
 publishes a higher FRR, `apk upgrade` installs it like any update; a router
-that already runs a newer FRR than the build is left alone. Remove the
-`/var/lib/routier-packages` line and directory once no router needs the build.
+that already runs a newer FRR than the build is left alone. A router that
+follows a routier channel receives the same build from the repository, so
+remove the `/var/lib/routier-packages` line and directory there, and anywhere
+once no router needs the build.
 
 Use a new `VERSION` or increment `RELEASE` for each deployment. An already
 installed version is rejected to avoid silently skipping a rebuilt package.

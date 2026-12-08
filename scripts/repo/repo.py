@@ -18,6 +18,7 @@ FLAVORS = ('installer', 'installer-virt', 'lts', 'virt', 'stable')
 KEY = Path('/key/routier.rsa')
 PACKAGES = ('routier', 'routier-openrc')
 KERNEL_PACKAGES = 'routier-kernel-*'
+SIDE_INDEXES = 'frr-*.APKINDEX.tar.gz'
 LEGACY_RELEASE = '3.23'
 BRANCH = re.compile(r'^v\d+\.\d+$')
 BUILD = re.compile(r'^routier(?:-openrc|-kernel-.+)?-(\d[^-]*-r\d+)\.apk$')
@@ -58,9 +59,10 @@ class Stage:
     def packages(self):
         return sorted(self.dir.glob('*.apk'))
 
-    def prune(self):
+    def prune(self, keep=()):
         stale = set(expired(self.remote, keep_days(self.channel)))
         stale.update(surplus(self.packages(), keep_builds(self.channel)))
+        stale.difference_update(keep)
         for name in sorted(stale):
             (self.dir / name).unlink(missing_ok=True)
             print(f'pruned {name}')
@@ -131,6 +133,28 @@ def build_files(directory, build):
     names = [f'{package}-{build}.apk' for package in PACKAGES]
     kernels = sorted(p.name for p in directory.glob(f'{KERNEL_PACKAGES}-{build}.apk'))
     return names + kernels
+
+
+def index_files(text):
+    names = []
+    package = None
+    for line in text.splitlines():
+        if not line:
+            package = None
+        elif line.startswith('P:'):
+            package = line[2:]
+        elif line.startswith('V:') and package:
+            names.append(f'{package}-{line[2:]}.apk')
+
+    return names
+
+
+def side_files(directory):
+    names = []
+    for index in sorted(directory.glob(SIDE_INDEXES)):
+        names.extend(index_files(run('tar', '-Oxzf', str(index), 'APKINDEX')))
+
+    return names
 
 
 def target():
@@ -398,10 +422,25 @@ def cmd_add(channel, arch, version, release):
 
         shutil.copy(source, stage.dir / name)
 
-    stage.prune()
+    sides = side_files(Path('/pkgs'))
+    add_side_packages(stage, Path('/pkgs'), sides)
+    stage.prune(keep=sides)
     stage.index()
     stage.push()
     print(f'published routier {version}-r{release} to {stage.name}')
+
+
+def add_side_packages(stage, source_dir, names):
+    for name in names:
+        source = source_dir / name
+        if not source.is_file():
+            raise Failure(f'missing {name} in the dist directory of {stage.name}')
+
+        if (stage.dir / name).exists():
+            print(f'kept the published {name}')
+        else:
+            shutil.copy(source, stage.dir / name)
+            print(f'added {name}')
 
 
 def cmd_remove(channel, arch, build):

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
+import io
 import os
 from pathlib import Path
+import tarfile
 import tempfile
 import time
 import unittest
@@ -19,6 +21,17 @@ FILES = {
     'state/releases/x86_64/0.0.5': 2,
 }
 MTIME = 1795430460
+FRR_INDEX = ('C:Q1abc=\nP:frr\nV:10.6.1-r3\nA:x86_64\n\n'
+             'C:Q1def=\nP:frr-pythontools\nV:10.6.1-r3\nA:x86_64\n\n'
+             'C:Q1ghi=\nP:frr-openrc\nV:10.6.1-r3\nA:x86_64\n')
+
+
+def write_index(path, text):
+    data = text.encode()
+    with tarfile.open(path, 'w:gz') as archive:
+        member = tarfile.TarInfo('APKINDEX')
+        member.size = len(data)
+        archive.addfile(member, io.BytesIO(data))
 
 
 def make_tree(root, files):
@@ -323,6 +336,46 @@ class ChannelTest(unittest.TestCase):
         for directory in [target / 'v3.23' / 'nightly' / 'x86_64', target / 'nightly' / 'x86_64']:
             self.assertEqual(sorted(p.name for p in directory.glob('*.apk')), ['routier-0.5-r0.apk', 'routier-0.5-r1.apk'])
             self.assertTrue((directory / 'APKINDEX.tar.gz').is_file())
+
+    def test_side_files_list_the_packages_of_each_build_index(self):
+        pkgs = self.root / 'pkgs'
+        pkgs.mkdir()
+        write_index(pkgs / 'frr-10.6.1-r3.APKINDEX.tar.gz', FRR_INDEX)
+        write_index(pkgs / 'APKINDEX.tar.gz', 'P:routier\nV:1.0.0-r9\n')
+        write_index(pkgs / 'routier-1.0.0-r9.APKINDEX.tar.gz', 'P:routier\nV:1.0.0-r9\n')
+        self.assertEqual(repo.side_files(pkgs),
+                         ['frr-10.6.1-r3.apk', 'frr-pythontools-10.6.1-r3.apk', 'frr-openrc-10.6.1-r3.apk'])
+
+    def test_index_files_skip_records_without_a_name(self):
+        self.assertEqual(repo.index_files('V:1-r0\n\nP:frr\n\nV:2-r0\nP:frr-snmp\nV:10.6.1-r3\n'),
+                         ['frr-snmp-10.6.1-r3.apk'])
+
+    def test_nightly_prune_spares_the_current_side_build(self):
+        month_ago = time.time() - 40 * 86400
+        old = {'v3.24/nightly/x86_64/frr-10.6.1-r3.apk': 1, 'v3.24/nightly/x86_64/frr-10.6.1-r2.apk': 1,
+               'v3.24/nightly/x86_64/routier-1.0.0-r1.apk': 1}
+        make_tree(self.root / 'target', old)
+        for name in old:
+            os.utime(self.root / 'target' / name, (month_ago, month_ago))
+        make_tree(self.root / 'pkgs', {'frr-10.6.1-r3.apk': 1, 'routier-1.0.0-r2.apk': 1})
+        stage = repo.Stage('v3.24/nightly', 'x86_64')
+        repo.add_side_packages(stage, self.root / 'pkgs', ['frr-10.6.1-r3.apk'])
+        (stage.dir / 'routier-1.0.0-r2.apk').write_text('apk')
+        stage.prune(keep=['frr-10.6.1-r3.apk'])
+        self.assertEqual([p.name for p in stage.packages()], ['frr-10.6.1-r3.apk', 'routier-1.0.0-r2.apk'])
+
+    def test_side_packages_keep_the_published_copy(self):
+        make_tree(self.root / 'target', {'v3.24/stable/x86_64/frr-10.6.1-r3.apk': 0})
+        (self.root / 'target/v3.24/stable/x86_64/frr-10.6.1-r3.apk').write_text('published')
+        (self.root / 'pkgs').mkdir()
+        (self.root / 'pkgs/frr-10.6.1-r3.apk').write_text('rebuilt')
+        (self.root / 'pkgs/frr-openrc-10.6.1-r3.apk').write_text('rebuilt')
+        stage = repo.Stage('v3.24/stable', 'x86_64')
+        repo.add_side_packages(stage, self.root / 'pkgs', ['frr-10.6.1-r3.apk', 'frr-openrc-10.6.1-r3.apk'])
+        self.assertEqual((stage.dir / 'frr-10.6.1-r3.apk').read_text(), 'published')
+        self.assertEqual((stage.dir / 'frr-openrc-10.6.1-r3.apk').read_text(), 'rebuilt')
+        with self.assertRaises(repo.Failure):
+            repo.add_side_packages(stage, self.root / 'pkgs', ['frr-snmp-10.6.1-r3.apk'])
 
 
 if __name__ == '__main__':

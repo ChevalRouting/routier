@@ -129,6 +129,7 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
       RELEASE: ${{ needs.version.outputs.release }}
+      ALPINE: ${{ needs.version.outputs.alpine }}
       ARCH: ${{ matrix.arch }}
       WORK: /var/lib/routier-runner/work/${{ forgejo.run_id }}-packages-${{ matrix.arch }}
       BUILD_CACHE: /var/lib/routier-runner/cache/${{ matrix.arch }}
@@ -137,6 +138,27 @@ jobs:
         run: apk add --no-cache bash podman-remote git nodejs openssl && ln -sf /usr/bin/podman-remote /usr/local/bin/podman
 
       - uses: actions/checkout@v4
+
+      - name: Check that the patched FRR outranks Alpine's
+        run: |
+          apkbuild="packaging/frr/$ALPINE/APKBUILD"
+          if [ ! -f "$apkbuild" ]; then
+            echo "no patched FRR for Alpine $ALPINE"
+            exit 0
+          fi
+          ours=$(awk -F= '$1 == "pkgver" { v = $2 } $1 == "pkgrel" { r = $2 } END { if (v != "") print v "-r" r }' "$apkbuild")
+          index="https://dl-cdn.alpinelinux.org/alpine/v$ALPINE/community"
+          theirs=$(apk -U -q --repositories-file /dev/null -X "$index" search -x -v frr | sed -n 's/^frr-\([0-9][^ ]*\).*/\1/p' | head -n1)
+          if [ -z "$ours" ] || [ -z "$theirs" ]; then
+            echo "cannot compare the FRR versions: ${ours:-nothing} in $apkbuild, ${theirs:-nothing} in $index" >&2
+            exit 1
+          fi
+          if [ "$(apk version -t "$theirs" "$ours")" != "<" ]; then
+            echo "Alpine v$ALPINE ships frr-$theirs, not older than the patched frr-$ours: apk would keep or pick Alpine's unpatched build." >&2
+            echo "Rebase packaging/frr/$ALPINE on the new aports APKBUILD with a higher pkgrel, or drop it once Alpine carries the fixes (docs/building.md, Patched FRR)." >&2
+            exit 1
+          fi
+          echo "patched frr-$ours outranks Alpine's frr-$theirs on $ARCH"
 
       - name: Install Task
         uses: https://github.com/go-task/setup-task@v2
@@ -154,6 +176,39 @@ jobs:
           printf '%s\n' "$ROUTIER_RSA" > "$WORK/routier.rsa"
           printf '%s\n' "$ROUTIER_RSA_PUB" > "$WORK/routier.rsa.pub"
           chmod 600 "$WORK/routier.rsa"
+
+      - name: Build or reuse FRR
+        timeout-minutes: 300
+        run: |
+          cd "$WORK"
+          apkbuild="packaging/frr/$ALPINE/APKBUILD"
+          if [ ! -f "$apkbuild" ]; then
+            echo "no patched FRR for Alpine $ALPINE"
+            exit 0
+          fi
+          build=$(awk -F= '$1 == "pkgver" { v = $2 } $1 == "pkgrel" { r = $2 } END { if (v != "") print v "-r" r }' "$apkbuild")
+          key=$(sha256sum routier.rsa.pub | cut -c 1-12)
+          cache="$BUILD_CACHE/frr/$build-$key"
+          dist="dist/$ALPINE/$ARCH"
+          index="frr-$build.APKINDEX.tar.gz"
+          if [ -f "$cache/$index" ]; then
+            echo "reusing frr-$build from $cache"
+          else
+            task frr VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" FRR_WORK_SIZE= PODMAN_TTY=
+            rm -rf "$cache.partial"
+            mkdir -p "$cache.partial"
+            for name in $(tar -xzOf "$dist/$index" APKINDEX | sed -n 's/^P://p'); do
+              cp "$dist/$name-$build.apk" "$cache.partial/"
+            done
+            cp "$dist/$index" "$cache.partial/"
+            rm -rf "$cache"
+            mv "$cache.partial" "$cache"
+            rm -f "$dist"/frr*-"$build".apk "$dist/APKINDEX.tar.gz"
+          fi
+          find "$BUILD_CACHE/frr" -mindepth 1 -maxdepth 1 ! -name "$build-$key" -exec rm -rf {} +
+          mkdir -p "$dist"
+          cp "$cache"/* "$dist/"
+          ls -l "$dist"
 
       - name: Build packages
         run: cd "$WORK" && task apk VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" BUILD_CACHE="$BUILD_CACHE" PODMAN_TTY=
