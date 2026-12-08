@@ -1,9 +1,7 @@
-import { monitorSectionPath } from '@/lib/navigation'
 import { api, apiRequest } from '@/lib/client'
-import { Button, DetailHeader, DetailRow, DetailSection, EmptyState, PreferencesGroup, Row, Sheet, StatusChip, TableGroup } from 'cheval-ui'
+import { DetailHeader, DetailRow, DetailSection, EmptyState, Sheet, StatusChip, Table, TableBody, TableCell, TableGroup, TableHead, TableHeader, TableRow } from 'cheval-ui'
 import { TimeSeriesChart } from 'cheval-ui/charts'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { SERIES } from '@/lib/palette'
 
 type ProbesShape2 = { probes?: Record<string, ProbePoint[]> }
@@ -67,17 +65,29 @@ export function ProbePanel() {
   const opened = openIndex === null ? undefined : probes[openIndex]
 
   return (
-    <TableGroup title="Connectivity Probes" header={<Button asChild><Link to={monitorSectionPath('probes')}>Configure</Link></Button>}>
+    <TableGroup title="Connectivity Probes">
       {probes.length === 0 ? (
         <EmptyState title="No Connectivity Probes" message="Add targets under Monitoring › Network › Probes" />
       ) : (
-        <PreferencesGroup>
-          {probes.map((probe, index) => (
-            <Row key={`${probe.name}-${index}`} title={probe.name} subtitle={<span className="font-mono">{probe.target}</span>} onClick={() => setOpenIndex(index)}>
-              <ProbeStatus point={latest[probe.name]} />
-            </Row>
-          ))}
-        </PreferencesGroup>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Probe</TableHead>
+              <TableHead className="text-right">Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {probes.map((probe, index) => (
+              <TableRow key={`${probe.name}-${index}`} openLabel={`${probe.name} probe`} onClick={() => setOpenIndex(index)}>
+                <TableCell data-title>
+                  <div>{probe.name}</div>
+                  <div className="font-mono text-xs text-muted-foreground">{probe.target}</div>
+                </TableCell>
+                <TableCell className="text-right"><ProbeStatus point={latest[probe.name]} /></TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
       <Sheet open={opened !== undefined} onClose={() => setOpenIndex(null)} title={opened?.name ?? 'Probe'} inspector dirty={false}>
         {opened && <ProbeDetail probe={opened} points={history[opened.name] ?? []} current={latest[opened.name]} />}

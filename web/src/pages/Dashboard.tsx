@@ -49,7 +49,6 @@ export default function Dashboard() {
   const bgpCfg = config?.routing?.bgp
 
   const stats: StatItem[] = [
-    { key: 'hostname', label: 'Hostname', icon: Server, to: '/hostname', value: config?.hostname || <span className="text-base font-normal text-muted-foreground">not set</span> },
     { key: 'interfaces', label: 'Interfaces', icon: Network, to: '/interfaces', value: ifaceCount, caption: 'configured' },
     { key: 'tunnels', label: 'Tunnels', icon: GitBranch, to: '/interfaces', value: tunnelCount, caption: 'configured' },
     { key: 'wireguard', label: 'WireGuard', icon: Lock, to: '/vpn', value: wgCount, caption: 'interfaces' },
@@ -69,11 +68,11 @@ export default function Dashboard() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Dashboard" action={<PowerControls onReapply={() => setReapplyOpen(true)} />} />
+      <PageHeader title={config?.hostname || 'Dashboard'} documentTitle="Dashboard" action={<PowerControls onReapply={() => setReapplyOpen(true)} />} />
 
       <ApplyStreamModal open={reapplyOpen} onClose={() => setReapplyOpen(false)} />
 
-      <StatStrip className="order-2 md:order-none" items={phone ? stats.slice(0, 1) : stats} />
+      {!phone && <StatStrip items={stats} />}
 
       <div className="order-1 md:order-none">
         <SystemOverview trafficHref="/traffic" />

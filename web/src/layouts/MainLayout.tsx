@@ -261,7 +261,7 @@ export default function MainLayout() {
     <DraftActionsContext.Provider value={registerDraftAction}>
       <AppShell
         nav={navGroups}
-        title={hostname}
+        title="Routier"
         logo={Logo}
         account={account}
         banners={banners}
