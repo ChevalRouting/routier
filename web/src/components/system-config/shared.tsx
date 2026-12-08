@@ -128,10 +128,10 @@ export const INTERVAL_KEYS: Array<INTERVALKEYSShape> = [
   { key: 'routes',    label: 'Route Cache TTL' },
 ]
 
-export type SystemTab = 'general' | 'services' | 'users' | 'hostname' | 'dns' | 'ssh' | 'sysctl' | 'monitoring' | 'updates' | 'apply' | 'snapshots' | 'backup' | 'apikeys' | 'apidocs'
+export type SystemTab = 'general' | 'services' | 'users' | 'hostname' | 'dns' | 'ssh' | 'sysctl' | 'monitoring' | 'notifications' | 'updates' | 'apply' | 'snapshots' | 'backup' | 'apikeys' | 'apidocs'
 
 export const SYSTEM_TABS: SYSTEMTABSShape[] = systemSections.map(({ key, label, group }) => ({ key: key as SystemTab, label, group }))
 
-export const CONFIG_TABS: SystemTab[] = ['hostname', 'dns', 'ssh', 'sysctl', 'monitoring']
+export const CONFIG_TABS: SystemTab[] = ['hostname', 'dns', 'ssh', 'sysctl', 'monitoring', 'notifications']
 
 export const EMPTY_SAVE: TabSaveState = { isDirty: false, saving: false, save: () => {} }

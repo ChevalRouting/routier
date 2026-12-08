@@ -4,7 +4,7 @@ import {
   BookOpen, Workflow, Terminal, Boxes, Handshake,
   Cable, Calculator, Globe, KeyRound, Users, Cog, Gauge,
   Download, History, Camera, Archive, Code, FileText, ShieldCheck,
-  Cpu, ListTree, ScrollText, ArrowDownUp, Share2, Waypoints, Radar, Waves, ChartSpline,
+  Cpu, ListTree, ScrollText, ArrowDownUp, Share2, Waypoints, Radar, Waves, ChartSpline, FileChartColumn, Mail,
 } from 'lucide-react'
 
 type IconShape = { className?: string }
@@ -93,6 +93,7 @@ export const systemSections: SystemSection[] = [
   { key: 'services', label: 'Services', group: 'Configuration', icon: Cog },
   { key: 'sysctl', label: 'Sysctl', group: 'Configuration', icon: FileText },
   { key: 'monitoring', label: 'Monitoring', group: 'Configuration', icon: Gauge },
+  { key: 'notifications', label: 'Notifications', group: 'Configuration', icon: Mail },
   { key: 'updates', label: 'Updates', group: 'Maintenance', icon: Download },
   { key: 'apply', label: 'Apply History', group: 'Maintenance', icon: History },
   { key: 'snapshots', label: 'Snapshots', group: 'Maintenance', icon: Camera },
@@ -101,7 +102,7 @@ export const systemSections: SystemSection[] = [
   { key: 'apidocs', label: 'API Docs', group: 'API', icon: Code },
 ]
 
-export type MonitorSectionKey = 'system' | 'processes' | 'logs' | 'topology' | 'traffic' | 'live' | 'flows' | 'bgp' | 'neighbors' | 'probes'
+export type MonitorSectionKey = 'system' | 'processes' | 'logs' | 'topology' | 'traffic' | 'live' | 'flows' | 'reports' | 'bgp' | 'neighbors' | 'probes'
 
 export type MonitorGroup = 'System' | 'Network'
 
@@ -117,6 +118,7 @@ export const monitorSections: MonitorSection[] = [
   { key: 'traffic', label: 'Traffic', group: 'Network', icon: ArrowDownUp },
   { key: 'live', label: 'Live Traffic', group: 'Network', icon: ChartSpline },
   { key: 'flows', label: 'Flows', group: 'Network', icon: Waves },
+  { key: 'reports', label: 'Reports', group: 'Network', icon: FileChartColumn },
   { key: 'bgp', label: 'BGP', group: 'Network', icon: Share2 },
   { key: 'neighbors', label: 'Neighbors', group: 'Network', icon: Waypoints },
   { key: 'probes', label: 'Probes', group: 'Network', icon: Radar },

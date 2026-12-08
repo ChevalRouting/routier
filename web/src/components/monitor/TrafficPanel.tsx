@@ -5,6 +5,7 @@ import { Card, fmtBitrate, fmtBytes, fmtPps, Select, SelectContent, SelectItem, 
 import { TimeSeriesChart } from 'cheval-ui/charts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { C, Legend, OnActionChange, PERIODS } from './shared'
+import { WatchedFlows } from './WatchedFlows'
 
 type TrafficPanelShape = { onActionChange: OnActionChange }
 
@@ -104,6 +105,7 @@ export function TrafficPanel({ onActionChange }: TrafficPanelShape) {
 
   return (
     <div className="space-y-6">
+      <WatchedFlows />
       <TableGroup title="Data Consumption" header={<span className="text-xs text-muted-foreground tabular-nums">RX {fmtBytes(usageTotal?.rx_bytes ?? 0)} · TX {fmtBytes(usageTotal?.tx_bytes ?? 0)}</span>}>
         <Card className="p-4">
           <TimeSeriesChart data={usageData} series={[{ dataKey: 'rx_bytes', label: 'RX', color: C.rx }, { dataKey: 'tx_bytes', label: 'TX', color: C.tx }]} yFormatter={fmtBytes} height={200} />

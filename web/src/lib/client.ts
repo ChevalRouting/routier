@@ -15,6 +15,7 @@ import {
   LogsApi,
   MacrosApi,
   NatApi,
+  ReportsApi,
   RoutingApi,
   SetupApi,
   SnapshotsApi,
@@ -216,6 +217,7 @@ type Api = Unwrapped<
     Operations<LogsApi> &
     Operations<MacrosApi> &
     Operations<NatApi> &
+    Operations<ReportsApi> &
     Operations<RoutingApi> &
     Operations<SetupApi> &
     Operations<SnapshotsApi> &
@@ -242,6 +244,7 @@ export const api = [
   new LogsApi(configuration),
   new MacrosApi(configuration),
   new NatApi(configuration),
+  new ReportsApi(configuration),
   new RoutingApi(configuration),
   new SetupApi(configuration),
   new SnapshotsApi(configuration),

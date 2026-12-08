@@ -7,6 +7,7 @@ import { LogsPanel } from '@/components/monitor/LogsPanel'
 import { NeighborsPanel } from '@/components/monitor/NeighborsPanel'
 import { ProbesPanel } from '@/components/monitor/ProbesPanel'
 import { ProcessesPanel } from '@/components/monitor/ProcessesPanel'
+import { ReportsPanel } from '@/components/monitor/ReportsPanel'
 import { TabAction } from '@/components/monitor/shared'
 import { SystemPanel } from '@/components/monitor/SystemPanel'
 import { TrafficPanel } from '@/components/monitor/TrafficPanel'
@@ -40,6 +41,7 @@ export default function Monitor({ group }: MonitorShape) {
         {activeTab === 'traffic'    && <TrafficPanel onActionChange={setTabAction} />}
         {activeTab === 'live'       && <LiveTrafficPanel onActionChange={setTabAction} />}
         {activeTab === 'flows'      && <FlowsPanel onActionChange={setTabAction} />}
+        {activeTab === 'reports'    && <ReportsPanel onActionChange={setTabAction} />}
         {activeTab === 'bgp'        && <BGPPanel onActionChange={setTabAction} />}
         {activeTab === 'neighbors'  && <NeighborsPanel onActionChange={setTabAction} />}
         {activeTab === 'probes'     && <ProbesPanel onActionChange={setTabAction} />}

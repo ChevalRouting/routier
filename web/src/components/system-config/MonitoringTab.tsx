@@ -1,20 +1,29 @@
-import type { ConfigFlowsConfig as FlowsConfig, ConfigLLDPConfig as LLDPConfig, ConfigMonitoringConfig as MonitoringConfig } from '@/api'
+import type { ConfigConfig as Config, ConfigFlowsConfig as FlowsConfig, ConfigLLDPConfig as LLDPConfig, ConfigMonitoringConfig as MonitoringConfig, ConfigReportsConfig as ReportsConfig } from '@/api'
 import { FlowSettings } from '@/components/system-config/MonitoringParts/FlowSettings'
+import { ReportSettings } from '@/components/system-config/MonitoringParts/ReportSettings'
 import { INTERVAL_KEYS, OnStateChange } from '@/components/system-config/shared'
 import { api } from '@/lib/client'
 import { useDataRefresh } from '@/lib/dataVersion'
 import { useFetch } from '@/lib/useFetch'
 import { usePageSave } from '@/lib/usePageSave'
 import { IntegerEntryRow, PreferencesGroup, Spinner, SwitchRow, TagInput } from 'cheval-ui'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 type MonitoringTabShape = { onStateChange: OnStateChange }
+
+function watchableInterfaces(cfg: Config | null): string[] {
+  if (!cfg) return []
+  const names = [...Object.keys(cfg.interfaces ?? {}), ...Object.keys(cfg.vpn?.wireguard ?? {}), ...Object.keys(cfg.vrfs ?? {})]
+  return [...new Set(names)].sort()
+}
 
 export function MonitoringTab({ onStateChange }: MonitoringTabShape) {
   const { data, isLoading } = useFetch<MonitoringConfig>(() => api.apiConfigSectionGet({ section: 'monitoring' }) as Promise<MonitoringConfig>)
   const [monitoring, setMonitoring] = useState<MonitoringConfig>({})
   const [intervalRaw, setIntervalRaw] = useState<Record<string, string>>({})
   const [initialized, setInitialized] = useState(false)
+  const { data: config } = useFetch<Config>(() => api.apiConfigGet() as Promise<Config>)
+  const interfaces = useMemo(() => watchableInterfaces(config), [config])
   const { isDirty, markDirty, save, saving } = usePageSave('monitoring')
   useDataRefresh(() => setInitialized(false))
 
@@ -41,6 +50,7 @@ export function MonitoringTab({ onStateChange }: MonitoringTabShape) {
   const lldp = monitoring.lldp ?? {}
   const patchLldp = (next: Partial<LLDPConfig>) => { setMonitoring((prev) => ({ ...prev, lldp: { ...prev.lldp, ...next } })); markDirty() }
   const setFlows = (flows: FlowsConfig) => { setMonitoring((prev) => ({ ...prev, flows })); markDirty() }
+  const setReports = (reports: ReportsConfig) => { setMonitoring((prev) => ({ ...prev, reports })); markDirty() }
 
   if (isLoading) return <Spinner />
 
@@ -94,6 +104,8 @@ export function MonitoringTab({ onStateChange }: MonitoringTabShape) {
       )}
 
       <FlowSettings flows={monitoring.flows ?? {}} onChange={setFlows} />
+
+      <ReportSettings reports={monitoring.reports ?? {}} interfaces={interfaces} flowsEnabled={!!monitoring.flows?.enabled} onChange={setReports} />
     </div>
   )
 }
