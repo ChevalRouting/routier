@@ -20,6 +20,7 @@ PACKAGES = ('routier', 'routier-openrc')
 KERNEL_PACKAGES = 'routier-kernel-*'
 LEGACY_RELEASE = '3.23'
 BRANCH = re.compile(r'^v\d+\.\d+$')
+BUILD = re.compile(r'^routier(?:-openrc|-kernel-.+)?-(\d[^-]*-r\d+)\.apk$')
 BROWSE = Path('/browse.html')
 SITE_KEEP = ('repo',)
 SETUP_STYLE = ('  .setup { padding: 16px; margin-bottom: 24px; }\n'
@@ -58,15 +59,11 @@ class Stage:
         return sorted(self.dir.glob('*.apk'))
 
     def prune(self):
-        days = keep_days(self.channel)
-        if days <= 0:
-            return
-
-        cutoff = datetime.datetime.now(datetime.timezone.utc).timestamp() - days * 86400
-        for package in self.remote:
-            if package.stat().st_mtime < cutoff:
-                (self.dir / package.name).unlink(missing_ok=True)
-                print(f'pruned {package.name}')
+        stale = set(expired(self.remote, keep_days(self.channel)))
+        stale.update(surplus(self.packages(), keep_builds(self.channel)))
+        for name in sorted(stale):
+            (self.dir / name).unlink(missing_ok=True)
+            print(f'pruned {name}')
 
     def index(self):
         index = self.dir / 'APKINDEX.tar.gz'
@@ -189,6 +186,38 @@ def keep_days(channel):
         return int(os.environ['KEEP_DAYS'])
 
     return 30 if channel == 'nightly' else 0
+
+
+def keep_builds(channel):
+    if channel != 'nightly':
+        return 0
+
+    return int(os.environ.get('NIGHTLY_KEEP') or 3)
+
+
+def expired(packages, days):
+    if days <= 0:
+        return []
+
+    cutoff = datetime.datetime.now(datetime.timezone.utc).timestamp() - days * 86400
+    return [p.name for p in packages if p.stat().st_mtime < cutoff]
+
+
+def newest_first(builds):
+    return sorted(builds.items(), key=lambda item: max((p.stat().st_mtime, p.name) for p in item[1]), reverse=True)
+
+
+def surplus(packages, keep):
+    if keep <= 0:
+        return []
+
+    builds = {}
+    for package in packages:
+        match = BUILD.match(package.name)
+        if match:
+            builds.setdefault(match.group(1), []).append(package)
+
+    return [p.name for _, files in newest_first(builds)[keep:] for p in files]
 
 
 def index_warnings(stderr):
@@ -439,23 +468,28 @@ def cmd_list():
             print(f'{entry.stamp} {entry.size:>12} {entry.name}')
 
 
-def iso_names(arch, flavor):
+def iso_names(arch, flavor, channel='stable'):
     image = 'routier' if flavor == 'lts' else f'routier-{flavor}'
-    latest = f'routier-latest-{arch}.iso' if flavor == 'installer' else f'routier-latest-{flavor}-{arch}.iso'
+    prefix = 'routier-latest-nightly' if channel == 'nightly' else 'routier-latest'
+    latest = f'{prefix}-{arch}.iso' if flavor == 'installer' else f'{prefix}-{flavor}-{arch}.iso'
     return f'{image}-[0-9]*-{arch}.iso', latest
 
 
-def publish_image(kind, pattern, latest):
+def image_keep():
+    return int(os.environ.get('ISO_KEEP') or 5)
+
+
+def publish_image(kind, pattern, latest, subdir='', keep=None):
     built = sorted((images() / kind).glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True)
     if not built:
         raise Failure(f'no dist/{kind} image matching {pattern}')
 
     name = built[0].name
-    image_dir = target() / kind
+    image_dir = target() / kind / subdir if subdir else target() / kind
     publish(built[0], image_dir / name)
     publish(image_dir / name, image_dir / latest)
     published = sorted(image_dir.glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True)
-    for old in published[int(os.environ.get('ISO_KEEP') or 5):]:
+    for old in published[keep or image_keep():]:
         old.unlink()
         print(f'pruned {old.name}')
 
@@ -463,12 +497,18 @@ def publish_image(kind, pattern, latest):
     print(f'published {name} as {latest}')
 
 
-def cmd_iso(arch, flavor='installer'):
+def cmd_iso(arch, flavor='installer', channel='stable'):
     check_arch(arch)
     if flavor not in FLAVORS:
         raise Failure(f'unsupported flavor {flavor}')
 
-    publish_image('iso', *iso_names(arch, flavor))
+    if channel not in CHANNELS:
+        raise Failure(f'unsupported image channel {channel}, expected nightly or stable')
+
+    if channel == 'nightly':
+        publish_image('iso', *iso_names(arch, flavor, channel), subdir='nightly', keep=1)
+    else:
+        publish_image('iso', *iso_names(arch, flavor))
 
 
 def cmd_cloud(arch):
@@ -507,7 +547,7 @@ COMMANDS = {
     'prune': (cmd_prune, 2, 2),
     'reindex': (cmd_reindex, 2, 2),
     'list': (cmd_list, 0, 0),
-    'iso': (cmd_iso, 1, 2),
+    'iso': (cmd_iso, 1, 3),
     'cloud': (cmd_cloud, 1, 1),
     'counter': (cmd_counter, 3, 4),
     'site': (cmd_site, 0, 0),

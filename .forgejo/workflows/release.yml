@@ -3,6 +3,7 @@ name: release
 on:
   push:
     branches: [main]
+    tags: ['v*']
 
 concurrency:
   group: release
@@ -14,28 +15,104 @@ env:
 
 jobs:
   version:
-    runs-on: docker
+    runs-on: routier-build
     container:
       image: docker.io/library/alpine:3.24
     outputs:
+      channel: ${{ steps.v.outputs.channel }}
+      version: ${{ steps.v.outputs.version }}
       release: ${{ steps.v.outputs.release }}
-      tag: ${{ steps.v.outputs.tag }}
       alpine: ${{ steps.v.outputs.alpine }}
+      tag: ${{ steps.v.outputs.tag }}
     steps:
+      - name: Check the repository settings
+        env:
+          STATIC_HOST: ${{ vars.STATIC_HOST }}
+          STATIC_PUBLISH_USER: ${{ vars.STATIC_PUBLISH_USER }}
+          STATIC_KNOWN_HOSTS: ${{ vars.STATIC_KNOWN_HOSTS }}
+          HAS_STATIC_PUBLISH_KEY: ${{ secrets.STATIC_PUBLISH_KEY != '' }}
+          HAS_ROUTIER_RSA: ${{ secrets.ROUTIER_RSA != '' }}
+          HAS_ROUTIER_RSA_PUB: ${{ secrets.ROUTIER_RSA_PUB != '' }}
+        run: |
+          missing=
+          [ -n "$STATIC_HOST" ] || missing="$missing STATIC_HOST"
+          [ -n "$STATIC_PUBLISH_USER" ] || missing="$missing STATIC_PUBLISH_USER"
+          [ -n "$STATIC_KNOWN_HOSTS" ] || missing="$missing STATIC_KNOWN_HOSTS"
+          [ "$HAS_STATIC_PUBLISH_KEY" = true ] || missing="$missing STATIC_PUBLISH_KEY"
+          [ "$HAS_ROUTIER_RSA" = true ] || missing="$missing ROUTIER_RSA"
+          [ "$HAS_ROUTIER_RSA_PUB" = true ] || missing="$missing ROUTIER_RSA_PUB"
+          if [ -n "$missing" ]; then
+            echo "missing repository settings:$missing (docs/building.md, Continuous publishing)" >&2
+            exit 1
+          fi
+
       - name: Install tools
-        run: apk add --no-cache git nodejs
+        run: apk add --no-cache git nodejs openssh-client rsync
 
       - uses: actions/checkout@v4
 
-      - name: Pick the release number
+      - name: Pick the channel and release number
         id: v
+        env:
+          REF: ${{ forgejo.ref }}
+          STATIC_HOST: ${{ vars.STATIC_HOST }}
+          STATIC_PUBLISH_USER: ${{ vars.STATIC_PUBLISH_USER }}
+          STATIC_KNOWN_HOSTS: ${{ vars.STATIC_KNOWN_HOSTS }}
+          STATIC_PUBLISH_KEY: ${{ secrets.STATIC_PUBLISH_KEY }}
         run: |
-          last=$(git ls-remote --tags origin "refs/tags/v$VERSION-r*" | sed -n "s|.*refs/tags/v$VERSION-r\([0-9]*\)$|\1|p" | sort -n | tail -1)
-          release=$((${last:-0} + 1))
-          echo "release=$release" >> "$FORGEJO_OUTPUT"
-          echo "tag=v$VERSION-r$release" >> "$FORGEJO_OUTPUT"
-          echo "alpine=$(sed -n 's/^  ALPINE_VERSION: .*default "\([0-9.]*\)".*/\1/p' Taskfile.yml)" >> "$FORGEJO_OUTPUT"
-          echo "building routier $VERSION-r$release ($(git rev-parse --short HEAD))"
+          ssh=$(mktemp -d)
+          printf '%s\n' "$STATIC_PUBLISH_KEY" > "$ssh/key"
+          printf '%s\n' "$STATIC_KNOWN_HOSTS" > "$ssh/known_hosts"
+          chmod 600 "$ssh/key"
+          rsh="ssh -l $STATIC_PUBLISH_USER -i $ssh/key -o UserKnownHostsFile=$ssh/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes"
+          remote="$STATIC_PUBLISH_USER@$STATIC_HOST::routier-site"
+          fetch() {
+            rc=0
+            rsync -e "$rsh" "$@" 2> "$ssh/error" || rc=$?
+            case "$rc" in
+              0) return 0 ;;
+              23) return 1 ;;
+              *) cat "$ssh/error" >&2; echo "rsync from $remote failed with status $rc" >&2; exit "$rc" ;;
+            esac
+          }
+          alpine=$(sed -n 's/^  ALPINE_VERSION: .*default "\([0-9.]*\)".*/\1/p' Taskfile.yml)
+          tag=
+          case "$REF" in refs/tags/*) tag=${REF#refs/tags/} ;; esac
+          if [ -n "$tag" ]; then
+            echo "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-r[0-9]+)?$' || { echo "tag $tag is neither vX.Y.Z nor vX.Y.Z-rN" >&2; exit 1; }
+            channel=stable
+            version=${tag#v}
+            version=${version%-r*}
+            release=0
+            case "$tag" in *-r*) release=${tag##*-r} ;; esac
+            for arch in x86_64 aarch64; do
+              if fetch --list-only "$remote/repo/v$alpine/nightly/$arch/routier-$version-r$release.apk" > /dev/null; then
+                echo "routier $version-r$release is already a nightly build, tag a higher release" >&2
+                exit 1
+              fi
+            done
+          else
+            channel=nightly
+            version=$VERSION
+            mkdir "$ssh/counters"
+            fetch -rt "$remote/repo/state/releases/" "$ssh/counters/" || echo "no release counters yet"
+            last=$(git ls-remote --tags origin "refs/tags/v$version-r*" | sed -n "s|.*refs/tags/v$version-r\([0-9]*\)$|\1|p" | sort -n | tail -1)
+            last=${last:-0}
+            for counter in "$ssh"/counters/*/"$version"; do
+              [ -f "$counter" ] || continue
+              [ "$(cat "$counter")" -le "$last" ] || last=$(cat "$counter")
+            done
+            release=$((last + 1))
+          fi
+          rm -rf "$ssh"
+          {
+            echo "channel=$channel"
+            echo "version=$version"
+            echo "release=$release"
+            echo "alpine=$alpine"
+            echo "tag=$tag"
+          } >> "$FORGEJO_OUTPUT"
+          echo "building routier $version-r$release ($(git rev-parse --short HEAD)) for v$alpine/$channel"
 
   packages:
     needs: version
@@ -48,6 +125,7 @@ jobs:
       volumes:
         - /var/lib/routier-runner/work:/var/lib/routier-runner/work
     env:
+      VERSION: ${{ needs.version.outputs.version }}
       RELEASE: ${{ needs.version.outputs.release }}
       ARCH: ${{ matrix.arch }}
       WORK: /var/lib/routier-runner/work/${{ forgejo.run_id }}-packages-${{ matrix.arch }}
@@ -80,6 +158,7 @@ jobs:
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
           name: packages-${{ matrix.arch }}
+          retention-days: 1
           path: ${{ env.WORK }}/dist/${{ needs.version.outputs.alpine }}/${{ env.ARCH }}
 
       - name: Clean up
@@ -98,26 +177,34 @@ jobs:
         arch: [x86_64, aarch64]
         flavor: [installer, installer-virt]
     env:
+      VERSION: ${{ needs.version.outputs.version }}
       RELEASE: ${{ needs.version.outputs.release }}
+      CHANNEL: ${{ needs.version.outputs.channel }}
       ARCH: ${{ matrix.arch }}
+      WANTED: ${{ needs.version.outputs.channel == 'stable' || matrix.flavor == 'installer' }}
       WORK: /var/lib/routier-runner/work/${{ forgejo.run_id }}-iso-${{ matrix.arch }}-${{ matrix.flavor }}
     steps:
       - name: Install tools
+        if: env.WANTED == 'true'
         run: apk add --no-cache bash docker-cli git nodejs
 
       - uses: actions/checkout@v4
+        if: env.WANTED == 'true'
 
       - name: Install Task
+        if: env.WANTED == 'true'
         uses: https://github.com/go-task/setup-task@v2
         with:
           version: 3.53.1
 
       - uses: https://code.forgejo.org/forgejo/download-artifact@v4
+        if: env.WANTED == 'true'
         with:
           name: packages-${{ matrix.arch }}
           path: dist/${{ needs.version.outputs.alpine }}/${{ env.ARCH }}
 
       - name: Stage the work tree
+        if: env.WANTED == 'true'
         env:
           ROUTIER_RSA: ${{ secrets.ROUTIER_RSA }}
           ROUTIER_RSA_PUB: ${{ secrets.ROUTIER_RSA_PUB }}
@@ -130,11 +217,14 @@ jobs:
           chmod 600 "$WORK/routier.rsa"
 
       - name: Build the ISO
-        run: cd "$WORK" && task iso-image VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" FLAVOR='${{ matrix.flavor }}' CHANNEL=stable PODMAN_TTY=
+        if: env.WANTED == 'true'
+        run: cd "$WORK" && task iso-image VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" FLAVOR='${{ matrix.flavor }}' CHANNEL="$CHANNEL" PODMAN_TTY=
 
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
+        if: env.WANTED == 'true'
         with:
           name: iso-${{ matrix.arch }}-${{ matrix.flavor }}
+          retention-days: 1
           path: ${{ env.WORK }}/dist/iso/routier-${{ matrix.flavor }}-${{ env.VERSION }}-r${{ env.RELEASE }}-${{ env.ARCH }}.iso
           compression-level: 0
 
@@ -142,12 +232,106 @@ jobs:
         if: always()
         run: rm -rf "$WORK"
 
-  release:
+  publish:
     needs: [version, packages, iso]
     runs-on: routier-build
     container:
       image: docker.io/library/alpine:3.24
+      volumes:
+        - /var/lib/routier-runner/work:/var/lib/routier-runner/work
     env:
+      VERSION: ${{ needs.version.outputs.version }}
+      RELEASE: ${{ needs.version.outputs.release }}
+      CHANNEL: ${{ needs.version.outputs.channel }}
+      ALPINE_VERSION: ${{ needs.version.outputs.alpine }}
+      WORK: /var/lib/routier-runner/work/${{ forgejo.run_id }}-publish
+      MIRROR: /var/lib/routier-runner/work/routier-site-mirror
+      STATIC_PUBLISH_USER: ${{ vars.STATIC_PUBLISH_USER }}
+      REMOTE: ${{ vars.STATIC_PUBLISH_USER }}@${{ vars.STATIC_HOST }}::routier-site
+    steps:
+      - name: Install tools
+        run: apk add --no-cache docker-cli git nodejs openssh-client rsync
+
+      - uses: actions/checkout@v4
+
+      - name: Stage the work tree
+        env:
+          ROUTIER_RSA: ${{ secrets.ROUTIER_RSA }}
+          ROUTIER_RSA_PUB: ${{ secrets.ROUTIER_RSA_PUB }}
+          STATIC_KNOWN_HOSTS: ${{ vars.STATIC_KNOWN_HOSTS }}
+          STATIC_PUBLISH_KEY: ${{ secrets.STATIC_PUBLISH_KEY }}
+        run: |
+          rm -rf "$WORK"
+          mkdir -p "$WORK/ssh"
+          cp -a . "$WORK"
+          printf '%s\n' "$ROUTIER_RSA" > "$WORK/routier.rsa"
+          printf '%s\n' "$ROUTIER_RSA_PUB" > "$WORK/routier.rsa.pub"
+          printf '%s\n' "$STATIC_PUBLISH_KEY" > "$WORK/ssh/key"
+          printf '%s\n' "$STATIC_KNOWN_HOSTS" > "$WORK/ssh/known_hosts"
+          chmod 600 "$WORK/routier.rsa" "$WORK/ssh/key"
+
+      - uses: https://code.forgejo.org/forgejo/download-artifact@v4
+        with:
+          path: ${{ env.WORK }}/artifacts
+
+      - name: Lay out the builds
+        run: |
+          cd "$WORK"
+          mkdir -p dist/iso
+          for arch in x86_64 aarch64; do
+            mkdir -p "dist/$ALPINE_VERSION/$arch"
+            cp artifacts/packages-"$arch"/* "dist/$ALPINE_VERSION/$arch/"
+          done
+          cp artifacts/iso-*/*.iso dist/iso/
+          ls -l dist/iso
+
+      - name: Pull the published tree
+        run: |
+          mkdir -p "$MIRROR"
+          rsync -rlt --delete -e "ssh -l $STATIC_PUBLISH_USER -i $WORK/ssh/key -o UserKnownHostsFile=$WORK/ssh/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes" "$REMOTE/" "$MIRROR/"
+
+      - name: Publish packages and ISOs
+        env:
+          REPO_TARGET: ${{ env.MIRROR }}/repo
+          CONTAINER: docker
+        run: |
+          cd "$WORK"
+          for arch in x86_64 aarch64; do
+            sh scripts/repo.sh add "v$ALPINE_VERSION/$CHANNEL" "$arch" "$VERSION" "$RELEASE"
+            if [ "$CHANNEL" = nightly ]; then
+              sh scripts/repo.sh iso "$arch" installer nightly
+            else
+              sh scripts/repo.sh iso "$arch" installer
+              sh scripts/repo.sh iso "$arch" installer-virt
+            fi
+            next=$(sh scripts/repo.sh counter next "$arch" "$VERSION")
+            [ "$RELEASE" -lt "$next" ] || sh scripts/repo.sh counter set "$arch" "$VERSION" "$RELEASE"
+          done
+
+      - name: Publish the site
+        env:
+          CONTAINER: docker
+        run: |
+          cd "$WORK"
+          sh scripts/build-site.sh
+          REPO_TARGET="$MIRROR" sh scripts/repo.sh site
+
+      - name: Push the published tree
+        run: |
+          rsync -rlt --delete-delay --delay-updates -e "ssh -l $STATIC_PUBLISH_USER -i $WORK/ssh/key -o UserKnownHostsFile=$WORK/ssh/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes" "$MIRROR/" "$REMOTE/"
+
+      - name: Clean up
+        if: always()
+        run: rm -rf "$WORK"
+
+  release:
+    needs: [version, packages, iso]
+    if: needs.version.outputs.channel == 'stable'
+    runs-on: routier-build
+    container:
+      image: docker.io/library/alpine:3.24
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
       RELEASE: ${{ needs.version.outputs.release }}
       TAG: ${{ needs.version.outputs.tag }}
     steps:
@@ -167,15 +351,18 @@ jobs:
             done
           done
           cp artifacts/packages-x86_64/routier.rsa.pub release/
-          cp artifacts/iso-*/*.iso release/
-          cd release && sha256sum * > SHA256SUMS && ls -l
+          (cd release && sha256sum *) > SHA256SUMS
+          (cd artifacts && for iso in iso-*/*.iso; do (cd "$(dirname "$iso")" && sha256sum "$(basename "$iso")"); done) >> SHA256SUMS
+          mv SHA256SUMS release/ && ls -l release
 
       - name: Publish the release
         env:
           TOKEN: ${{ forgejo.token }}
           API: ${{ forgejo.api_url }}/repos/${{ forgejo.repository }}
+          PUBLIC_REPO_URL: https://routier.chevalrouting.org/repo
         run: |
-          id=$(jq -n --arg tag "$TAG" --arg sha "$FORGEJO_SHA" '{tag_name: $tag, target_commitish: $sha, name: $tag}' |
+          body="The ISO images are in $PUBLIC_REPO_URL/iso/; SHA256SUMS lists their checksums."
+          id=$(jq -n --arg tag "$TAG" --arg sha "$FORGEJO_SHA" --arg body "$body" '{tag_name: $tag, target_commitish: $sha, name: $tag, body: $body}' |
             curl -fsS -X POST -H "Authorization: token $TOKEN" -H 'Content-Type: application/json' -d @- "$API/releases" |
             jq -r .id)
           for asset in release/*; do
@@ -185,7 +372,7 @@ jobs:
           done
 
   cleanup:
-    needs: [version, packages, iso, release]
+    needs: [version, packages, iso, publish, release]
     if: always()
     runs-on: ${{ matrix.arch == 'aarch64' && 'routier-build-arm64' || 'routier-build' }}
     container:
@@ -197,4 +384,4 @@ jobs:
       - name: Remove the builder image
         run: |
           apk add --no-cache docker-cli
-          docker image rm "routier:$VERSION-${{ needs.version.outputs.release }}-alpine${{ needs.version.outputs.alpine }}" 2>/dev/null || true
+          docker image rm "routier:${{ needs.version.outputs.version }}-${{ needs.version.outputs.release }}-alpine${{ needs.version.outputs.alpine }}" 2>/dev/null || true

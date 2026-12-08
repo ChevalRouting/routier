@@ -250,11 +250,12 @@ HTTP server; `apk` checks the index signature:
 %%REPO_URL%%/
   index.html                       how to add the repository; every directory has a listing page
   routier.rsa.pub                  public signing key
-  v<X.Y>/nightly/<arch>/           builds of main for Alpine X.Y, kept 30 days
+  v<X.Y>/nightly/<arch>/           builds of main for Alpine X.Y, the last 3 builds within 30 days
   v<X.Y>/stable/<arch>/            tagged releases (v*) for Alpine X.Y, kept
   nightly/<arch>/, stable/<arch>/  Alpine 3.23 builds at the old unversioned path
   iso/                             installation media, routier-latest-<arch>.iso and
                                    routier-latest-installer-virt-<arch>.iso
+  iso/nightly/                     the latest nightly installer, routier-latest-nightly-<arch>.iso
   cloud/                           cloud-init qcow2 images, routier-latest-cloud-<arch>.qcow2
   state/releases/<arch>/<version>  last release number published for a version
 ```
@@ -312,7 +313,7 @@ changes:
    different architectures number the same commit alike;
 3. it builds and signs the packages with `task apk` and publishes them;
 4. it builds each ISO flavor of `ISO_FLAVORS` (default `installer installer-virt`) and
-   publishes it;
+   publishes it, under `iso/nightly/` on the nightly channel;
 5. it builds the cloud-init qcow2 image with `task cloud` and publishes it,
    unless `CLOUD_IMAGE=0`;
 6. it records the release number, so a rebuild of the same commit gets the
@@ -330,6 +331,49 @@ repository and the release counters stay in one place.
 `VERSION`, `CHANNEL`, `RELEASE` and `ARCH` override the computed values.
 `task publish REPO_TARGET=...` runs the same script.
 
+### Continuous publishing
+
+The Forgejo workflow in `.forgejo/workflows/release.yml` builds and publishes
+both channels to the static file server that serves the site and the
+repository:
+
+- a push to `main` is a nightly build: version `VERSION` of the workflow
+  (`1.0.0`) with the next release number, packages for both architectures in
+  `v<X.Y>/nightly`, the `installer` ISO of each architecture in
+  `iso/nightly/`, and the documentation site;
+- a pushed `vX.Y.Z` or `vX.Y.Z-rN` tag is a stable release: version `X.Y.Z`,
+  release 0 or `N`, packages in `v<X.Y>/stable`, the `installer` and
+  `installer-virt` ISOs of both architectures in `iso/`, the documentation
+  site, and a Forgejo release with the packages and the checksums of the packages and the ISOs;
+  the release notes point at the ISOs on the static file server, so they are not stored twice.
+
+`<X.Y>` is `ALPINE_VERSION` from `Taskfile.yml`. A nightly release number is
+one above both the release counters of the published tree and the highest
+`v<VERSION>-rN` tag, so nightly builds keep increasing and never reuse a
+number a stable release took. A stable release raises the counters to its own
+number. The workflow refuses a tag whose build number already exists on the
+nightly channel; tag a higher release instead.
+
+The `publish` job keeps a copy of the published tree on the build runner,
+pulls the server's tree into it with `rsync --delete` (an empty server is a
+valid starting point), runs `scripts/repo.sh` against that copy (`add` for
+each architecture, `iso`, `counter set`), builds the site with
+`scripts/build-site.sh` and mirrors it with `repo.sh site`, then pushes the
+copy back with `rsync --delete-delay --delay-updates`, so new packages appear
+together with the index that lists them. The transfer is rsync over SSH to
+the `routier-site` rsync module of the server, which should be the only
+module the publishing key can reach.
+
+The workflow reads these settings from the repository:
+
+| Name | Kind | Content |
+| --- | --- | --- |
+| `STATIC_HOST` | variable | host name of the static file server |
+| `STATIC_PUBLISH_USER` | variable | the login the server's rsync folders accept |
+| `STATIC_KNOWN_HOSTS` | variable | its SSH host keys, in `known_hosts` format |
+| `STATIC_PUBLISH_KEY` | secret | private SSH key of that login |
+| `ROUTIER_RSA`, `ROUTIER_RSA_PUB` | secrets | the package signing key pair |
+
 ### Repository lifecycle
 
 `scripts/repo.sh`, or `task repo REPO_TARGET=... -- <command>`, manages what
@@ -344,10 +388,10 @@ take a lock on `dist/.repo.lock` when `flock` is available.
 | `add <channel> <arch> <version> <release>` | publish the `routier`, `routier-openrc` and `routier-kernel-*` packages of a build from `dist/<X.Y>/<arch>` (or `dist/<arch>` for a bare channel), then prune the channel |
 | `remove <channel> <arch> <version>-r<release>` | drop a build from a channel |
 | `promote <arch> <version>-r<release> [vX.Y]` | copy a nightly build into stable |
-| `prune <channel> <arch>` | drop packages older than `KEEP_DAYS` (30 for nightly, never for stable) |
+| `prune <channel> <arch>` | drop packages older than `KEEP_DAYS` (30 for nightly, never for stable) and, on nightly, every build but the newest `NIGHTLY_KEEP` (3, 0 keeps all) |
 | `reindex <channel> <arch>` | rebuild and sign the index |
 | `list` | list packages and images |
-| `iso <arch> [flavor]` | publish the newest `dist/iso` image of a flavor (default `installer`) as `routier-latest-<arch>.iso`, or `routier-latest-<flavor>-<arch>.iso` for other flavors, keeping `ISO_KEEP` (5) per flavor |
+| `iso <arch> [flavor] [nightly]` | publish the newest `dist/iso` image of a flavor (default `installer`) as `routier-latest-<arch>.iso`, or `routier-latest-<flavor>-<arch>.iso` for other flavors, keeping `ISO_KEEP` (5) per flavor; with `nightly`, publish it under `iso/nightly/` as `routier-latest-nightly-<arch>.iso` (or `routier-latest-nightly-<flavor>-<arch>.iso`), keeping only that image, so nightly builds never prune stable media |
 | `cloud <arch>` | publish the newest `dist/cloud` image as `routier-latest-cloud-<arch>.qcow2`, keeping `ISO_KEEP` (5) |
 | `counter next <arch> <version>`, `counter set <arch> <version> <release>` | read or set the release counter |
 | `site` | mirror `website/build` into the directory, deleting stale files but keeping `repo/` |

@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import tempfile
+import time
 import unittest
 
 import repo
@@ -173,6 +174,71 @@ class HelpersTest(unittest.TestCase):
         self.assertEqual(repo.keep_days('nightly'), 30)
         self.assertEqual(repo.keep_days('stable'), 0)
 
+    def test_keep_builds(self):
+        self.assertEqual(repo.keep_builds('nightly'), 3)
+        self.assertEqual(repo.keep_builds('stable'), 0)
+        os.environ['NIGHTLY_KEEP'] = '5'
+        try:
+            self.assertEqual(repo.keep_builds('nightly'), 5)
+            self.assertEqual(repo.keep_builds('stable'), 0)
+        finally:
+            del os.environ['NIGHTLY_KEEP']
+
+    def test_nightly_iso_names(self):
+        self.assertEqual(repo.iso_names('x86_64', 'installer', 'nightly'),
+                         ('routier-installer-[0-9]*-x86_64.iso', 'routier-latest-nightly-x86_64.iso'))
+        self.assertEqual(repo.iso_names('aarch64', 'installer-virt', 'nightly')[1],
+                         'routier-latest-nightly-installer-virt-aarch64.iso')
+
+    def test_nightly_iso_keeps_only_the_latest_and_spares_stable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_tree(root / 'public', {'iso/routier-installer-1.0.0-r0-x86_64.iso': 3,
+                                        'iso/routier-latest-x86_64.iso': 3,
+                                        'iso/nightly/routier-installer-1.0.0-r4-x86_64.iso': 4,
+                                        'iso/nightly/routier-latest-nightly-x86_64.iso': 4})
+            make_tree(root / 'images', {'iso/routier-installer-1.0.0-r5-x86_64.iso': 5})
+            env = {'TARGET': str(root / 'public'), 'IMAGES': str(root / 'images'),
+                   'REPO_URL': 'https://x.org/repo', 'SITE_URL': 'https://x.org', 'ISO_KEEP': '1'}
+            os.environ.update(env)
+            browse = repo.BROWSE
+            repo.BROWSE = Path(__file__).resolve().parents[2] / 'assets' / 'browse-routier.html'
+            try:
+                repo.cmd_iso('x86_64', 'installer', 'nightly')
+                with self.assertRaises(repo.Failure):
+                    repo.cmd_iso('x86_64', 'installer', 'beta')
+            finally:
+                repo.BROWSE = browse
+                for key in env:
+                    del os.environ[key]
+            names = sorted(p.relative_to(root / 'public').as_posix() for p in (root / 'public').rglob('*.iso'))
+            self.assertEqual(names, ['iso/nightly/routier-installer-1.0.0-r5-x86_64.iso',
+                                     'iso/nightly/routier-latest-nightly-x86_64.iso',
+                                     'iso/routier-installer-1.0.0-r0-x86_64.iso',
+                                     'iso/routier-latest-x86_64.iso'])
+            self.assertEqual((root / 'public/iso/nightly/routier-latest-nightly-x86_64.iso').stat().st_size, 5)
+
+    def test_surplus_keeps_the_newest_builds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {}
+            for release in range(1, 6):
+                files.update({f'routier-1.0.0-r{release}.apk': 1, f'routier-openrc-1.0.0-r{release}.apk': 1,
+                              f'routier-kernel-lts-1.0.0-r{release}.apk': 1})
+            files['frr-10.6.1-r0.apk'] = 1
+            make_tree(root, files)
+            for release in range(1, 6):
+                for name in (f'routier-1.0.0-r{release}.apk', f'routier-openrc-1.0.0-r{release}.apk',
+                             f'routier-kernel-lts-1.0.0-r{release}.apk'):
+                    os.utime(root / name, (MTIME + release, MTIME + release))
+            packages = sorted(root.glob('*.apk'))
+            self.assertEqual(sorted(repo.surplus(packages, 3)),
+                             ['routier-1.0.0-r1.apk', 'routier-1.0.0-r2.apk',
+                              'routier-kernel-lts-1.0.0-r1.apk', 'routier-kernel-lts-1.0.0-r2.apk',
+                              'routier-openrc-1.0.0-r1.apk', 'routier-openrc-1.0.0-r2.apk'])
+            self.assertEqual(repo.surplus(packages, 0), [])
+            self.assertEqual(repo.surplus(packages, 5), [])
+
 
 class ChannelTest(unittest.TestCase):
     def setUp(self):
@@ -223,6 +289,25 @@ class ChannelTest(unittest.TestCase):
         (stage.dir / 'APKINDEX.tar.gz').write_text('index')
         stage.push()
         return stage
+
+    def test_nightly_prune_keeps_the_last_builds(self):
+        old = {f'v3.24/nightly/x86_64/routier-1.0.0-r{r}.apk': 1 for r in range(1, 4)}
+        make_tree(self.root / 'target', old)
+        for r, name in enumerate(sorted(old), start=1):
+            moment = time.time() - 3600 + r
+            os.utime(self.root / 'target' / name, (moment, moment))
+        stage = repo.Stage('v3.24/nightly', 'x86_64')
+        (stage.dir / 'routier-1.0.0-r4.apk').write_text('apk')
+        stage.prune()
+        self.assertEqual([p.name for p in stage.packages()],
+                         ['routier-1.0.0-r2.apk', 'routier-1.0.0-r3.apk', 'routier-1.0.0-r4.apk'])
+
+    def test_stable_prune_keeps_every_build(self):
+        old = {f'v3.24/stable/x86_64/routier-1.0.{r}-r0.apk': 1 for r in range(1, 6)}
+        make_tree(self.root / 'target', old)
+        stage = repo.Stage('v3.24/stable', 'x86_64')
+        stage.prune()
+        self.assertEqual(len(stage.packages()), 5)
 
     def test_new_release_publishes_under_its_branch_only(self):
         self.push('v3.24/nightly', 'routier-0.5-r2.apk')

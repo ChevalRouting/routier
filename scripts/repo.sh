@@ -5,10 +5,11 @@ usage='usage: REPO_TARGET=<directory> repo.sh <command>
   add <channel> <arch> <version> <release>   publish dist/<X.Y>/<arch> packages, then prune the channel
   remove <channel> <arch> <version>-r<release>
   promote <arch> <version>-r<release> [vX.Y] copy a nightly build into stable
-  prune <channel> <arch>                     drop packages older than KEEP_DAYS
+  prune <channel> <arch>                     drop packages older than KEEP_DAYS and nightly builds beyond NIGHTLY_KEEP
   reindex <channel> <arch>
   list
-  iso <arch> [flavor]                        publish the newest dist/iso image of a flavor (installer), keep ISO_KEEP
+  iso <arch> [flavor] [nightly]              publish the newest dist/iso image of a flavor (installer), keep ISO_KEEP,
+                                             or only the latest one under iso/nightly
   cloud <arch>                               publish the newest dist/cloud qcow2 image, keep ISO_KEEP
   counter next <arch> <version>              print the next release number of a version
   counter set <arch> <version> <release>
@@ -52,7 +53,7 @@ IMAGE="${REPO_IMAGE:-routier-repo:latest}"
 CONTAINER="${CONTAINER:-$(command -v podman >/dev/null 2>&1 && echo podman || echo docker)}"
 command_args="$*"
 
-set -- -e TARGET=/target -e KEEP_DAYS -e ISO_KEEP -e REPO_URL -e SITE_URL \
+set -- -e TARGET=/target -e KEEP_DAYS -e NIGHTLY_KEEP -e ISO_KEEP -e REPO_URL -e SITE_URL \
 	-v "$TARGET:/target" \
 	-v "$root/scripts/repo:/repo:ro" \
 	-v "$root/assets/browse-routier.html:/browse.html:ro" \
@@ -79,7 +80,7 @@ fi
 
 ALPINE_VERSION="${ALPINE_VERSION:-$(sed -n 's/^  ALPINE_VERSION: .*default "\([0-9.]*\)".*/\1/p' "$root/Taskfile.yml")}"
 [ -n "$ALPINE_VERSION" ] || [ -n "${ALPINE_IMAGE:-}" ] || die "set ALPINE_VERSION or ALPINE_IMAGE"
-export KEEP_DAYS="${KEEP_DAYS:-}" ISO_KEEP="${ISO_KEEP:-5}"
+export KEEP_DAYS="${KEEP_DAYS:-}" NIGHTLY_KEEP="${NIGHTLY_KEEP:-}" ISO_KEEP="${ISO_KEEP:-5}"
 export REPO_URL="${PUBLIC_REPO_URL:-https://routier.chevalrouting.org/repo}" SITE_URL="${SITE_URL:-https://routier.chevalrouting.org}"
 [ -n "${REPO_IMAGE:-}" ] || "$CONTAINER" build -q -t "$IMAGE" \
 	--build-arg ALPINE_IMAGE="${ALPINE_IMAGE:-docker.io/library/alpine:$ALPINE_VERSION}" "$root/scripts/repo" >/dev/null

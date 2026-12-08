@@ -81,7 +81,11 @@ for flavor in $ISO_FLAVORS; do
 	image=routier-$flavor
 	[ "$flavor" = lts ] && image=routier
 	send "iso/$(basename "$(ls -t dist/iso/"$image"-[0-9]*-"$ARCH".iso | head -1)")"
-	repo iso "$ARCH" "$flavor"
+	if [ "$CHANNEL" = nightly ]; then
+		repo iso "$ARCH" "$flavor" nightly
+	else
+		repo iso "$ARCH" "$flavor"
+	fi
 done
 
 if [ "$CLOUD_IMAGE" = 1 ]; then
@@ -93,18 +97,7 @@ fi
 repo counter set "$ARCH" "$VERSION" "$RELEASE"
 
 if [ -n "${SITE_TARGET:-}" ]; then
-	"$CONTAINER" run --rm \
-		-v "$root/website:/src" \
-		-v "$root/docs:/docs:ro" \
-		-w /src \
-		-e HOME=/tmp \
-		-e npm_config_cache=/tmp/.npm-cache \
-		-e SITE_URL="${SITE_URL:-https://routier.chevalrouting.org}" \
-		-e REPO_URL="${PUBLIC_REPO_URL:-https://routier.chevalrouting.org/repo}" \
-		-e SITE_COMMIT="$(git rev-parse --short HEAD)" \
-		-e SITE_VERSION="$VERSION" \
-		"$NODE_IMAGE" \
-		sh -c 'npm ci --no-audit --no-fund && sh scripts/version-dev.sh && npm run build'
+	CONTAINER="$CONTAINER" NODE_IMAGE="$NODE_IMAGE" VERSION="$VERSION" sh scripts/build-site.sh
 	REPO_TARGET="$SITE_TARGET" sh scripts/repo.sh site
 fi
 

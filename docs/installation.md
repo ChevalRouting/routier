@@ -10,7 +10,10 @@ The installer ISO is published for `x86_64` and `aarch64`:
 [`routier-latest-x86_64.iso`](%%REPO_URL%%/iso/routier-latest-x86_64.iso) and
 [`routier-latest-aarch64.iso`](%%REPO_URL%%/iso/routier-latest-aarch64.iso).
 Each release is also kept as `routier-installer-<version>-r<release>-<arch>.iso`
-in the same directory.
+in the same directory. The installer of the latest nightly build, which installs
+a system on the nightly channel, is
+[`routier-latest-nightly-x86_64.iso`](%%REPO_URL%%/iso/nightly/routier-latest-nightly-x86_64.iso) or
+[`routier-latest-nightly-aarch64.iso`](%%REPO_URL%%/iso/nightly/routier-latest-nightly-aarch64.iso).
 
 For virtual machines, the lighter
 [`routier-latest-installer-virt-x86_64.iso`](%%REPO_URL%%/iso/routier-latest-installer-virt-x86_64.iso)
@@ -134,12 +137,13 @@ echo %%REPO_URL%%/v$(cut -d. -f1,2 /etc/alpine-release)/nightly >> /etc/apk/repo
 apk update && apk add routier
 ```
 
-`nightly` follows every change on the main branch; `stable` holds tagged
-releases once they exist. Packages are built per Alpine release, so the
+`nightly` follows every change on the main branch and keeps its last three
+builds; `stable` holds tagged releases once they exist (replace `nightly` with
+`stable` in the line above). Packages are built per Alpine release, so the
 channel sits under the release branch (`v3.24/nightly`); see
 [Alpine release upgrade](#alpine-release-upgrade) to move to the next one. Keeping the channel in `/etc/apk/repositories` lets
 `apk upgrade` and the System › General › Updates page install new builds. The
-ISOs and cloud images list the nightly channel already.
+ISOs and cloud images list the channel they were built from.
 
 The package installs:
 
