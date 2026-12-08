@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{.Subject}}</title>
+<style>
+body { margin: 0; padding: 0; }
+a { color: #1a5fb4; }
+@media (max-width: 620px) { .card { width: 100% !important; border-radius: 0 !important; } .pad { padding-left: 18px !important; padding-right: 18px !important; } .stat { display: block !important; width: auto !important; margin-bottom: 8px !important; } .gap { display: none !important; } }
+@media (prefers-color-scheme: dark) {
+  .bg { background: #1d1d20 !important; }
+  .card { background: #2a2a2e !important; }
+  .tx { color: #f6f5f4 !important; }
+  .mu { color: #a8a7ad !important; }
+  .panel { background: #34343a !important; }
+  .kick { color: #78aeed !important; }
+  .line { border-color: #3d3d43 !important; }
+  .track { background: #45454c !important; }
+}
+</style>
+</head>
+<body class="bg" style="margin:0;padding:0;background:#f2f2f4;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{.Preheader}}</div>
+<table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2f4;">
+<tr><td align="center" style="padding:24px 8px;">
+<table role="presentation" class="card" width="640" cellpadding="0" cellspacing="0" border="0" style="width:640px;max-width:640px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:'Adwaita Sans',Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;">
+<tr><td class="pad" style="background:#1c2433;padding:18px 28px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="vertical-align:middle;color:#ffffff;font-size:18px;font-weight:700;letter-spacing:.01em;">{{.Title}}</td>
+{{with .Context}}<td align="right" style="vertical-align:middle;color:#9fb3cf;font-size:13px;">{{.}}</td>{{end}}
+</tr></table>
+</td></tr>
+{{range .Blocks}}
+<tr><td class="pad" style="padding:24px 28px 0 28px;">
+{{with .Kicker}}<div class="kick" style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#1a5fb4;padding-bottom:8px;">{{.}}</div>{{end}}
+{{with .Heading}}<h1 class="tx" style="margin:0 0 12px 0;font-size:20px;line-height:1.3;font-weight:700;color:#1d1d20;">{{.}}</h1>{{end}}
+{{with .Alert}}{{$c := .Colors}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px 0;"><tr><td style="background:{{$c.Background}};border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5;color:{{$c.Text}};"><span style="display:inline-block;background:{{$c.Tag}};color:#ffffff;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;letter-spacing:.04em;margin-right:8px;">{{.Tag}}</span>{{.Text}}</td></tr></table>{{end}}
+{{range .Text}}<p class="tx" style="margin:0 0 14px 0;font-size:15px;line-height:1.6;color:#3d3846;">{{.}}</p>{{end}}
+{{with .Stats}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;"><tr>
+{{range $i, $s := .}}{{if $i}}<td class="gap" width="8" style="width:8px;font-size:0;line-height:0;">&nbsp;</td>{{end}}<td class="panel stat" style="background:#f6f6f8;border-radius:10px;padding:12px;vertical-align:top;"><div class="tx" style="font-size:21px;font-weight:700;color:#1d1d20;white-space:nowrap;">{{$s.Value}}</div><div class="mu" style="font-size:12px;color:#5e5c64;">{{$s.Label}}</div>{{with $s.Change}}<div style="font-size:11px;color:{{$s.ChangeColor}};padding-top:2px;">{{.}}</div>{{end}}</td>{{end}}
+</tr></table>{{end}}
+{{with .Facts}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;">
+{{range .}}<tr><td class="mu line" style="padding:7px 12px 7px 0;font-size:13px;color:#5e5c64;border-bottom:1px solid #ededf0;white-space:nowrap;vertical-align:top;">{{.Label}}</td><td class="tx line" style="padding:7px 0;font-size:14px;color:#1d1d20;border-bottom:1px solid #ededf0;">{{.Value}}</td></tr>{{end}}
+</table>{{end}}
+{{with .Table}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;border-collapse:collapse;">
+<tr>{{range $i, $c := .Columns}}<td class="mu line" {{if $i}}align="right"{{end}} style="padding:0 0 6px {{if $i}}10px{{else}}0{{end}};font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#77767b;border-bottom:1px solid #deddda;white-space:nowrap;">{{$c}}</td>{{end}}</tr>
+{{range .Rows}}<tr><td class="line" style="padding:8px 0;border-bottom:1px solid #ededf0;vertical-align:top;"><div class="tx" style="font-size:14px;font-weight:600;color:#1d1d20;word-break:break-all;">{{.Label}}</div>{{with .Detail}}<div class="mu" style="font-size:12px;color:#77767b;word-break:break-all;">{{.}}</div>{{end}}{{if .Share}}<div class="track" style="margin-top:5px;height:4px;border-radius:2px;background:#ebebef;"><div style="height:4px;width:{{percent .Share}};border-radius:2px;background:#3584e4;"></div></div>{{end}}</td>{{range .Values}}<td class="tx line" align="right" style="padding:8px 0 8px 10px;border-bottom:1px solid #ededf0;font-size:13px;color:#3d3846;white-space:nowrap;vertical-align:top;font-variant-numeric:tabular-nums;">{{.}}</td>{{end}}</tr>{{end}}
+</table>{{end}}
+{{with .Action}}<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px 0;"><tr><td style="background:#3584e4;border-radius:999px;"><a href="{{.URL}}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:999px;">{{.Label}}</a></td></tr></table>{{end}}
+{{with .Note}}<p class="mu" style="margin:0 0 14px 0;font-size:12px;line-height:1.5;color:#77767b;">{{.}}</p>{{end}}
+</td></tr>
+{{end}}
+<tr><td class="pad line" style="padding:12px 28px 22px 28px;border-top:1px solid #ededf0;">
+{{with .Footer}}<p class="mu" style="margin:12px 0 4px 0;font-size:12px;line-height:1.5;color:#77767b;text-align:center;">{{.}}</p>{{end}}
+{{with .Links}}<p style="margin:4px 0 0 0;font-size:12px;line-height:1.5;text-align:center;">{{range $i, $l := .}}{{if $i}}<span style="color:#c0bfbc;"> · </span>{{end}}<a href="{{$l.URL}}" style="color:#5e5c64;text-decoration:underline;">{{$l.Label}}</a>{{end}}</p>{{end}}
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

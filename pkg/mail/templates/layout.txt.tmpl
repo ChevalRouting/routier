@@ -1,0 +1,35 @@
+{{.Title}}{{with .Context}} · {{.}}{{end}}
+
+{{- range .Blocks}}
+
+{{with .Kicker}}{{upper .}}
+{{end}}
+{{- with .Heading}}{{.}}
+
+{{end}}
+{{- with .Alert}}[{{.Tag}}] {{.Text}}
+
+{{end}}
+{{- range .Text}}{{.}}
+
+{{end}}
+{{- with .Stats}}{{range .}}- {{.Value}} {{.Label}}{{with .Change}} ({{.}}){{end}}
+{{end}}
+{{end}}
+{{- with .Facts}}{{range .}}- {{.Label}}: {{.Value}}
+{{end}}
+{{end}}
+{{- with .Table}}{{range .Rows}}{{row .}}
+{{end}}
+{{end}}
+{{- with .Action}}{{.Label}}: {{.URL}}
+
+{{end}}
+{{- with .Note}}{{.}}
+{{end}}
+{{- end}}
+--
+{{with .Footer}}{{.}}
+{{end}}
+{{- range .Links}}{{.Label}}: {{.URL}}
+{{end}}
