@@ -119,6 +119,7 @@ Server fields:
 | `allow_from` | the client ACL, rendered as `acl routier_clients` and used by `allow-query`/`allow-recursion` |
 | `allow_inbound` | interfaces on which the firewall accepts DNS (see [Firewall](#firewall)) |
 | `upstreams` | root forwarders; omit for full recursion from the root hints |
+| `query_source` / `query_source_v6` | source address of upstream queries, rendered as `query-source` / `query-source-v6`; the kernel picks it when unset |
 | `forward` | per-domain conditional forwarding |
 | `cache` | cache sizing and TTL clamps |
 | `dnssec` | enable DNSSEC validation (off by default) |
@@ -587,6 +588,27 @@ dns:
         mirror_zones: true
         mirror_primaries: [198.51.100.2]
         mirror_source: 198.51.100.1
+```
+
+`query_source` and `query_source_v6` pin the source address of the queries an
+instance sends to its upstreams. Without them the kernel picks the source, which
+can be a loopback address that the Internet NAT does not masquerade, so every
+recursive lookup fails. Set them to a service address of the VRF, typically an
+anycast address that is also in `listen` and that the NAT covers. Each must be
+an address of the matching family. VRF entries do not inherit these fields, or
+`upstreams`, from `dns.server`.
+
+```yaml
+dns:
+  server:
+    vrfs:
+      services:
+        enabled: true
+        listen: [192.0.2.53, "2001:db8::53"]
+        allow_from: [192.0.2.0/24, "2001:db8::/48"]
+        upstreams: [198.51.100.1]
+        query_source: 192.0.2.53
+        query_source_v6: "2001:db8::53"
 ```
 
 Use `allow_inbound` with interfaces of the VRF to open DNS in the generated

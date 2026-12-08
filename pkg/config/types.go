@@ -905,6 +905,8 @@ type DNSServer struct {
 	AllowFrom         []string              `yaml:"allow_from,omitempty"    json:"allow_from,omitempty" validate:"optional"`
 	AllowInbound      []string              `yaml:"allow_inbound,omitempty" json:"allow_inbound,omitempty" validate:"optional"`
 	Upstreams         []string              `yaml:"upstreams,omitempty"     json:"upstreams,omitempty" validate:"optional"`
+	QuerySource       string                `yaml:"query_source,omitempty"    json:"query_source,omitempty" validate:"optional" extensions:"x-description=IPv4 source address for upstream queries."`
+	QuerySourceV6     string                `yaml:"query_source_v6,omitempty" json:"query_source_v6,omitempty" validate:"optional" extensions:"x-description=IPv6 source address for upstream queries."`
 	Forward           []DNSForward          `yaml:"forward,omitempty"       json:"forward,omitempty" validate:"optional"`
 	Cache             *DNSCache             `yaml:"cache,omitempty"         json:"cache,omitempty" validate:"optional"`
 	DNSSEC            bool                  `yaml:"dnssec,omitempty"        json:"dnssec,omitempty" validate:"optional"`

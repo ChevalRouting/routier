@@ -150,6 +150,8 @@ export interface DnsServerData {
   allow_from?: string[]
   allow_inbound?: string[]
   upstreams?: string[]
+  query_source?: string
+  query_source_v6?: string
   forward?: DnsForward[]
   cache?: DnsCache
   dnssec?: boolean

@@ -1866,6 +1866,9 @@ func validateDNSServer(cfg *Config, add addfunc) {
 		validateDNSUpstream(up, fmt.Sprintf("dns.server.upstreams[%d]", i), add)
 	}
 
+	validateDNSQuerySource(s.QuerySource, false, "dns.server.query_source", add)
+	validateDNSQuerySource(s.QuerySourceV6, true, "dns.server.query_source_v6", add)
+
 	if s.Threads < 0 {
 		add("dns.server: threads must be positive")
 	}
@@ -2650,6 +2653,22 @@ func validateDNSTransferKeys(cfg *Config, add addfunc) {
 		}
 
 		keys[name] = key.Secret
+	}
+}
+
+func validateDNSQuerySource(source string, ipv6 bool, path string, add addfunc) {
+	if source == "" {
+		return
+	}
+
+	addr, err := netip.ParseAddr(source)
+	valid := err == nil && addr.Zone() == "" && !addr.Is4In6()
+	if ipv6 && (!valid || !addr.Is6()) {
+		add("%s: %q is not an IPv6 address", path, source)
+	}
+
+	if !ipv6 && (!valid || !addr.Is4()) {
+		add("%s: %q is not an IPv4 address", path, source)
 	}
 }
 

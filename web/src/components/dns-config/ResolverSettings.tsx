@@ -1,7 +1,8 @@
 import { ForwardRows } from '@/components/dns-config/ForwardRows'
 import { ListenBuilder } from '@/components/dns-config/ListenBuilder'
 import { DnsServerData, DnsSet, IfaceData, listenOptions, MODE_INFERRED, MODES } from '@/components/dns-config/shared'
-import { ChoiceRow, ComboRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import { ChoiceRow, ComboRow, EntryRow, IntegerEntryRow, PreferencesGroup, SwitchRow, TagInput } from 'cheval-ui'
+import type { ChangeEvent } from 'react'
 
 type ResolverSettingsShape = {
   cfg: DnsServerData
@@ -13,6 +14,8 @@ type ResolverSettingsShape = {
 
 export function ResolverSettings({ cfg, set, ifaces, ifaceNames, vrrpIfaces }: ResolverSettingsShape) {
   const handleDisableAutoRules = (disabled: boolean) => set('disable_auto_rules', disabled || undefined)
+  const handleQuerySource = (event: ChangeEvent<HTMLInputElement>) => set('query_source', event.target.value.trim() || undefined)
+  const handleQuerySourceV6 = (event: ChangeEvent<HTMLInputElement>) => set('query_source_v6', event.target.value.trim() || undefined)
   const listensOnVIP = (cfg.listen ?? []).some((l) => l.startsWith('vips('))
 
   return (
@@ -56,6 +59,8 @@ export function ResolverSettings({ cfg, set, ifaces, ifaceNames, vrrpIfaces }: R
 
       <PreferencesGroup title="Upstream">
         <TagInput title="Upstreams" values={cfg.upstreams ?? []} onChange={(v) => set('upstreams', v.length ? v : undefined)} placeholder="1.1.1.1" mono />
+        <EntryRow title="Query Source (IPv4)" value={cfg.query_source ?? ''} onChange={handleQuerySource} placeholder="Optional" help="Source address for upstream queries" className="font-mono" />
+        <EntryRow title="Query Source (IPv6)" value={cfg.query_source_v6 ?? ''} onChange={handleQuerySourceV6} placeholder="Optional" help="Source address for upstream queries" className="font-mono" />
       </PreferencesGroup>
 
       <ForwardRows forwards={cfg.forward ?? []} onChange={(f) => set('forward', f.length ? f : undefined)} />

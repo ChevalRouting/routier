@@ -1217,6 +1217,14 @@ const docTemplate = `{
                     "port": {
                         "type": "integer"
                     },
+                    "query_source": {
+                        "type": "string",
+                        "x-description": "IPv4 source address for upstream queries."
+                    },
+                    "query_source_v6": {
+                        "type": "string",
+                        "x-description": "IPv6 source address for upstream queries."
+                    },
                     "threads": {
                         "type": "integer"
                     },

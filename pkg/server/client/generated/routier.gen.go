@@ -477,6 +477,8 @@ type ConfigDNSServer struct {
 	MirrorZones       *bool                       `json:"mirror_zones,omitempty"`
 	Mode              *string                     `json:"mode,omitempty"`
 	Port              *int                        `json:"port,omitempty"`
+	QuerySource       *string                     `json:"query_source,omitempty"`
+	QuerySourceV6     *string                     `json:"query_source_v6,omitempty"`
 	Threads           *int                        `json:"threads,omitempty"`
 	Upstreams         *[]string                   `json:"upstreams,omitempty"`
 	Views             *[]ConfigDNSView            `json:"views,omitempty"`

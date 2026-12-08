@@ -146,6 +146,18 @@ export interface ConfigDNSServer {
     port?: number;
     /**
      * 
+     * @type {string}
+     * @memberof ConfigDNSServer
+     */
+    query_source?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ConfigDNSServer
+     */
+    query_source_v6?: string;
+    /**
+     * 
      * @type {number}
      * @memberof ConfigDNSServer
      */
@@ -209,6 +221,8 @@ export function ConfigDNSServerFromJSONTyped(json: any, ignoreDiscriminator: boo
         'mirror_zones': json['mirror_zones'] == null ? undefined : json['mirror_zones'],
         'mode': json['mode'] == null ? undefined : json['mode'],
         'port': json['port'] == null ? undefined : json['port'],
+        'query_source': json['query_source'] == null ? undefined : json['query_source'],
+        'query_source_v6': json['query_source_v6'] == null ? undefined : json['query_source_v6'],
         'threads': json['threads'] == null ? undefined : json['threads'],
         'upstreams': json['upstreams'] == null ? undefined : json['upstreams'],
         'views': json['views'] == null ? undefined : ((json['views'] as Array<any>).map(ConfigDNSViewFromJSON)),
@@ -244,6 +258,8 @@ export function ConfigDNSServerToJSONTyped(value?: ConfigDNSServer | null, ignor
         'mirror_zones': value['mirror_zones'],
         'mode': value['mode'],
         'port': value['port'],
+        'query_source': value['query_source'],
+        'query_source_v6': value['query_source_v6'],
         'threads': value['threads'],
         'upstreams': value['upstreams'],
         'views': value['views'] == null ? undefined : ((value['views'] as Array<any>).map(ConfigDNSViewToJSON)),
