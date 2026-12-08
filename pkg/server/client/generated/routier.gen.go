@@ -1150,8 +1150,9 @@ type ConfigVPNConfig struct {
 
 // ConfigVRFConfig defines model for config.VRFConfig.
 type ConfigVRFConfig struct {
-	L3vni *ConfigVRFL3VNI `json:"l3vni,omitempty"`
-	Table int             `json:"table"`
+	Addresses *[]string       `json:"addresses,omitempty"`
+	L3vni     *ConfigVRFL3VNI `json:"l3vni,omitempty"`
+	Table     int             `json:"table"`
 }
 
 // ConfigVRFL3VNI defines model for config.VRFL3VNI.

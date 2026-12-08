@@ -507,7 +507,10 @@ upstream traffic belong to that VRF. Its configuration, primary zone files,
 secondary copies, cache, logs and runtime files are kept apart under
 `/etc/bind/vrfs/<name>/`, which lets instances in different VRFs use the same
 listen addresses and zone names. Listen addresses must belong to interfaces in
-the named VRF.
+the named VRF. When the main resolver listens on any address, it skips the
+addresses of the VRF instances, except those it also lists in its own `listen`:
+an address such as `127.0.0.53`, placed on an interface in the default VRF and on
+each VRF device, then reaches the resolver of whichever VRF the client runs in.
 
 Apply validates each configuration with `named-checkconf -z`, starts missing
 instances and reloads running ones with SIGHUP. Removing or disabling an entry

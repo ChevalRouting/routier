@@ -132,20 +132,3 @@ func dnsVRFErrors(name string, add addfunc) addfunc {
 		add("%s", strings.Replace(fmt.Sprintf(format, args...), "dns.server", "dns.server.vrfs."+name, 1))
 	}
 }
-
-func vrfAddress(cfg *Config, name, address string) bool {
-	for _, iface := range cfg.Interfaces {
-		if iface.VRF != name {
-			continue
-		}
-
-		for _, value := range iface.Addresses {
-			prefix, err := netip.ParsePrefix(value)
-			if err == nil && prefix.Addr().String() == address {
-				return true
-			}
-		}
-	}
-
-	return false
-}

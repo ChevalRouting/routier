@@ -1166,3 +1166,87 @@ monitoring:
 		}
 	}
 }
+
+type vrfAddressCase struct {
+	yaml string
+	want string
+}
+
+func TestValidateVRFAddresses(t *testing.T) {
+	accepted := `version: v5.0.0
+hostname: gw
+vrfs:
+  services:
+    table: 100
+    addresses: ["192.0.2.5/32", "2001:db8::5/128"]
+  tenants:
+    table: 200
+interfaces:
+  wan:
+    select: name=eth0
+    addresses: ["192.0.2.5/32"]
+  tenant:
+    select: name=eth1
+    vrf: tenants
+    addresses: ["2001:db8::5/128"]
+  lo-services:
+    type: dummy
+    vrf: services
+    addresses: ["192.0.2.6/32"]
+ssh:
+  vrfs:
+    services:
+      enabled: true
+      listen: ["192.0.2.5", "2001:db8::5"]
+`
+
+	if msg := validateErr(t, accepted); msg != "" {
+		t.Fatalf("expected vrf addresses to pass, got: %s", msg)
+	}
+
+	cases := map[string]vrfAddressCase{
+		"invalid prefix": {
+			yaml: `version: v5.0.0
+hostname: gw
+vrfs:
+  services:
+    table: 100
+    addresses: ["192.0.2.5", "dhcp"]
+`,
+			want: `vrfs.services.addresses[0]: "192.0.2.5" is not a valid CIDR`,
+		},
+		"duplicate address": {
+			yaml: `version: v5.0.0
+hostname: gw
+vrfs:
+  services:
+    table: 100
+    addresses: ["192.0.2.5/32", "192.0.2.5/24"]
+`,
+			want: "vrfs.services.addresses[1]: duplicate address 192.0.2.5",
+		},
+		"same vrf interface": {
+			yaml: `version: v5.0.0
+hostname: gw
+vrfs:
+  services:
+    table: 100
+    addresses: ["2001:db8::5/128"]
+interfaces:
+  lo-services:
+    type: dummy
+    vrf: services
+    addresses: ["2001:db8::5/128"]
+`,
+			want: "vrfs.services.addresses[0]: 2001:db8::5 is already configured on interface lo-services in the same vrf",
+		},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			if msg := validateErr(t, tc.yaml); !strings.Contains(msg, tc.want) {
+				t.Fatalf("want %q, got %q", tc.want, msg)
+			}
+		})
+	}
+}

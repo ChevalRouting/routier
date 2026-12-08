@@ -742,6 +742,8 @@ func validateVRFs(cfg *Config, add addfunc) {
 		} else {
 			tables[vrf.Table] = name
 		}
+
+		validateVRFAddresses(cfg, name, vrf, add)
 	}
 }
 

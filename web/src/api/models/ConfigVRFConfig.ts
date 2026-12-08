@@ -29,6 +29,12 @@ import {
 export interface ConfigVRFConfig {
     /**
      * 
+     * @type {Array<string>}
+     * @memberof ConfigVRFConfig
+     */
+    addresses?: Array<string>;
+    /**
+     * 
      * @type {ConfigVRFL3VNI}
      * @memberof ConfigVRFConfig
      */
@@ -59,6 +65,7 @@ export function ConfigVRFConfigFromJSONTyped(json: any, ignoreDiscriminator: boo
     }
     return {
         
+        'addresses': json['addresses'] == null ? undefined : json['addresses'],
         'l3vni': json['l3vni'] == null ? undefined : ConfigVRFL3VNIFromJSON(json['l3vni']),
         'table': json['table'],
     };
@@ -75,6 +82,7 @@ export function ConfigVRFConfigToJSONTyped(value?: ConfigVRFConfig | null, ignor
 
     return {
         
+        'addresses': value['addresses'],
         'l3vni': ConfigVRFL3VNIToJSON(value['l3vni']),
         'table': value['table'],
     };

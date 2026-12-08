@@ -583,8 +583,9 @@ type PBRMapEntry struct {
 }
 
 type VRFConfig struct {
-	Table int       `yaml:"table"           json:"table"`
-	L3VNI *VRFL3VNI `yaml:"l3vni,omitempty" json:"l3vni,omitempty" validate:"optional"`
+	Table     int       `yaml:"table"               json:"table"`
+	Addresses []string  `yaml:"addresses,omitempty" json:"addresses,omitempty" validate:"optional"`
+	L3VNI     *VRFL3VNI `yaml:"l3vni,omitempty"     json:"l3vni,omitempty" validate:"optional"`
 }
 
 type VRFL3VNI struct {

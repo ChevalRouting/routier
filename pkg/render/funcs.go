@@ -1553,6 +1553,7 @@ func nftDefines(data *TemplateData, cfg *config.Config) string {
 			_, _ = fmt.Fprintf(&b, "define vrf_%s_members = %s\n", sanitized, nftSet(members))
 		}
 
+		writeAddrDefines("vrf_"+sanitized, cfg.VRFs[name].Addresses)
 		vrfDevs = append(vrfDevs, "\""+name+"\"")
 	}
 
@@ -2047,6 +2048,13 @@ func bindExcludeVRFListen(cfg *config.Config, v4 bool) string {
 		return ""
 	}
 
+	own := map[string]bool{}
+	for _, addr := range server.Listen {
+		if ip := net.ParseIP(addr); ip != nil {
+			own[ip.String()] = true
+		}
+	}
+
 	var b strings.Builder
 	for _, name := range sortedKeys(server.VRFs) {
 		vrf := server.VRFs[name]
@@ -2061,9 +2069,13 @@ func bindExcludeVRFListen(cfg *config.Config, v4 bool) string {
 		}
 
 		for _, addr := range addrs {
-			if ip := net.ParseIP(addr); ip != nil && !ip.IsUnspecified() {
-				_, _ = b.WriteString("!" + addr + "; ")
+			ip := net.ParseIP(addr)
+			if ip == nil || ip.IsUnspecified() || own[ip.String()] {
+				continue
 			}
+
+			own[ip.String()] = true
+			_, _ = b.WriteString("!" + addr + "; ")
 		}
 	}
 

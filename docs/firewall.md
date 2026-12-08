@@ -65,6 +65,8 @@ Routier emits `define`s you can reference with `$` in your rules:
 - `$vrf_<name>_interfaces` / `$vrf_<name>_members` - a VRF's master device and
   its member devices. The `vrf_` prefix keeps these from clashing with an
   interface of the same name.
+- `$vrf_<name>_address` / `$vrf_<name>_address6` - the addresses on a VRF
+  device (`vrfs.<name>.addresses`).
 - `$dns_allow_from` / `$dns_allow_from6` - the resolver's client ACL
   (`dns.server.allow_from`), split by family.
 - `$dns_listen` / `$dns_listen6` - the addresses the resolver listens on, with

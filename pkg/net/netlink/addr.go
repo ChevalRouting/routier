@@ -19,6 +19,11 @@ func reconcileAddrs(cfg *config.Config, dryRun bool) error {
 	addWant := func(dev string, addrs []string) { addWantedAddrs(wantByDev, dev, addrs) }
 
 	noDAD := map[string]bool{}
+	for name, vrf := range cfg.VRFs {
+		addWant(name, vrf.Addresses)
+		noDAD[name] = true
+	}
+
 	for name, iface := range cfg.Interfaces {
 		addWant(iface.Device, iface.Addresses)
 		if iface.Type == "vnet" && config.VNetIRB(iface.VNet) {
@@ -92,7 +97,7 @@ func syncAddrs(dev string, wantCIDRs []string, noDAD, dryRun bool) error {
 			continue
 		}
 
-		if keepAddr(a, dev) {
+		if keepAddr(a) {
 			continue
 		}
 
@@ -127,7 +132,7 @@ func syncAddrs(dev string, wantCIDRs []string, noDAD, dryRun bool) error {
 	return nil
 }
 
-func keepAddr(a vnl.Addr, dev string) bool {
+func keepAddr(a vnl.Addr) bool {
 	if a.Protocol == rtprotKeepalived {
 		return true
 	}
@@ -140,11 +145,7 @@ func keepAddr(a vnl.Addr, dev string) bool {
 		return true
 	}
 
-	if dev == "lo" && a.IP.IsLoopback() {
-		return true
-	}
-
-	return false
+	return a.IP.IsLoopback()
 }
 
 func addWantedAddrs(wantByDev map[string][]string, dev string, addrs []string) {

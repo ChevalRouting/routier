@@ -40,3 +40,22 @@ func TestMainResolverLeavesVRFListenAddresses(t *testing.T) {
 		}
 	}
 }
+
+func TestMainResolverKeepsAddressesSharedWithVRFs(t *testing.T) {
+	cfg := &config.Config{
+		Hostname: "edge",
+		VRFs:     map[string]*config.VRFConfig{"public": {Table: 120}, "core": {Table: 130}},
+		DNS: &config.DNS{Server: &config.DNSServer{
+			Enabled: true,
+			Listen:  []string{"0.0.0.0", "127.0.0.53", "::"},
+			VRFs: map[string]*config.DNSServer{
+				"core":   {Enabled: true, Listen: []string{"127.0.0.53", "10.130.255.53"}},
+				"public": {Enabled: true, Listen: []string{"127.0.0.53", "10.120.255.53"}},
+			},
+		}},
+	}
+
+	if got := bindListen4(cfg); got != "!10.130.255.53; !10.120.255.53; any;" {
+		t.Fatalf("listen-on = %q", got)
+	}
+}

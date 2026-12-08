@@ -3253,6 +3253,13 @@ const docTemplate = `{
             },
             "config.VRFConfig": {
                 "properties": {
+                    "addresses": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
                     "l3vni": {
                         "$ref": "#/components/schemas/config.VRFL3VNI"
                     },

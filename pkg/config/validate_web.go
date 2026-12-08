@@ -171,20 +171,3 @@ func webListenerAddress(value string) (netip.Addr, bool) {
 
 	return address, address.IsGlobalUnicast()
 }
-
-func vrfHasAddress(cfg *Config, vrf string, address netip.Addr) bool {
-	for _, iface := range cfg.Interfaces {
-		if iface == nil || iface.VRF != vrf {
-			continue
-		}
-
-		for _, value := range iface.Addresses {
-			prefix, err := netip.ParsePrefix(value)
-			if err == nil && prefix.Addr() == address {
-				return true
-			}
-		}
-	}
-
-	return false
-}

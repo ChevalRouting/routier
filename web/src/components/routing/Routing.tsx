@@ -1,3 +1,4 @@
+import type { ConfigVRFConfig } from '@/api'
 import { useHasParam } from '@/lib/useHasParam'
 import { DraftControls } from '@/components/DraftControls'
 import { BFDTab } from '@/components/routing/BFDTab'
@@ -30,12 +31,6 @@ import { Plus } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
-type RoutingShape2 = { table: number }
-
-type RoutingShape = { table: number }
-
-type VrfsPayloadShape = { table: number }
-
 function sectionMenu(action: SectionAction): MenuItem[] {
   return (action.items ?? []).map((item) => ({ key: item.key, label: item.label, onSelect: () => action.onSelect?.(item.key) }))
 }
@@ -44,8 +39,8 @@ export default function Routing() {
   const { data, isLoading } = useFetch<RoutingConfig>(
     () => api.apiConfigSectionGet({ section: 'routing' }) as Promise<RoutingConfig>
   )
-  const { data: vrfsData } = useFetch<Record<string, RoutingShape2>>(
-    () => api.apiConfigSectionGet({ section: 'vrfs' }) as Promise<Record<string, RoutingShape>>
+  const { data: vrfsData } = useFetch<Record<string, ConfigVRFConfig>>(
+    () => api.apiConfigSectionGet({ section: 'vrfs' }) as Promise<Record<string, ConfigVRFConfig>>
   )
   const { isDirty, markDirty, reset } = usePageSave('routing')
   const [saving, setSaving] = useState(false)
@@ -104,7 +99,7 @@ export default function Routing() {
   useEffect(() => {
     if (vrfsData && !vrfsInitialized) {
       setVrfRows(
-        Object.entries(vrfsData).map(([name, cfg]) => ({ _id: newId(), name, table: cfg.table }))
+        Object.entries(vrfsData).map(([name, cfg]) => ({ _id: newId(), name, table: cfg.table, addresses: cfg.addresses ?? [], l3vni: cfg.l3vni }))
       )
       setVrfsInitialized(true)
     }
@@ -244,9 +239,9 @@ export default function Routing() {
   }
 
   const handleSave = async () => {
-    const vrfsPayload: Record<string, VrfsPayloadShape> = {}
-    for (const { name, table } of vrfRows) {
-      if (name) vrfsPayload[name] = { table }
+    const vrfsPayload: Record<string, ConfigVRFConfig> = {}
+    for (const { name, table, addresses, l3vni } of vrfRows) {
+      if (name) vrfsPayload[name] = { table, addresses: addresses.length > 0 ? addresses : undefined, l3vni }
     }
     const routingPayload = buildPayload()
 

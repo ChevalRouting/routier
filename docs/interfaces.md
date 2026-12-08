@@ -258,6 +258,30 @@ address ([web-tls.md](web-tls.md#listening-in-a-vrf)), and
 `dns.server.vrfs.<vrf>.listen` can use one for a resolver in the VRF
 ([dns.md](dns.md#resolvers-in-vrfs)).
 
+### Addresses on the VRF device
+
+`addresses` on a VRF puts addresses on the VRF device itself:
+
+```yaml
+vrfs:
+  blue:
+    table: 100
+    addresses: [192.0.2.5/32, 2001:db8::5/128]
+```
+
+When the kernel picks the source address for traffic the router originates in
+the VRF (routing daemons, `ip vrf exec`, services bound to the VRF) and the
+outgoing interface has no address of its own, it prefers the VRF device's
+addresses over those of the other interfaces in the VRF. Use them to choose the
+source of that traffic, since a route `src` does not apply to sockets bound to a
+VRF. If such an address reaches the internet through another VRF, add a route
+back to it in the default VRF.
+
+Routier removes addresses that are no longer listed from the VRF device, and
+keeps link-local and loopback addresses. An address listed here cannot also be
+on an interface in the same VRF. The addresses are part of `$me` / `$me6` and
+of `$vrf_<name>_address` / `$vrf_<name>_address6` in the firewall.
+
 ## VXLAN
 
 A VXLAN is declared as a virtual interface and can be used anywhere an interface

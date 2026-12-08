@@ -180,6 +180,30 @@ func TestNftVRFDefines(t *testing.T) {
 	}
 }
 
+func TestNftVRFAddressDefines(t *testing.T) {
+	cfg := &config.Config{
+		Hostname: "rtr",
+		VRFs: map[string]*config.VRFConfig{
+			"services": {Table: 100, Addresses: []string{"192.0.2.5/32", "2001:db8::5/128"}},
+		},
+		Interfaces: map[string]*config.Interface{
+			"wan": {Device: "eth0", Addresses: []string{"203.0.113.2/24"}},
+		},
+	}
+	out := renderNft(t, cfg)
+
+	for _, want := range []string{
+		"define vrf_services_address = 192.0.2.5",
+		"define vrf_services_address6 = 2001:db8::5",
+		"define me = { 203.0.113.2, 192.0.2.5 }",
+		"define me6 = 2001:db8::5",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
+	}
+}
+
 func TestNftVRFNameCollision(t *testing.T) {
 	cfg := &config.Config{
 		Hostname:   "rtr",
