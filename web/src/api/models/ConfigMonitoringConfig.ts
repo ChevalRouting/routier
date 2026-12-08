@@ -34,6 +34,13 @@ import {
     ConfigCollectionIntervalsToJSON,
     ConfigCollectionIntervalsToJSONTyped,
 } from './ConfigCollectionIntervals';
+import type { ConfigReportsConfig } from './ConfigReportsConfig';
+import {
+    ConfigReportsConfigFromJSON,
+    ConfigReportsConfigFromJSONTyped,
+    ConfigReportsConfigToJSON,
+    ConfigReportsConfigToJSONTyped,
+} from './ConfigReportsConfig';
 import type { ConfigFlowsConfig } from './ConfigFlowsConfig';
 import {
     ConfigFlowsConfigFromJSON,
@@ -85,6 +92,12 @@ export interface ConfigMonitoringConfig {
      * @memberof ConfigMonitoringConfig
      */
     probes?: Array<ConfigPingProbe>;
+    /**
+     * 
+     * @type {ConfigReportsConfig}
+     * @memberof ConfigMonitoringConfig
+     */
+    reports?: ConfigReportsConfig;
 }
 
 /**
@@ -109,6 +122,7 @@ export function ConfigMonitoringConfigFromJSONTyped(json: any, ignoreDiscriminat
         'flows': json['flows'] == null ? undefined : ConfigFlowsConfigFromJSON(json['flows']),
         'lldp': json['lldp'] == null ? undefined : ConfigLLDPConfigFromJSON(json['lldp']),
         'probes': json['probes'] == null ? undefined : ((json['probes'] as Array<any>).map(ConfigPingProbeFromJSON)),
+        'reports': json['reports'] == null ? undefined : ConfigReportsConfigFromJSON(json['reports']),
     };
 }
 
@@ -128,6 +142,7 @@ export function ConfigMonitoringConfigToJSONTyped(value?: ConfigMonitoringConfig
         'flows': ConfigFlowsConfigToJSON(value['flows']),
         'lldp': ConfigLLDPConfigToJSON(value['lldp']),
         'probes': value['probes'] == null ? undefined : ((value['probes'] as Array<any>).map(ConfigPingProbeToJSON)),
+        'reports': ConfigReportsConfigToJSON(value['reports']),
     };
 }
 

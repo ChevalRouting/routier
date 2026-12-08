@@ -4,6 +4,12 @@
 
 package generated
 
+type AlertState struct {
+	Key      string `json:"key"`
+	Since    int64  `json:"since"`
+	Notified int64  `json:"notified"`
+}
+
 type Announcement struct {
 	ID          int64  `json:"id"`
 	Message     string `json:"message"`
@@ -52,6 +58,31 @@ type Flow struct {
 	Packets int64  `json:"packets"`
 	Bytes   int64  `json:"bytes"`
 	Samples int64  `json:"samples"`
+}
+
+type FlowHourlyPath struct {
+	Hour    int64  `json:"hour"`
+	InIf    string `json:"in_if"`
+	OutIf   string `json:"out_if"`
+	Family  int64  `json:"family"`
+	Bytes   int64  `json:"bytes"`
+	Packets int64  `json:"packets"`
+}
+
+type FlowHourlyService struct {
+	Hour  int64 `json:"hour"`
+	Proto int64 `json:"proto"`
+	Port  int64 `json:"port"`
+	Bytes int64 `json:"bytes"`
+}
+
+type FlowHourlySpeaker struct {
+	Hour    int64  `json:"hour"`
+	InIf    string `json:"in_if"`
+	OutIf   string `json:"out_if"`
+	Address string `json:"address"`
+	Sent    int64  `json:"sent"`
+	Recv    int64  `json:"recv"`
 }
 
 type FlowName struct {
@@ -115,6 +146,22 @@ type Macro struct {
 	AppliedAt   *int64 `json:"applied_at"`
 }
 
+type MailOutbox struct {
+	ID        int64  `json:"id"`
+	Kind      string `json:"kind"`
+	ReportID  *int64 `json:"report_id"`
+	Recipient string `json:"recipient"`
+	Subject   string `json:"subject"`
+	Body      string `json:"body"`
+	Html      string `json:"html"`
+	Status    string `json:"status"`
+	Attempts  int64  `json:"attempts"`
+	NextAt    int64  `json:"next_at"`
+	Error     string `json:"error"`
+	CreatedAt int64  `json:"created_at"`
+	SentAt    *int64 `json:"sent_at"`
+}
+
 type NeighborStat struct {
 	ID       int64  `json:"id"`
 	Ts       int64  `json:"ts"`
@@ -154,6 +201,20 @@ type ProtoStat struct {
 	IcmpOutMsgs     int64 `json:"icmp_out_msgs"`
 }
 
+type Report struct {
+	ID        int64  `json:"id"`
+	Period    string `json:"period"`
+	StartTs   int64  `json:"start_ts"`
+	EndTs     int64  `json:"end_ts"`
+	CreatedAt int64  `json:"created_at"`
+	Data      string `json:"data"`
+}
+
+type RollupState struct {
+	Name string `json:"name"`
+	Done int64  `json:"done"`
+}
+
 type Session struct {
 	ID         string `json:"id"`
 	Username   string `json:"username"`
@@ -180,6 +241,13 @@ type SystemStat struct {
 	MemUsed  int64   `json:"mem_used"`
 	MemTotal int64   `json:"mem_total"`
 	Load1    float64 `json:"load1"`
+}
+
+type Traffic5m struct {
+	Watch   string `json:"watch"`
+	Ts      int64  `json:"ts"`
+	RxBytes int64  `json:"rx_bytes"`
+	TxBytes int64  `json:"tx_bytes"`
 }
 
 type UiLayout struct {

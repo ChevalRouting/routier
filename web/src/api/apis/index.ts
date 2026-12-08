@@ -15,6 +15,7 @@ export * from './InstallApi';
 export * from './LogsApi';
 export * from './MacrosApi';
 export * from './NatApi';
+export * from './ReportsApi';
 export * from './RoutingApi';
 export * from './SetupApi';
 export * from './SnapshotsApi';

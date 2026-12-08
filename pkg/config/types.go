@@ -3,28 +3,51 @@ package config
 import "fmt"
 
 type Config struct {
-	Version     string                `yaml:"version"                json:"version"`
-	BaseDir     string                `yaml:"-"                      json:"-"`
-	Hostname    string                `yaml:"hostname"               json:"hostname"`
-	VRFs        map[string]*VRFConfig `yaml:"vrfs,omitempty"         json:"vrfs,omitempty" validate:"optional"`
-	Interfaces  map[string]*Interface `yaml:"interfaces,omitempty"   json:"interfaces,omitempty" validate:"optional"`
-	Routing     *Routing              `yaml:"routing,omitempty"      json:"routing,omitempty" validate:"optional"`
-	VPN         VPNConfig             `yaml:"vpn,omitempty" json:"vpn,omitempty" validate:"optional"`
-	Nftables    *NftablesConfig       `yaml:"nftables,omitempty"     json:"nftables,omitempty" validate:"optional"`
-	Sysctl      map[string]string     `yaml:"sysctl,omitempty"       json:"sysctl,omitempty" validate:"optional"`
-	Users       map[string]*User      `yaml:"users,omitempty"        json:"users,omitempty" validate:"optional"`
-	DNS         *DNS                  `yaml:"dns,omitempty"          json:"dns,omitempty" validate:"optional"`
-	Services    map[string]*Service   `yaml:"services,omitempty"     json:"services,omitempty" validate:"optional"`
-	Logging     *Logging              `yaml:"logging,omitempty"      json:"logging,omitempty" validate:"optional"`
-	Friends     []*Friend             `yaml:"friends,omitempty"      json:"friends,omitempty" validate:"optional"`
-	HA          *HA                   `yaml:"ha,omitempty"           json:"ha,omitempty" validate:"optional"`
-	SSH         *SSH                  `yaml:"ssh,omitempty"          json:"ssh,omitempty" validate:"optional"`
-	BootModules []string              `yaml:"boot_modules,omitempty" json:"boot_modules,omitempty" validate:"optional"`
-	GAI         *GAIConfig            `yaml:"gai,omitempty"          json:"gai,omitempty" validate:"optional"`
-	Monitoring  *MonitoringConfig     `yaml:"monitoring,omitempty"   json:"monitoring,omitempty" validate:"optional"`
-	DHCP        *DHCP                 `yaml:"dhcp,omitempty"         json:"dhcp,omitempty" validate:"optional"`
-	Switches    map[string]*Switch    `yaml:"switches,omitempty"     json:"switches,omitempty" validate:"optional"`
-	Web         *Web                  `yaml:"web,omitempty"          json:"web,omitempty" validate:"optional"`
+	Version       string                `yaml:"version"                json:"version"`
+	BaseDir       string                `yaml:"-"                      json:"-"`
+	Hostname      string                `yaml:"hostname"               json:"hostname"`
+	VRFs          map[string]*VRFConfig `yaml:"vrfs,omitempty"         json:"vrfs,omitempty" validate:"optional"`
+	Interfaces    map[string]*Interface `yaml:"interfaces,omitempty"   json:"interfaces,omitempty" validate:"optional"`
+	Routing       *Routing              `yaml:"routing,omitempty"      json:"routing,omitempty" validate:"optional"`
+	VPN           VPNConfig             `yaml:"vpn,omitempty" json:"vpn,omitempty" validate:"optional"`
+	Nftables      *NftablesConfig       `yaml:"nftables,omitempty"     json:"nftables,omitempty" validate:"optional"`
+	Sysctl        map[string]string     `yaml:"sysctl,omitempty"       json:"sysctl,omitempty" validate:"optional"`
+	Users         map[string]*User      `yaml:"users,omitempty"        json:"users,omitempty" validate:"optional"`
+	DNS           *DNS                  `yaml:"dns,omitempty"          json:"dns,omitempty" validate:"optional"`
+	Services      map[string]*Service   `yaml:"services,omitempty"     json:"services,omitempty" validate:"optional"`
+	Logging       *Logging              `yaml:"logging,omitempty"      json:"logging,omitempty" validate:"optional"`
+	Friends       []*Friend             `yaml:"friends,omitempty"      json:"friends,omitempty" validate:"optional"`
+	HA            *HA                   `yaml:"ha,omitempty"           json:"ha,omitempty" validate:"optional"`
+	SSH           *SSH                  `yaml:"ssh,omitempty"          json:"ssh,omitempty" validate:"optional"`
+	BootModules   []string              `yaml:"boot_modules,omitempty" json:"boot_modules,omitempty" validate:"optional"`
+	GAI           *GAIConfig            `yaml:"gai,omitempty"          json:"gai,omitempty" validate:"optional"`
+	Monitoring    *MonitoringConfig     `yaml:"monitoring,omitempty"   json:"monitoring,omitempty" validate:"optional"`
+	DHCP          *DHCP                 `yaml:"dhcp,omitempty"         json:"dhcp,omitempty" validate:"optional"`
+	Switches      map[string]*Switch    `yaml:"switches,omitempty"     json:"switches,omitempty" validate:"optional"`
+	Web           *Web                  `yaml:"web,omitempty"           json:"web,omitempty" validate:"optional"`
+	Notifications *NotificationsConfig  `yaml:"notifications,omitempty" json:"notifications,omitempty" validate:"optional"`
+}
+
+type NotificationsConfig struct {
+	Mail    *MailConfig   `yaml:"mail,omitempty"     json:"mail,omitempty" validate:"optional"`
+	BaseURL string        `yaml:"base_url,omitempty" json:"base_url,omitempty" validate:"optional"`
+	Alerts  *AlertsConfig `yaml:"alerts,omitempty"   json:"alerts,omitempty" validate:"optional"`
+}
+
+type MailConfig struct {
+	Host       string   `yaml:"host"                 json:"host"`
+	Port       int      `yaml:"port,omitempty"       json:"port,omitempty" validate:"optional"`
+	Security   string   `yaml:"security,omitempty"   json:"security,omitempty" validate:"optional"`
+	Username   string   `yaml:"username,omitempty"   json:"username,omitempty" validate:"optional"`
+	Password   string   `yaml:"password,omitempty"   json:"password,omitempty" validate:"optional"`
+	From       string   `yaml:"from"                 json:"from"`
+	Name       string   `yaml:"name,omitempty"       json:"name,omitempty" validate:"optional"`
+	Recipients []string `yaml:"recipients,omitempty" json:"recipients,omitempty" validate:"optional"`
+}
+
+type AlertsConfig struct {
+	BGP      bool `yaml:"bgp,omitempty"      json:"bgp,omitempty" validate:"optional"`
+	Rollback bool `yaml:"rollback,omitempty" json:"rollback,omitempty" validate:"optional"`
 }
 
 type Web struct {
@@ -197,6 +220,25 @@ type MonitoringConfig struct {
 	LLDP       *LLDPConfig         `yaml:"lldp,omitempty" json:"lldp,omitempty" validate:"optional"`
 	Flows      *FlowsConfig        `yaml:"flows,omitempty" json:"flows,omitempty" validate:"optional"`
 	Exporter   *ExporterConfig     `yaml:"exporter,omitempty" json:"exporter,omitempty" validate:"optional"`
+	Reports    *ReportsConfig      `yaml:"reports,omitempty" json:"reports,omitempty" validate:"optional"`
+}
+
+type ReportsConfig struct {
+	Daily   bool        `yaml:"daily,omitempty"   json:"daily,omitempty" validate:"optional"`
+	Weekly  bool        `yaml:"weekly,omitempty"  json:"weekly,omitempty" validate:"optional"`
+	Monthly bool        `yaml:"monthly,omitempty" json:"monthly,omitempty" validate:"optional"`
+	Hour    *int        `yaml:"hour,omitempty"    json:"hour,omitempty" validate:"optional"`
+	Top     int         `yaml:"top,omitempty"     json:"top,omitempty" validate:"optional"`
+	Watches []FlowWatch `yaml:"watches,omitempty" json:"watches,omitempty" validate:"optional"`
+}
+
+type FlowWatch struct {
+	Name       string `yaml:"name"                 json:"name"`
+	Interface  string `yaml:"interface"            json:"interface"`
+	Peer       string `yaml:"peer,omitempty"       json:"peer,omitempty" validate:"optional"`
+	Percentile int    `yaml:"percentile,omitempty" json:"percentile,omitempty" validate:"optional"`
+	LimitMbps  int    `yaml:"limit_mbps,omitempty" json:"limit_mbps,omitempty" validate:"optional"`
+	Thresholds []int  `yaml:"thresholds,omitempty" json:"thresholds,omitempty" validate:"optional"`
 }
 
 type ExporterConfig struct {

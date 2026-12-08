@@ -51,3 +51,23 @@ func TestFlowsTableSelectedInterfacesWithoutSampling(t *testing.T) {
 		t.Fatalf("a 1:1 rate on one interface should log every packet from it:\n%s", got)
 	}
 }
+
+func TestFlowsTableSamplesBothDirectionsOnce(t *testing.T) {
+	got := renderFlowsTable(flowsConfig(&config.FlowsConfig{Enabled: true, Sampling: 1, Interfaces: []string{"wan"}}))
+	for _, want := range []string{
+		`oifname "eth0" iifname != "eth0" log group 6343`,
+		"type filter hook output priority filter - 10; policy accept;",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("flows table is missing %q:\n%s", want, got)
+		}
+	}
+}
+
+func TestFlowsTableAddsWatchedInterfaces(t *testing.T) {
+	cfg := flowsConfig(&config.FlowsConfig{Enabled: true, Sampling: 1, Interfaces: []string{"wan"}})
+	cfg.Monitoring.Reports = &config.ReportsConfig{Watches: []config.FlowWatch{{Name: "lan to wan", Interface: "lan", Peer: "wan"}}}
+	if got := renderFlowsTable(cfg); !strings.Contains(got, `iifname { "br-lan", "eth0" } log group 6343`) {
+		t.Fatalf("a watched interface should be sampled:\n%s", got)
+	}
+}

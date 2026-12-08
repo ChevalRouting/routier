@@ -70,14 +70,25 @@ func (s deviceSet) sorted() []string {
 	return devices
 }
 
+func (cfg *Config) DeviceOf(name string) string {
+	if iface := cfg.Interfaces[name]; iface != nil && iface.Device != "" {
+		return iface.Device
+	}
+
+	return name
+}
+
 func (cfg *Config) FlowDevices() []string {
 	flows := cfg.Monitoring.Flows
 	devices := deviceSet{}
 	for _, name := range flows.Interfaces {
-		if iface := cfg.Interfaces[name]; iface != nil {
-			devices.add(iface.Device)
-		} else {
-			devices.add(name)
+		devices.add(cfg.DeviceOf(name))
+	}
+
+	if len(flows.Interfaces) > 0 {
+		for _, watch := range cfg.Monitoring.ReportWatches() {
+			devices.add(cfg.DeviceOf(watch.Interface))
+			devices.add(cfg.DeviceOf(watch.Peer))
 		}
 	}
 

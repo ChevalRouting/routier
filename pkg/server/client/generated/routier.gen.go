@@ -189,6 +189,12 @@ type BondstatStatus struct {
 	XmitHashPolicy   *string          `json:"xmit_hash_policy,omitempty"`
 }
 
+// ConfigAlertsConfig defines model for config.AlertsConfig.
+type ConfigAlertsConfig struct {
+	Bgp      *bool `json:"bgp,omitempty"`
+	Rollback *bool `json:"rollback,omitempty"`
+}
+
 // ConfigBFD defines model for config.BFD.
 type ConfigBFD struct {
 	Profiles *[]ConfigBFDProfile `json:"profiles,omitempty"`
@@ -319,27 +325,28 @@ type ConfigCollectionIntervals struct {
 
 // ConfigConfig defines model for config.Config.
 type ConfigConfig struct {
-	BootModules *[]string                   `json:"boot_modules,omitempty"`
-	Dhcp        *ConfigDHCP                 `json:"dhcp,omitempty"`
-	Dns         *ConfigDNS                  `json:"dns,omitempty"`
-	Friends     *[]ConfigFriend             `json:"friends,omitempty"`
-	Gai         *ConfigGAIConfig            `json:"gai,omitempty"`
-	Ha          *ConfigHA                   `json:"ha,omitempty"`
-	Hostname    string                      `json:"hostname"`
-	Interfaces  *map[string]ConfigInterface `json:"interfaces,omitempty"`
-	Logging     *ConfigLogging              `json:"logging,omitempty"`
-	Monitoring  *ConfigMonitoringConfig     `json:"monitoring,omitempty"`
-	Nftables    *ConfigNftablesConfig       `json:"nftables,omitempty"`
-	Routing     *ConfigRouting              `json:"routing,omitempty"`
-	Services    *map[string]ConfigService   `json:"services,omitempty"`
-	Ssh         *ConfigSSH                  `json:"ssh,omitempty"`
-	Switches    *map[string]ConfigSwitch    `json:"switches,omitempty"`
-	Sysctl      *map[string]string          `json:"sysctl,omitempty"`
-	Users       *map[string]ConfigUser      `json:"users,omitempty"`
-	Version     string                      `json:"version"`
-	Vpn         *ConfigVPNConfig            `json:"vpn,omitempty"`
-	Vrfs        *map[string]ConfigVRFConfig `json:"vrfs,omitempty"`
-	Web         *ConfigWeb                  `json:"web,omitempty"`
+	BootModules   *[]string                   `json:"boot_modules,omitempty"`
+	Dhcp          *ConfigDHCP                 `json:"dhcp,omitempty"`
+	Dns           *ConfigDNS                  `json:"dns,omitempty"`
+	Friends       *[]ConfigFriend             `json:"friends,omitempty"`
+	Gai           *ConfigGAIConfig            `json:"gai,omitempty"`
+	Ha            *ConfigHA                   `json:"ha,omitempty"`
+	Hostname      string                      `json:"hostname"`
+	Interfaces    *map[string]ConfigInterface `json:"interfaces,omitempty"`
+	Logging       *ConfigLogging              `json:"logging,omitempty"`
+	Monitoring    *ConfigMonitoringConfig     `json:"monitoring,omitempty"`
+	Nftables      *ConfigNftablesConfig       `json:"nftables,omitempty"`
+	Notifications *ConfigNotificationsConfig  `json:"notifications,omitempty"`
+	Routing       *ConfigRouting              `json:"routing,omitempty"`
+	Services      *map[string]ConfigService   `json:"services,omitempty"`
+	Ssh           *ConfigSSH                  `json:"ssh,omitempty"`
+	Switches      *map[string]ConfigSwitch    `json:"switches,omitempty"`
+	Sysctl        *map[string]string          `json:"sysctl,omitempty"`
+	Users         *map[string]ConfigUser      `json:"users,omitempty"`
+	Version       string                      `json:"version"`
+	Vpn           *ConfigVPNConfig            `json:"vpn,omitempty"`
+	Vrfs          *map[string]ConfigVRFConfig `json:"vrfs,omitempty"`
+	Web           *ConfigWeb                  `json:"web,omitempty"`
 }
 
 // ConfigConntrackd defines model for config.Conntrackd.
@@ -542,6 +549,16 @@ type ConfigFlowRetention struct {
 	MaxFlows *int `json:"max_flows,omitempty"`
 }
 
+// ConfigFlowWatch defines model for config.FlowWatch.
+type ConfigFlowWatch struct {
+	Interface  string  `json:"interface"`
+	LimitMbps  *int    `json:"limit_mbps,omitempty"`
+	Name       string  `json:"name"`
+	Peer       *string `json:"peer,omitempty"`
+	Percentile *int    `json:"percentile,omitempty"`
+	Thresholds *[]int  `json:"thresholds,omitempty"`
+}
+
 // ConfigFlowsConfig defines model for config.FlowsConfig.
 type ConfigFlowsConfig struct {
 	Collectors *[]ConfigFlowCollector `json:"collectors,omitempty"`
@@ -678,6 +695,18 @@ type ConfigLogging struct {
 	Target *string `json:"target,omitempty"`
 }
 
+// ConfigMailConfig defines model for config.MailConfig.
+type ConfigMailConfig struct {
+	From       string    `json:"from"`
+	Host       string    `json:"host"`
+	Name       *string   `json:"name,omitempty"`
+	Password   *string   `json:"password,omitempty"`
+	Port       *int      `json:"port,omitempty"`
+	Recipients *[]string `json:"recipients,omitempty"`
+	Security   *string   `json:"security,omitempty"`
+	Username   *string   `json:"username,omitempty"`
+}
+
 // ConfigManagedRule defines model for config.ManagedRule.
 type ConfigManagedRule struct {
 	Action   string           `json:"action"`
@@ -695,6 +724,7 @@ type ConfigMonitoringConfig struct {
 	Flows      *ConfigFlowsConfig         `json:"flows,omitempty"`
 	Lldp       *ConfigLLDPConfig          `json:"lldp,omitempty"`
 	Probes     *[]ConfigPingProbe         `json:"probes,omitempty"`
+	Reports    *ConfigReportsConfig       `json:"reports,omitempty"`
 }
 
 // ConfigNAT64Subnet defines model for config.NAT64Subnet.
@@ -728,6 +758,13 @@ type ConfigNftablesConfig struct {
 	DisableAutoRules *bool                         `json:"disable_auto_rules,omitempty"`
 	Include          *[]string                     `json:"include,omitempty"`
 	Nat64            *map[string]ConfigNAT64Subnet `json:"nat64,omitempty"`
+}
+
+// ConfigNotificationsConfig defines model for config.NotificationsConfig.
+type ConfigNotificationsConfig struct {
+	Alerts  *ConfigAlertsConfig `json:"alerts,omitempty"`
+	BaseUrl *string             `json:"base_url,omitempty"`
+	Mail    *ConfigMailConfig   `json:"mail,omitempty"`
 }
 
 // ConfigOSPF defines model for config.OSPF.
@@ -908,6 +945,16 @@ type ConfigRADVDRoute struct {
 	Lifetime   *int    `json:"lifetime,omitempty"`
 	Preference *string `json:"preference,omitempty"`
 	Prefix     string  `json:"prefix"`
+}
+
+// ConfigReportsConfig defines model for config.ReportsConfig.
+type ConfigReportsConfig struct {
+	Daily   *bool              `json:"daily,omitempty"`
+	Hour    *int               `json:"hour,omitempty"`
+	Monthly *bool              `json:"monthly,omitempty"`
+	Top     *int               `json:"top,omitempty"`
+	Watches *[]ConfigFlowWatch `json:"watches,omitempty"`
+	Weekly  *bool              `json:"weekly,omitempty"`
 }
 
 // ConfigRouteMapEntry defines model for config.RouteMapEntry.
@@ -1483,6 +1530,110 @@ type RenderNftVar struct {
 	Value string `json:"value"`
 }
 
+// ReportsFamily defines model for reports.Family.
+type ReportsFamily struct {
+	Bytes  int `json:"bytes"`
+	Family int `json:"family"`
+}
+
+// ReportsInterface defines model for reports.Interface.
+type ReportsInterface struct {
+	In   int    `json:"in"`
+	Name string `json:"name"`
+	Out  int    `json:"out"`
+}
+
+// ReportsLiveWatch defines model for reports.LiveWatch.
+type ReportsLiveWatch struct {
+	CurrentInBps  float32        `json:"current_in_bps"`
+	CurrentOutBps float32        `json:"current_out_bps"`
+	History       []ReportsPoint `json:"history"`
+	MonthStart    int            `json:"month_start"`
+	Watch         ReportsWatch   `json:"watch"`
+}
+
+// ReportsPair defines model for reports.Pair.
+type ReportsPair struct {
+	Bytes int    `json:"bytes"`
+	From  string `json:"from"`
+	To    string `json:"to"`
+}
+
+// ReportsPoint defines model for reports.Point.
+type ReportsPoint struct {
+	InBps  float32 `json:"in_bps"`
+	OutBps float32 `json:"out_bps"`
+	Ts     int     `json:"ts"`
+}
+
+// ReportsReport defines model for reports.Report.
+type ReportsReport struct {
+	End        string             `json:"end"`
+	Families   []ReportsFamily    `json:"families"`
+	Id         int                `json:"id"`
+	Interfaces []ReportsInterface `json:"interfaces"`
+	Pairs      []ReportsPair      `json:"pairs"`
+	Period     string             `json:"period"`
+	Previous   *ReportsTotals     `json:"previous,omitempty"`
+	Router     string             `json:"router"`
+	Sampling   int                `json:"sampling"`
+	Services   []ReportsService   `json:"services"`
+	Speakers   []ReportsSpeaker   `json:"speakers"`
+	Start      string             `json:"start"`
+	Totals     ReportsTotals      `json:"totals"`
+	Watches    []ReportsWatch     `json:"watches"`
+}
+
+// ReportsService defines model for reports.Service.
+type ReportsService struct {
+	Bytes int `json:"bytes"`
+	Port  int `json:"port"`
+	Proto int `json:"proto"`
+}
+
+// ReportsSpeaker defines model for reports.Speaker.
+type ReportsSpeaker struct {
+	Address string  `json:"address"`
+	Name    *string `json:"name,omitempty"`
+	Recv    int     `json:"recv"`
+	Sent    int     `json:"sent"`
+}
+
+// ReportsThreshold defines model for reports.Threshold.
+type ReportsThreshold struct {
+	Bps     float32 `json:"bps"`
+	Percent int     `json:"percent"`
+	Reached bool    `json:"reached"`
+}
+
+// ReportsTotals defines model for reports.Totals.
+type ReportsTotals struct {
+	Bytes    int     `json:"bytes"`
+	Packets  int     `json:"packets"`
+	PeakAt   string  `json:"peak_at"`
+	PeakBps  float32 `json:"peak_bps"`
+	Speakers int     `json:"speakers"`
+}
+
+// ReportsWatch defines model for reports.Watch.
+type ReportsWatch struct {
+	Forward          int                 `json:"forward"`
+	Interface        string              `json:"interface"`
+	LimitMbps        *int                `json:"limit_mbps,omitempty"`
+	LimitReached     *bool               `json:"limit_reached,omitempty"`
+	Name             string              `json:"name"`
+	PeakAt           string              `json:"peak_at"`
+	PeakBps          float32             `json:"peak_bps"`
+	Peer             *string             `json:"peer,omitempty"`
+	Percentile       int                 `json:"percentile"`
+	PercentileInBps  float32             `json:"percentile_in_bps"`
+	PercentileOutBps float32             `json:"percentile_out_bps"`
+	Previous         int                 `json:"previous"`
+	Reverse          int                 `json:"reverse"`
+	Speakers         []ReportsSpeaker    `json:"speakers"`
+	Thresholds       *[]ReportsThreshold `json:"thresholds,omitempty"`
+}
+
 // SetupLAN defines model for setup.LAN.
 type SetupLAN struct {
 	Address string `json:"address"`
@@ -2054,6 +2205,17 @@ type TypesFriendsHello struct {
 	X25519PublicKey     *string                `json:"x25519_public_key,omitempty"`
 }
 
+// TypesGenerateReportRequest defines model for types.GenerateReportRequest.
+type TypesGenerateReportRequest struct {
+	Period string `json:"period"`
+	Send   *bool  `json:"send,omitempty"`
+}
+
+// TypesGeneratedReport defines model for types.GeneratedReport.
+type TypesGeneratedReport struct {
+	Id int `json:"id"`
+}
+
 // TypesHAStatusResponse defines model for types.HAStatusResponse.
 type TypesHAStatusResponse struct {
 	Conntrackd *TypesConntrackdStatus     `json:"conntrackd,omitempty"`
@@ -2327,6 +2489,47 @@ type TypesProtoHistoryPoint struct {
 // TypesPubKeyResponse defines model for types.PubKeyResponse.
 type TypesPubKeyResponse struct {
 	PublicKey string `json:"public_key"`
+}
+
+// TypesReportDelivery defines model for types.ReportDelivery.
+type TypesReportDelivery struct {
+	Attempts  int    `json:"attempts"`
+	CreatedAt int    `json:"created_at"`
+	Error     string `json:"error"`
+	Id        int    `json:"id"`
+	Recipient string `json:"recipient"`
+	SentAt    int    `json:"sent_at"`
+	Status    string `json:"status"`
+}
+
+// TypesReportDetail defines model for types.ReportDetail.
+type TypesReportDetail struct {
+	CreatedAt  int                   `json:"created_at"`
+	Deliveries []TypesReportDelivery `json:"deliveries"`
+	Report     ReportsReport         `json:"report"`
+	Status     string                `json:"status"`
+}
+
+// TypesReportSummary defines model for types.ReportSummary.
+type TypesReportSummary struct {
+	Bytes      int     `json:"bytes"`
+	CreatedAt  int     `json:"created_at"`
+	End        int     `json:"end"`
+	Error      string  `json:"error"`
+	Id         int     `json:"id"`
+	LimitHit   bool    `json:"limit_hit"`
+	PeakBps    float32 `json:"peak_bps"`
+	Period     string  `json:"period"`
+	Recipients int     `json:"recipients"`
+	Start      int     `json:"start"`
+	Status     string  `json:"status"`
+}
+
+// TypesReportsResponse defines model for types.ReportsResponse.
+type TypesReportsResponse struct {
+	MailConfigured bool                 `json:"mail_configured"`
+	Recipients     []string             `json:"recipients"`
+	Reports        []TypesReportSummary `json:"reports"`
 }
 
 // TypesResponseAny defines model for types.Response-any.
@@ -2881,6 +3084,14 @@ type TypesResponseTypesFriendsHello struct {
 	Status *string            `json:"status,omitempty"`
 }
 
+// TypesResponseTypesGeneratedReport defines model for types.Response-types_GeneratedReport.
+type TypesResponseTypesGeneratedReport struct {
+	Code   *int                  `json:"code,omitempty"`
+	Error  *string               `json:"error,omitempty"`
+	Result *TypesGeneratedReport `json:"result,omitempty"`
+	Status *string               `json:"status,omitempty"`
+}
+
 // TypesResponseTypesHAStatusResponse defines model for types.Response-types_HAStatusResponse.
 type TypesResponseTypesHAStatusResponse struct {
 	Code   *int                   `json:"code,omitempty"`
@@ -2993,6 +3204,22 @@ type TypesResponseTypesPubKeyResponse struct {
 	Status *string              `json:"status,omitempty"`
 }
 
+// TypesResponseTypesReportDetail defines model for types.Response-types_ReportDetail.
+type TypesResponseTypesReportDetail struct {
+	Code   *int               `json:"code,omitempty"`
+	Error  *string            `json:"error,omitempty"`
+	Result *TypesReportDetail `json:"result,omitempty"`
+	Status *string            `json:"status,omitempty"`
+}
+
+// TypesResponseTypesReportsResponse defines model for types.Response-types_ReportsResponse.
+type TypesResponseTypesReportsResponse struct {
+	Code   *int                  `json:"code,omitempty"`
+	Error  *string               `json:"error,omitempty"`
+	Result *TypesReportsResponse `json:"result,omitempty"`
+	Status *string               `json:"status,omitempty"`
+}
+
 // TypesResponseTypesRoutesResponse defines model for types.Response-types_RoutesResponse.
 type TypesResponseTypesRoutesResponse struct {
 	Code   *int                 `json:"code,omitempty"`
@@ -3065,10 +3292,23 @@ type TypesResponseTypesSwitchStatus struct {
 	Status *string            `json:"status,omitempty"`
 }
 
+// TypesResponseTypesWatchesResponse defines model for types.Response-types_WatchesResponse.
+type TypesResponseTypesWatchesResponse struct {
+	Code   *int                  `json:"code,omitempty"`
+	Error  *string               `json:"error,omitempty"`
+	Result *TypesWatchesResponse `json:"result,omitempty"`
+	Status *string               `json:"status,omitempty"`
+}
+
 // TypesRoutesResponse defines model for types.RoutesResponse.
 type TypesRoutesResponse struct {
 	Routes *[]TypesKernelRoute `json:"routes,omitempty"`
 	Total  int                 `json:"total"`
+}
+
+// TypesSendMailRequest defines model for types.SendMailRequest.
+type TypesSendMailRequest struct {
+	To *[]string `json:"to,omitempty"`
 }
 
 // TypesSetupHost defines model for types.SetupHost.
@@ -3309,6 +3549,11 @@ type TypesWGEndpoint struct {
 	ListenPort *int    `json:"listen_port,omitempty"`
 }
 
+// TypesWatchesResponse defines model for types.WatchesResponse.
+type TypesWatchesResponse struct {
+	Watches []ReportsLiveWatch `json:"watches"`
+}
+
 // TypesWireguardInterfaceStatus defines model for types.WireguardInterfaceStatus.
 type TypesWireguardInterfaceStatus struct {
 	Interface  string                     `json:"interface"`
@@ -3465,6 +3710,12 @@ type PutApiNatConfigJSONBody struct {
 
 // PutApiNatConfigJSONBody0 defines parameters for PutApiNatConfig.
 type PutApiNatConfigJSONBody0 = map[string]interface{}
+
+// GetApiReportsParams defines parameters for GetApiReports.
+type GetApiReportsParams struct {
+	// Period daily, weekly or monthly
+	Period *string `form:"period,omitempty" json:"period,omitempty"`
+}
 
 // GetApiRoutingBgpNeighborParams defines parameters for GetApiRoutingBgpNeighbor.
 type GetApiRoutingBgpNeighborParams struct {
@@ -3756,6 +4007,15 @@ type PutApiNatJSONRequestBody = PutApiNatJSONBody
 
 // PutApiNatConfigJSONRequestBody defines body for PutApiNatConfig for application/json ContentType.
 type PutApiNatConfigJSONRequestBody PutApiNatConfigJSONBody
+
+// PostApiNotificationsTestJSONRequestBody defines body for PostApiNotificationsTest for application/json ContentType.
+type PostApiNotificationsTestJSONRequestBody = TypesSendMailRequest
+
+// PostApiReportsGenerateJSONRequestBody defines body for PostApiReportsGenerate for application/json ContentType.
+type PostApiReportsGenerateJSONRequestBody = TypesGenerateReportRequest
+
+// PostApiReportsIdSendJSONRequestBody defines body for PostApiReportsIdSend for application/json ContentType.
+type PostApiReportsIdSendJSONRequestBody = TypesSendMailRequest
 
 // PutApiSetupNetworkJSONRequestBody defines body for PutApiSetupNetwork for application/json ContentType.
 type PutApiSetupNetworkJSONRequestBody = SetupNetwork
@@ -4313,6 +4573,33 @@ type ClientInterface interface {
 	PutApiNatConfigWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	PutApiNatConfig(ctx context.Context, body PutApiNatConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiNotificationsTestWithBody request with any body
+	PostApiNotificationsTestWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PostApiNotificationsTest(ctx context.Context, body PostApiNotificationsTestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetApiReports request
+	GetApiReports(ctx context.Context, params *GetApiReportsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiReportsGenerateWithBody request with any body
+	PostApiReportsGenerateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PostApiReportsGenerate(ctx context.Context, body PostApiReportsGenerateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetApiReportsWatches request
+	GetApiReportsWatches(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetApiReportsId request
+	GetApiReportsId(ctx context.Context, id int, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetApiReportsIdEmail request
+	GetApiReportsIdEmail(ctx context.Context, id int, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostApiReportsIdSendWithBody request with any body
+	PostApiReportsIdSendWithBody(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PostApiReportsIdSend(ctx context.Context, id int, body PostApiReportsIdSendJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetApiRoutingBgpNeighbor request
 	GetApiRoutingBgpNeighbor(ctx context.Context, params *GetApiRoutingBgpNeighborParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -6394,6 +6681,126 @@ func (c *Client) PutApiNatConfigWithBody(ctx context.Context, contentType string
 
 func (c *Client) PutApiNatConfig(ctx context.Context, body PutApiNatConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPutApiNatConfigRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostApiNotificationsTestWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiNotificationsTestRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostApiNotificationsTest(ctx context.Context, body PostApiNotificationsTestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiNotificationsTestRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetApiReports(ctx context.Context, params *GetApiReportsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiReportsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostApiReportsGenerateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiReportsGenerateRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostApiReportsGenerate(ctx context.Context, body PostApiReportsGenerateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiReportsGenerateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetApiReportsWatches(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiReportsWatchesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetApiReportsId(ctx context.Context, id int, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiReportsIdRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetApiReportsIdEmail(ctx context.Context, id int, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiReportsIdEmailRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostApiReportsIdSendWithBody(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiReportsIdSendRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PostApiReportsIdSend(ctx context.Context, id int, body PostApiReportsIdSendJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostApiReportsIdSendRequest(c.Server, id, body)
 	if err != nil {
 		return nil, err
 	}
@@ -12173,6 +12580,277 @@ func NewPutApiNatConfigRequestWithBody(server string, contentType string, body i
 	return req, nil
 }
 
+// NewPostApiNotificationsTestRequest calls the generic PostApiNotificationsTest builder with application/json body
+func NewPostApiNotificationsTestRequest(server string, body PostApiNotificationsTestJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostApiNotificationsTestRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPostApiNotificationsTestRequestWithBody generates requests for PostApiNotificationsTest with any type of body
+func NewPostApiNotificationsTestRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/notifications/test")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetApiReportsRequest generates requests for GetApiReports
+func NewGetApiReportsRequest(server string, params *GetApiReportsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/reports")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Period != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "period", runtime.ParamLocationQuery, *params.Period); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPostApiReportsGenerateRequest calls the generic PostApiReportsGenerate builder with application/json body
+func NewPostApiReportsGenerateRequest(server string, body PostApiReportsGenerateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostApiReportsGenerateRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPostApiReportsGenerateRequestWithBody generates requests for PostApiReportsGenerate with any type of body
+func NewPostApiReportsGenerateRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/reports/generate")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetApiReportsWatchesRequest generates requests for GetApiReportsWatches
+func NewGetApiReportsWatchesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/reports/watches")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetApiReportsIdRequest generates requests for GetApiReportsId
+func NewGetApiReportsIdRequest(server string, id int) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/reports/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetApiReportsIdEmailRequest generates requests for GetApiReportsIdEmail
+func NewGetApiReportsIdEmailRequest(server string, id int) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/reports/%s/email", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPostApiReportsIdSendRequest calls the generic PostApiReportsIdSend builder with application/json body
+func NewPostApiReportsIdSendRequest(server string, id int, body PostApiReportsIdSendJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostApiReportsIdSendRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewPostApiReportsIdSendRequestWithBody generates requests for PostApiReportsIdSend with any type of body
+func NewPostApiReportsIdSendRequestWithBody(server string, id int, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/reports/%s/send", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetApiRoutingBgpNeighborRequest generates requests for GetApiRoutingBgpNeighbor
 func NewGetApiRoutingBgpNeighborRequest(server string, params *GetApiRoutingBgpNeighborParams) (*http.Request, error) {
 	var err error
@@ -17532,6 +18210,33 @@ type ClientWithResponsesInterface interface {
 
 	PutApiNatConfigWithResponse(ctx context.Context, body PutApiNatConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*PutApiNatConfigResponse, error)
 
+	// PostApiNotificationsTestWithBodyWithResponse request with any body
+	PostApiNotificationsTestWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiNotificationsTestResponse, error)
+
+	PostApiNotificationsTestWithResponse(ctx context.Context, body PostApiNotificationsTestJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiNotificationsTestResponse, error)
+
+	// GetApiReportsWithResponse request
+	GetApiReportsWithResponse(ctx context.Context, params *GetApiReportsParams, reqEditors ...RequestEditorFn) (*GetApiReportsResponse, error)
+
+	// PostApiReportsGenerateWithBodyWithResponse request with any body
+	PostApiReportsGenerateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiReportsGenerateResponse, error)
+
+	PostApiReportsGenerateWithResponse(ctx context.Context, body PostApiReportsGenerateJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiReportsGenerateResponse, error)
+
+	// GetApiReportsWatchesWithResponse request
+	GetApiReportsWatchesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiReportsWatchesResponse, error)
+
+	// GetApiReportsIdWithResponse request
+	GetApiReportsIdWithResponse(ctx context.Context, id int, reqEditors ...RequestEditorFn) (*GetApiReportsIdResponse, error)
+
+	// GetApiReportsIdEmailWithResponse request
+	GetApiReportsIdEmailWithResponse(ctx context.Context, id int, reqEditors ...RequestEditorFn) (*GetApiReportsIdEmailResponse, error)
+
+	// PostApiReportsIdSendWithBodyWithResponse request with any body
+	PostApiReportsIdSendWithBodyWithResponse(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiReportsIdSendResponse, error)
+
+	PostApiReportsIdSendWithResponse(ctx context.Context, id int, body PostApiReportsIdSendJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiReportsIdSendResponse, error)
+
 	// GetApiRoutingBgpNeighborWithResponse request
 	GetApiRoutingBgpNeighborWithResponse(ctx context.Context, params *GetApiRoutingBgpNeighborParams, reqEditors ...RequestEditorFn) (*GetApiRoutingBgpNeighborResponse, error)
 
@@ -20277,6 +20982,159 @@ func (r PutApiNatConfigResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r PutApiNatConfigResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PostApiNotificationsTestResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TypesResponseTypesStatusResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r PostApiNotificationsTestResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostApiNotificationsTestResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetApiReportsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TypesResponseTypesReportsResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r GetApiReportsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetApiReportsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PostApiReportsGenerateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TypesResponseTypesGeneratedReport
+}
+
+// Status returns HTTPResponse.Status
+func (r PostApiReportsGenerateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostApiReportsGenerateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetApiReportsWatchesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TypesResponseTypesWatchesResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r GetApiReportsWatchesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetApiReportsWatchesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetApiReportsIdResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TypesResponseTypesReportDetail
+}
+
+// Status returns HTTPResponse.Status
+func (r GetApiReportsIdResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetApiReportsIdResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetApiReportsIdEmailResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r GetApiReportsIdEmailResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetApiReportsIdEmailResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PostApiReportsIdSendResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TypesResponseTypesStatusResponse
+}
+
+// Status returns HTTPResponse.Status
+func (r PostApiReportsIdSendResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostApiReportsIdSendResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -24236,6 +25094,93 @@ func (c *ClientWithResponses) PutApiNatConfigWithResponse(ctx context.Context, b
 		return nil, err
 	}
 	return ParsePutApiNatConfigResponse(rsp)
+}
+
+// PostApiNotificationsTestWithBodyWithResponse request with arbitrary body returning *PostApiNotificationsTestResponse
+func (c *ClientWithResponses) PostApiNotificationsTestWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiNotificationsTestResponse, error) {
+	rsp, err := c.PostApiNotificationsTestWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiNotificationsTestResponse(rsp)
+}
+
+func (c *ClientWithResponses) PostApiNotificationsTestWithResponse(ctx context.Context, body PostApiNotificationsTestJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiNotificationsTestResponse, error) {
+	rsp, err := c.PostApiNotificationsTest(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiNotificationsTestResponse(rsp)
+}
+
+// GetApiReportsWithResponse request returning *GetApiReportsResponse
+func (c *ClientWithResponses) GetApiReportsWithResponse(ctx context.Context, params *GetApiReportsParams, reqEditors ...RequestEditorFn) (*GetApiReportsResponse, error) {
+	rsp, err := c.GetApiReports(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetApiReportsResponse(rsp)
+}
+
+// PostApiReportsGenerateWithBodyWithResponse request with arbitrary body returning *PostApiReportsGenerateResponse
+func (c *ClientWithResponses) PostApiReportsGenerateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiReportsGenerateResponse, error) {
+	rsp, err := c.PostApiReportsGenerateWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiReportsGenerateResponse(rsp)
+}
+
+func (c *ClientWithResponses) PostApiReportsGenerateWithResponse(ctx context.Context, body PostApiReportsGenerateJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiReportsGenerateResponse, error) {
+	rsp, err := c.PostApiReportsGenerate(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiReportsGenerateResponse(rsp)
+}
+
+// GetApiReportsWatchesWithResponse request returning *GetApiReportsWatchesResponse
+func (c *ClientWithResponses) GetApiReportsWatchesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetApiReportsWatchesResponse, error) {
+	rsp, err := c.GetApiReportsWatches(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetApiReportsWatchesResponse(rsp)
+}
+
+// GetApiReportsIdWithResponse request returning *GetApiReportsIdResponse
+func (c *ClientWithResponses) GetApiReportsIdWithResponse(ctx context.Context, id int, reqEditors ...RequestEditorFn) (*GetApiReportsIdResponse, error) {
+	rsp, err := c.GetApiReportsId(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetApiReportsIdResponse(rsp)
+}
+
+// GetApiReportsIdEmailWithResponse request returning *GetApiReportsIdEmailResponse
+func (c *ClientWithResponses) GetApiReportsIdEmailWithResponse(ctx context.Context, id int, reqEditors ...RequestEditorFn) (*GetApiReportsIdEmailResponse, error) {
+	rsp, err := c.GetApiReportsIdEmail(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetApiReportsIdEmailResponse(rsp)
+}
+
+// PostApiReportsIdSendWithBodyWithResponse request with arbitrary body returning *PostApiReportsIdSendResponse
+func (c *ClientWithResponses) PostApiReportsIdSendWithBodyWithResponse(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostApiReportsIdSendResponse, error) {
+	rsp, err := c.PostApiReportsIdSendWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiReportsIdSendResponse(rsp)
+}
+
+func (c *ClientWithResponses) PostApiReportsIdSendWithResponse(ctx context.Context, id int, body PostApiReportsIdSendJSONRequestBody, reqEditors ...RequestEditorFn) (*PostApiReportsIdSendResponse, error) {
+	rsp, err := c.PostApiReportsIdSend(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostApiReportsIdSendResponse(rsp)
 }
 
 // GetApiRoutingBgpNeighborWithResponse request returning *GetApiRoutingBgpNeighborResponse
@@ -28303,6 +29248,178 @@ func ParsePutApiNatConfigResponse(rsp *http.Response) (*PutApiNatConfigResponse,
 	}
 
 	response := &PutApiNatConfigResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TypesResponseTypesStatusResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostApiNotificationsTestResponse parses an HTTP response from a PostApiNotificationsTestWithResponse call
+func ParsePostApiNotificationsTestResponse(rsp *http.Response) (*PostApiNotificationsTestResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostApiNotificationsTestResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TypesResponseTypesStatusResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetApiReportsResponse parses an HTTP response from a GetApiReportsWithResponse call
+func ParseGetApiReportsResponse(rsp *http.Response) (*GetApiReportsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetApiReportsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TypesResponseTypesReportsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostApiReportsGenerateResponse parses an HTTP response from a PostApiReportsGenerateWithResponse call
+func ParsePostApiReportsGenerateResponse(rsp *http.Response) (*PostApiReportsGenerateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostApiReportsGenerateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TypesResponseTypesGeneratedReport
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetApiReportsWatchesResponse parses an HTTP response from a GetApiReportsWatchesWithResponse call
+func ParseGetApiReportsWatchesResponse(rsp *http.Response) (*GetApiReportsWatchesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetApiReportsWatchesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TypesResponseTypesWatchesResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetApiReportsIdResponse parses an HTTP response from a GetApiReportsIdWithResponse call
+func ParseGetApiReportsIdResponse(rsp *http.Response) (*GetApiReportsIdResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetApiReportsIdResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TypesResponseTypesReportDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetApiReportsIdEmailResponse parses an HTTP response from a GetApiReportsIdEmailWithResponse call
+func ParseGetApiReportsIdEmailResponse(rsp *http.Response) (*GetApiReportsIdEmailResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetApiReportsIdEmailResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParsePostApiReportsIdSendResponse parses an HTTP response from a PostApiReportsIdSendWithResponse call
+func ParsePostApiReportsIdSendResponse(rsp *http.Response) (*PostApiReportsIdSendResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostApiReportsIdSendResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

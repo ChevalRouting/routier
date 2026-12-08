@@ -284,6 +284,17 @@ const docTemplate = `{
                 ],
                 "type": "object"
             },
+            "config.AlertsConfig": {
+                "properties": {
+                    "bgp": {
+                        "type": "boolean"
+                    },
+                    "rollback": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
             "config.BFD": {
                 "properties": {
                     "profiles": {
@@ -758,6 +769,9 @@ const docTemplate = `{
                     },
                     "nftables": {
                         "$ref": "#/components/schemas/config.NftablesConfig"
+                    },
+                    "notifications": {
+                        "$ref": "#/components/schemas/config.NotificationsConfig"
                     },
                     "routing": {
                         "$ref": "#/components/schemas/config.Routing"
@@ -1467,6 +1481,37 @@ const docTemplate = `{
                 },
                 "type": "object"
             },
+            "config.FlowWatch": {
+                "properties": {
+                    "interface": {
+                        "type": "string"
+                    },
+                    "limit_mbps": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "peer": {
+                        "type": "string"
+                    },
+                    "percentile": {
+                        "type": "integer"
+                    },
+                    "thresholds": {
+                        "items": {
+                            "type": "integer"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "required": [
+                    "interface",
+                    "name"
+                ],
+                "type": "object"
+            },
             "config.FlowsConfig": {
                 "properties": {
                     "collectors": {
@@ -1851,6 +1896,43 @@ const docTemplate = `{
                 },
                 "type": "object"
             },
+            "config.MailConfig": {
+                "properties": {
+                    "from": {
+                        "type": "string"
+                    },
+                    "host": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "password": {
+                        "type": "string"
+                    },
+                    "port": {
+                        "type": "integer"
+                    },
+                    "recipients": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "security": {
+                        "type": "string"
+                    },
+                    "username": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "from",
+                    "host"
+                ],
+                "type": "object"
+            },
             "config.ManagedRule": {
                 "properties": {
                     "action": {
@@ -1897,6 +1979,9 @@ const docTemplate = `{
                         },
                         "type": "array",
                         "uniqueItems": false
+                    },
+                    "reports": {
+                        "$ref": "#/components/schemas/config.ReportsConfig"
                     }
                 },
                 "type": "object"
@@ -2007,6 +2092,20 @@ const docTemplate = `{
                             "$ref": "#/components/schemas/config.NAT64Subnet"
                         },
                         "type": "object"
+                    }
+                },
+                "type": "object"
+            },
+            "config.NotificationsConfig": {
+                "properties": {
+                    "alerts": {
+                        "$ref": "#/components/schemas/config.AlertsConfig"
+                    },
+                    "base_url": {
+                        "type": "string"
+                    },
+                    "mail": {
+                        "$ref": "#/components/schemas/config.MailConfig"
                     }
                 },
                 "type": "object"
@@ -2563,6 +2662,33 @@ const docTemplate = `{
                 "required": [
                     "prefix"
                 ],
+                "type": "object"
+            },
+            "config.ReportsConfig": {
+                "properties": {
+                    "daily": {
+                        "type": "boolean"
+                    },
+                    "hour": {
+                        "type": "integer"
+                    },
+                    "monthly": {
+                        "type": "boolean"
+                    },
+                    "top": {
+                        "type": "integer"
+                    },
+                    "watches": {
+                        "items": {
+                            "$ref": "#/components/schemas/config.FlowWatch"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "weekly": {
+                        "type": "boolean"
+                    }
+                },
                 "type": "object"
             },
             "config.RouteMapEntry": {
@@ -4309,6 +4435,353 @@ const docTemplate = `{
                 ],
                 "type": "object"
             },
+            "reports.Family": {
+                "properties": {
+                    "bytes": {
+                        "type": "integer"
+                    },
+                    "family": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "bytes",
+                    "family"
+                ],
+                "type": "object"
+            },
+            "reports.Interface": {
+                "properties": {
+                    "in": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "out": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "in",
+                    "name",
+                    "out"
+                ],
+                "type": "object"
+            },
+            "reports.LiveWatch": {
+                "properties": {
+                    "current_in_bps": {
+                        "type": "number"
+                    },
+                    "current_out_bps": {
+                        "type": "number"
+                    },
+                    "history": {
+                        "items": {
+                            "$ref": "#/components/schemas/reports.Point"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "month_start": {
+                        "type": "integer"
+                    },
+                    "watch": {
+                        "$ref": "#/components/schemas/reports.Watch"
+                    }
+                },
+                "required": [
+                    "current_in_bps",
+                    "current_out_bps",
+                    "history",
+                    "month_start",
+                    "watch"
+                ],
+                "type": "object"
+            },
+            "reports.Pair": {
+                "properties": {
+                    "bytes": {
+                        "type": "integer"
+                    },
+                    "from": {
+                        "type": "string"
+                    },
+                    "to": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "bytes",
+                    "from",
+                    "to"
+                ],
+                "type": "object"
+            },
+            "reports.Point": {
+                "properties": {
+                    "in_bps": {
+                        "type": "number"
+                    },
+                    "out_bps": {
+                        "type": "number"
+                    },
+                    "ts": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "in_bps",
+                    "out_bps",
+                    "ts"
+                ],
+                "type": "object"
+            },
+            "reports.Report": {
+                "properties": {
+                    "end": {
+                        "type": "string"
+                    },
+                    "families": {
+                        "items": {
+                            "$ref": "#/components/schemas/reports.Family"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "id": {
+                        "type": "integer"
+                    },
+                    "interfaces": {
+                        "items": {
+                            "$ref": "#/components/schemas/reports.Interface"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "pairs": {
+                        "items": {
+                            "$ref": "#/components/schemas/reports.Pair"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "period": {
+                        "type": "string"
+                    },
+                    "previous": {
+                        "$ref": "#/components/schemas/reports.Totals"
+                    },
+                    "router": {
+                        "type": "string"
+                    },
+                    "sampling": {
+                        "type": "integer"
+                    },
+                    "services": {
+                        "items": {
+                            "$ref": "#/components/schemas/reports.Service"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "speakers": {
+                        "items": {
+                            "$ref": "#/components/schemas/reports.Speaker"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "start": {
+                        "type": "string"
+                    },
+                    "totals": {
+                        "$ref": "#/components/schemas/reports.Totals"
+                    },
+                    "watches": {
+                        "items": {
+                            "$ref": "#/components/schemas/reports.Watch"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "required": [
+                    "end",
+                    "families",
+                    "id",
+                    "interfaces",
+                    "pairs",
+                    "period",
+                    "router",
+                    "sampling",
+                    "services",
+                    "speakers",
+                    "start",
+                    "totals",
+                    "watches"
+                ],
+                "type": "object"
+            },
+            "reports.Service": {
+                "properties": {
+                    "bytes": {
+                        "type": "integer"
+                    },
+                    "port": {
+                        "type": "integer"
+                    },
+                    "proto": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "bytes",
+                    "port",
+                    "proto"
+                ],
+                "type": "object"
+            },
+            "reports.Speaker": {
+                "properties": {
+                    "address": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "recv": {
+                        "type": "integer"
+                    },
+                    "sent": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "address",
+                    "recv",
+                    "sent"
+                ],
+                "type": "object"
+            },
+            "reports.Threshold": {
+                "properties": {
+                    "bps": {
+                        "type": "number"
+                    },
+                    "percent": {
+                        "type": "integer"
+                    },
+                    "reached": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "bps",
+                    "percent",
+                    "reached"
+                ],
+                "type": "object"
+            },
+            "reports.Totals": {
+                "properties": {
+                    "bytes": {
+                        "type": "integer"
+                    },
+                    "packets": {
+                        "type": "integer"
+                    },
+                    "peak_at": {
+                        "type": "string"
+                    },
+                    "peak_bps": {
+                        "type": "number"
+                    },
+                    "speakers": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "bytes",
+                    "packets",
+                    "peak_at",
+                    "peak_bps",
+                    "speakers"
+                ],
+                "type": "object"
+            },
+            "reports.Watch": {
+                "properties": {
+                    "forward": {
+                        "type": "integer"
+                    },
+                    "interface": {
+                        "type": "string"
+                    },
+                    "limit_mbps": {
+                        "type": "integer"
+                    },
+                    "limit_reached": {
+                        "type": "boolean"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "peak_at": {
+                        "type": "string"
+                    },
+                    "peak_bps": {
+                        "type": "number"
+                    },
+                    "peer": {
+                        "type": "string"
+                    },
+                    "percentile": {
+                        "type": "integer"
+                    },
+                    "percentile_in_bps": {
+                        "type": "number"
+                    },
+                    "percentile_out_bps": {
+                        "type": "number"
+                    },
+                    "previous": {
+                        "type": "integer"
+                    },
+                    "reverse": {
+                        "type": "integer"
+                    },
+                    "speakers": {
+                        "items": {
+                            "$ref": "#/components/schemas/reports.Speaker"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "thresholds": {
+                        "items": {
+                            "$ref": "#/components/schemas/reports.Threshold"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "required": [
+                    "forward",
+                    "interface",
+                    "name",
+                    "peak_at",
+                    "peak_bps",
+                    "percentile",
+                    "percentile_in_bps",
+                    "percentile_out_bps",
+                    "previous",
+                    "reverse",
+                    "speakers"
+                ],
+                "type": "object"
+            },
             "setup.LAN": {
                 "properties": {
                     "address": {
@@ -6007,6 +6480,31 @@ const docTemplate = `{
                 ],
                 "type": "object"
             },
+            "types.GenerateReportRequest": {
+                "properties": {
+                    "period": {
+                        "type": "string"
+                    },
+                    "send": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "period"
+                ],
+                "type": "object"
+            },
+            "types.GeneratedReport": {
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id"
+                ],
+                "type": "object"
+            },
             "types.HAStatusResponse": {
                 "properties": {
                     "conntrackd": {
@@ -6805,6 +7303,146 @@ const docTemplate = `{
                 },
                 "required": [
                     "public_key"
+                ],
+                "type": "object"
+            },
+            "types.ReportDelivery": {
+                "properties": {
+                    "attempts": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": "integer"
+                    },
+                    "error": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "integer"
+                    },
+                    "recipient": {
+                        "type": "string"
+                    },
+                    "sent_at": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "attempts",
+                    "created_at",
+                    "error",
+                    "id",
+                    "recipient",
+                    "sent_at",
+                    "status"
+                ],
+                "type": "object"
+            },
+            "types.ReportDetail": {
+                "properties": {
+                    "created_at": {
+                        "type": "integer"
+                    },
+                    "deliveries": {
+                        "items": {
+                            "$ref": "#/components/schemas/types.ReportDelivery"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "report": {
+                        "$ref": "#/components/schemas/reports.Report"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "deliveries",
+                    "report",
+                    "status"
+                ],
+                "type": "object"
+            },
+            "types.ReportSummary": {
+                "properties": {
+                    "bytes": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": "integer"
+                    },
+                    "end": {
+                        "type": "integer"
+                    },
+                    "error": {
+                        "type": "string"
+                    },
+                    "id": {
+                        "type": "integer"
+                    },
+                    "limit_hit": {
+                        "type": "boolean"
+                    },
+                    "peak_bps": {
+                        "type": "number"
+                    },
+                    "period": {
+                        "type": "string"
+                    },
+                    "recipients": {
+                        "type": "integer"
+                    },
+                    "start": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "bytes",
+                    "created_at",
+                    "end",
+                    "error",
+                    "id",
+                    "limit_hit",
+                    "peak_bps",
+                    "period",
+                    "recipients",
+                    "start",
+                    "status"
+                ],
+                "type": "object"
+            },
+            "types.ReportsResponse": {
+                "properties": {
+                    "mail_configured": {
+                        "type": "boolean"
+                    },
+                    "recipients": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "reports": {
+                        "items": {
+                            "$ref": "#/components/schemas/types.ReportSummary"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "required": [
+                    "mail_configured",
+                    "recipients",
+                    "reports"
                 ],
                 "type": "object"
             },
@@ -8083,6 +8721,23 @@ const docTemplate = `{
                 },
                 "type": "object"
             },
+            "types.Response-types_GeneratedReport": {
+                "properties": {
+                    "code": {
+                        "type": "integer"
+                    },
+                    "error": {
+                        "type": "string"
+                    },
+                    "result": {
+                        "$ref": "#/components/schemas/types.GeneratedReport"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "types.Response-types_HAStatusResponse": {
                 "properties": {
                     "code": {
@@ -8321,6 +8976,40 @@ const docTemplate = `{
                 },
                 "type": "object"
             },
+            "types.Response-types_ReportDetail": {
+                "properties": {
+                    "code": {
+                        "type": "integer"
+                    },
+                    "error": {
+                        "type": "string"
+                    },
+                    "result": {
+                        "$ref": "#/components/schemas/types.ReportDetail"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "types.Response-types_ReportsResponse": {
+                "properties": {
+                    "code": {
+                        "type": "integer"
+                    },
+                    "error": {
+                        "type": "string"
+                    },
+                    "result": {
+                        "$ref": "#/components/schemas/types.ReportsResponse"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "types.Response-types_RoutesResponse": {
                 "properties": {
                     "code": {
@@ -8474,6 +9163,23 @@ const docTemplate = `{
                 },
                 "type": "object"
             },
+            "types.Response-types_WatchesResponse": {
+                "properties": {
+                    "code": {
+                        "type": "integer"
+                    },
+                    "error": {
+                        "type": "string"
+                    },
+                    "result": {
+                        "$ref": "#/components/schemas/types.WatchesResponse"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "types.RoutesResponse": {
                 "properties": {
                     "routes": {
@@ -8490,6 +9196,18 @@ const docTemplate = `{
                 "required": [
                     "total"
                 ],
+                "type": "object"
+            },
+            "types.SendMailRequest": {
+                "properties": {
+                    "to": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
                 "type": "object"
             },
             "types.SetupHost": {
@@ -9273,6 +9991,21 @@ const docTemplate = `{
                 },
                 "required": [
                     "interface"
+                ],
+                "type": "object"
+            },
+            "types.WatchesResponse": {
+                "properties": {
+                    "watches": {
+                        "items": {
+                            "$ref": "#/components/schemas/reports.LiveWatch"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    }
+                },
+                "required": [
+                    "watches"
                 ],
                 "type": "object"
             },
@@ -12927,6 +13660,268 @@ const docTemplate = `{
                 "summary": "Stage NAT rules and NAT64 subnet settings atomically",
                 "tags": [
                     "nat"
+                ]
+            }
+        },
+        "/api/notifications/test": {
+            "post": {
+                "description": "Sends a test mail right away with the saved notifications.mail settings and returns the SMTP error if delivery fails.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/types.SendMailRequest",
+                                "summary": "body",
+                                "description": "recipients, defaults to notifications.mail.recipients"
+                            }
+                        }
+                    },
+                    "description": "recipients, defaults to notifications.mail.recipients"
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/types.Response-types_StatusResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Send a test mail",
+                "tags": [
+                    "reports"
+                ]
+            }
+        },
+        "/api/reports": {
+            "get": {
+                "description": "Lists generated daily, weekly and monthly traffic reports, newest first, with the delivery status of their last mailing.",
+                "parameters": [
+                    {
+                        "description": "daily, weekly or monthly",
+                        "in": "query",
+                        "name": "period",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/types.Response-types_ReportsResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Traffic reports",
+                "tags": [
+                    "reports"
+                ]
+            }
+        },
+        "/api/reports/generate": {
+            "post": {
+                "description": "Builds the last complete daily, weekly or monthly report again from stored traffic and optionally mails it.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/types.GenerateReportRequest",
+                                "summary": "body",
+                                "description": "period"
+                            }
+                        }
+                    },
+                    "description": "period",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/types.Response-types_GeneratedReport"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Generate a report now",
+                "tags": [
+                    "reports"
+                ]
+            }
+        },
+        "/api/reports/watches": {
+            "get": {
+                "description": "Live state of every watched flow: month-to-date percentile, thresholds, current rate and the last 24 hours in 5-minute samples.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/types.Response-types_WatchesResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Watched flows",
+                "tags": [
+                    "reports"
+                ]
+            }
+        },
+        "/api/reports/{id}": {
+            "get": {
+                "description": "Returns one stored report with every mailing made of it.",
+                "parameters": [
+                    {
+                        "description": "report id",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/types.Response-types_ReportDetail"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Traffic report",
+                "tags": [
+                    "reports"
+                ]
+            }
+        },
+        "/api/reports/{id}/email": {
+            "get": {
+                "description": "Renders the stored report as the HTML email Routier sends.",
+                "parameters": [
+                    {
+                        "description": "report id",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": "HTML email"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Report email preview",
+                "tags": [
+                    "reports"
+                ]
+            }
+        },
+        "/api/reports/{id}/send": {
+            "post": {
+                "description": "Queues the stored report for mailing again, to the configured recipients or to the given addresses.",
+                "parameters": [
+                    {
+                        "description": "report id",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/types.SendMailRequest",
+                                "summary": "body",
+                                "description": "recipients, defaults to notifications.mail.recipients"
+                            }
+                        }
+                    },
+                    "description": "recipients, defaults to notifications.mail.recipients"
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/types.Response-types_StatusResponse"
+                                }
+                            }
+                        },
+                        "description": "OK"
+                    }
+                },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "summary": "Resend a report",
+                "tags": [
+                    "reports"
                 ]
             }
         },

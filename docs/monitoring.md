@@ -129,8 +129,10 @@ monitoring:
 - `sampling` samples one packet in N (default 1000). Lower values are more
   accurate and cost more CPU. Each sample carries the rate, so collectors scale
   bytes and packets back up.
-- `interfaces` lists configured interfaces whose ingress traffic is sampled.
-  When omitted, every configured interface and WireGuard tunnel is sampled.
+- `interfaces` lists configured interfaces whose traffic is sampled, in both
+  directions. A packet crossing two sampled interfaces is sampled once, on the
+  way in. When omitted, every configured interface and WireGuard tunnel is
+  sampled. Interfaces of watched flows (see below) are added to the list.
 - `source` is the address datagrams are sent from and announced as the sFlow
   agent. When omitted, the kernel picks the address of the route towards each
   collector.
@@ -139,7 +141,10 @@ monitoring:
 - `retention` bounds the local history: flows older than `hours` (default 72)
   are deleted, and only the newest `max_flows` (default 200000) are kept.
 
-Sampling is a managed nftables rule in its own `routier_flows` table. It logs
+Sampling is a set of managed nftables rules in their own `routier_flows`
+table: packets entering a sampled interface (forward and input), packets
+leaving one that did not enter through another sampled interface (forward),
+and the router's own packets leaving one (output). Each rule logs
 one packet in N, before the filter chains, to netlink group 6343; the
 `routier-ui` daemon reads those packets, sends each sample as an sFlow flow
 sample with the input and output interface indexes, and sends interface counter
@@ -185,6 +190,107 @@ outlet:
 The metadata lists the router once per address it sends sFlow from, with
 every kernel interface index, the device name, the Routier interface name as
 the description, and the link speed in Mbps.
+
+## Traffic reports
+
+Routier turns the flow history into daily, weekly and monthly reports and can
+mail them. A report covers one complete period and lists the total traffic,
+the 5-minute peak, the IPv4 and IPv6 split, the top speakers, the traffic per
+interface and per interface pair, the busiest services, and every watched
+flow. **Monitoring > Network > Reports** lists the stored reports, shows one
+in detail, previews the email, and resends it.
+
+```yaml
+monitoring:
+  reports:
+    daily: true
+    weekly: true
+    monthly: true
+    hour: 7
+    top: 10
+    watches:
+      - name: Internet uplink
+        interface: wan
+        percentile: 95
+        limit_mbps: 1000
+        thresholds: [70, 90, 100]
+      - name: Office to datacenter
+        interface: lan
+        peer: tunnel1
+```
+
+- `daily`, `weekly` and `monthly` turn each report on. A report is built at
+  `hour` (router time, default 7) once its period is over: yesterday, the
+  previous Monday to Sunday, or the previous month.
+- `top` is the number of rows in each table (default 10, at most 50).
+- `watches` follow one interface, or the traffic between two interfaces
+  (`peer`), in both directions. A watch on one interface is measured with the
+  interface counters, so it is exact; a watch on a pair uses the sampled
+  flows, so flow sampling must be on.
+- `percentile` is the percentile used for the link (default 95). Burstable
+  offers bill a percentile of the 5-minute rates of the month: with 95, the
+  busiest 5% of samples are dropped and the next one is the billed rate, the
+  higher of the inbound and outbound value. Reports and the live Network page
+  show it for every watch.
+- `limit_mbps` is the commitment of the link at that percentile.
+- `thresholds` are preventive alerts, in percent of `limit_mbps` (default
+  100). When the month-to-date percentile reaches a threshold, Routier
+  mails once for that threshold and month.
+
+Rollups keep the reports small: hourly totals per interface pair, family,
+speaker and service, and 5-minute byte counts per watch, kept for 400 days.
+Raw flows keep their own `retention`. Reports are stored as they were built,
+so a resent report matches the original.
+
+## Notifications
+
+Routier sends reports and alerts over SMTP:
+
+```yaml
+notifications:
+  base_url: https://rt1.example.net
+  mail:
+    host: smtp.example.net
+    port: 587
+    security: starttls
+    username: routier@example.net
+    password: secret
+    from: routier@example.net
+    name: rt1
+    recipients: [noc@example.net]
+  alerts:
+    bgp: true
+    rollback: true
+```
+
+- `security` is `starttls` (default, port 587), `tls` (port 465) or `none`.
+  The password is redacted from the API and the web UI like other secrets.
+- `name` is the sender's display name, the hostname by default. Every subject
+  starts with the hostname in brackets.
+- `base_url` is used for the links in mails. It defaults to the web UI on
+  port 8080: `https://` and the first ACME domain when `web.tls` is set,
+  otherwise `http://` and the hostname.
+- `alerts.bgp` mails when a BGP session, in any VRF, stays out of the
+  Established state for more than 5 minutes, and again when it comes back.
+- `alerts.rollback` mails when an apply is rolled back because it was not
+  confirmed in time.
+
+Mails go through an outbox in the local database. Failed deliveries are
+retried after 1, 5, 30 and 120 minutes, at most 60 mails leave per hour, and
+the delivery state of each report shows in the Reports page.
+
+The API:
+
+- `GET /api/reports?period=daily` - stored reports and their delivery state.
+- `GET /api/reports/{id}` - one report with its deliveries.
+- `GET /api/reports/{id}/email` - the report as the HTML email.
+- `POST /api/reports/{id}/send` - mail it again, optionally to `{"to": [...]}`.
+- `POST /api/reports/generate` - build the last complete `{"period": "daily"}`
+  report now, and mail it with `"send": true`.
+- `GET /api/reports/watches` - live state of the watched flows: month-to-date
+  percentile, thresholds, current rate and the last 24 hours.
+- `POST /api/notifications/test` - send a test mail now and return the SMTP
+  error if it fails.
 
 ## Prometheus exporter
 

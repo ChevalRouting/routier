@@ -340,6 +340,7 @@ func Validate(cfg *Config, resolveIfaces bool) []error {
 	validateMonitoring(cfg, add)
 	validateSwitches(cfg, add)
 	validateWeb(cfg, add)
+	validateNotifications(cfg, add)
 
 	return errs
 }
@@ -386,6 +387,7 @@ func validateMonitoring(cfg *Config, add addfunc) {
 
 	validateFlows(cfg, add)
 	validateExporter(cfg, add)
+	validateReports(cfg, add)
 }
 
 func validateExporter(cfg *Config, add addfunc) {

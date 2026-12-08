@@ -28,6 +28,7 @@ import (
 	"github.com/ChevalRouting/routier/pkg/server/api/routes/logs"
 	"github.com/ChevalRouting/routier/pkg/server/api/routes/macros"
 	natroutes "github.com/ChevalRouting/routier/pkg/server/api/routes/nat"
+	reportroutes "github.com/ChevalRouting/routier/pkg/server/api/routes/reports"
 	"github.com/ChevalRouting/routier/pkg/server/api/routes/routing"
 	"github.com/ChevalRouting/routier/pkg/server/api/routes/setup"
 	"github.com/ChevalRouting/routier/pkg/server/api/routes/snapshots"
@@ -90,6 +91,7 @@ func New(ctx context.Context, configPath, dbPath string, jwtSecret []byte, debug
 	workers.StartFriendPoll(ctx, group, configPath)
 	workers.StartSwitchPoll(ctx, group, app.Switches, configPath)
 	workers.StartFlows(ctx, group, db, configPath)
+	workers.StartReports(ctx, group, db, configPath)
 	workers.StartExporter(ctx, group, db, configPath)
 	workers.StartCibiJoin(ctx, group, db, app.Identity, filepath.Join(filepath.Dir(dbPath), cibi.PendingFilename))
 	return &Server{router: buildRouter(app, nil), app: app, workers: group}, nil
@@ -170,6 +172,7 @@ func mountAuthenticated(r chi.Router) {
 	tools.Routes(r)
 	switchroutes.Routes(r)
 	flowroutes.Routes(r)
+	reportroutes.Routes(r)
 }
 
 func serveStatic(staticFS fs.FS, fileServer http.Handler, w http.ResponseWriter, req *http.Request) {

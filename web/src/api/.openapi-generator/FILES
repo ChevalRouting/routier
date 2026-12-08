@@ -13,6 +13,7 @@ apis/InstallApi.ts
 apis/LogsApi.ts
 apis/MacrosApi.ts
 apis/NatApi.ts
+apis/ReportsApi.ts
 apis/RoutingApi.ts
 apis/SetupApi.ts
 apis/SnapshotsApi.ts
@@ -38,6 +39,7 @@ models/BindZoneRecord.ts
 models/BindZoneView.ts
 models/BondstatSlave.ts
 models/BondstatStatus.ts
+models/ConfigAlertsConfig.ts
 models/ConfigBFD.ts
 models/ConfigBFDProfile.ts
 models/ConfigBGP.ts
@@ -67,6 +69,7 @@ models/ConfigDNSZone.ts
 models/ConfigExporterConfig.ts
 models/ConfigFlowCollector.ts
 models/ConfigFlowRetention.ts
+models/ConfigFlowWatch.ts
 models/ConfigFlowsConfig.ts
 models/ConfigFriend.ts
 models/ConfigFriendHA.ts
@@ -82,11 +85,13 @@ models/ConfigKeaReservation.ts
 models/ConfigKeaSubnet.ts
 models/ConfigLLDPConfig.ts
 models/ConfigLogging.ts
+models/ConfigMailConfig.ts
 models/ConfigManagedRule.ts
 models/ConfigMonitoringConfig.ts
 models/ConfigNAT64Subnet.ts
 models/ConfigNftChain.ts
 models/ConfigNftablesConfig.ts
+models/ConfigNotificationsConfig.ts
 models/ConfigOSPF.ts
 models/ConfigOSPF6.ts
 models/ConfigOSPF6Area.ts
@@ -105,6 +110,7 @@ models/ConfigRADVDNAT64.ts
 models/ConfigRADVDPrefix.ts
 models/ConfigRADVDRDNSS.ts
 models/ConfigRADVDRoute.ts
+models/ConfigReportsConfig.ts
 models/ConfigRouteMapEntry.ts
 models/ConfigRouting.ts
 models/ConfigRuleMatch.ts
@@ -170,6 +176,17 @@ models/RenderFriendBGPImportResult.ts
 models/RenderImportedPrefixList.ts
 models/RenderImportedRouteMap.ts
 models/RenderNftVar.ts
+models/ReportsFamily.ts
+models/ReportsInterface.ts
+models/ReportsLiveWatch.ts
+models/ReportsPair.ts
+models/ReportsPoint.ts
+models/ReportsReport.ts
+models/ReportsService.ts
+models/ReportsSpeaker.ts
+models/ReportsThreshold.ts
+models/ReportsTotals.ts
+models/ReportsWatch.ts
 models/SetupLAN.ts
 models/SetupNetwork.ts
 models/SetupUplink.ts
@@ -234,6 +251,8 @@ models/TypesFriendTaggedSection.ts
 models/TypesFriendVRRPRole.ts
 models/TypesFriendVar.ts
 models/TypesFriendsHello.ts
+models/TypesGenerateReportRequest.ts
+models/TypesGeneratedReport.ts
 models/TypesHAStatusResponse.ts
 models/TypesIfaceHistoryPoint.ts
 models/TypesIfaceStats.ts
@@ -268,6 +287,10 @@ models/TypesProcessInfo.ts
 models/TypesProcessesResponse.ts
 models/TypesProtoHistoryPoint.ts
 models/TypesPubKeyResponse.ts
+models/TypesReportDelivery.ts
+models/TypesReportDetail.ts
+models/TypesReportSummary.ts
+models/TypesReportsResponse.ts
 models/TypesResponseAny.ts
 models/TypesResponseArrayBindZoneView.ts
 models/TypesResponseArrayBondstatStatus.ts
@@ -337,6 +360,7 @@ models/TypesResponseTypesFriendPoll.ts
 models/TypesResponseTypesFriendPreview.ts
 models/TypesResponseTypesFriendStatus.ts
 models/TypesResponseTypesFriendsHello.ts
+models/TypesResponseTypesGeneratedReport.ts
 models/TypesResponseTypesHAStatusResponse.ts
 models/TypesResponseTypesInstallStatus.ts
 models/TypesResponseTypesKeygenResponse.ts
@@ -351,6 +375,8 @@ models/TypesResponseTypesNftValidateResult.ts
 models/TypesResponseTypesPasswordHashResponse.ts
 models/TypesResponseTypesProcessesResponse.ts
 models/TypesResponseTypesPubKeyResponse.ts
+models/TypesResponseTypesReportDetail.ts
+models/TypesResponseTypesReportsResponse.ts
 models/TypesResponseTypesRoutesResponse.ts
 models/TypesResponseTypesSetupHost.ts
 models/TypesResponseTypesSetupStatus.ts
@@ -360,7 +386,9 @@ models/TypesResponseTypesStatsResponse.ts
 models/TypesResponseTypesStatusResponse.ts
 models/TypesResponseTypesSwitchPlanPreview.ts
 models/TypesResponseTypesSwitchStatus.ts
+models/TypesResponseTypesWatchesResponse.ts
 models/TypesRoutesResponse.ts
+models/TypesSendMailRequest.ts
 models/TypesSetupHost.ts
 models/TypesSetupStatus.ts
 models/TypesSnapshotInfo.ts
@@ -387,6 +415,7 @@ models/TypesVRRPInstanceStatus.ts
 models/TypesVRRPPeer.ts
 models/TypesVerifyFriendRequest.ts
 models/TypesWGEndpoint.ts
+models/TypesWatchesResponse.ts
 models/TypesWireguardInterfaceStatus.ts
 models/TypesWireguardPeerStatus.ts
 models/WebtlsFileRequest.ts

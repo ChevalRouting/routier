@@ -10,11 +10,14 @@ import (
 )
 
 type Querier interface {
+	AlertsWithPrefix(ctx context.Context, prefix string) ([]AlertState, error)
 	BGPHistory(ctx context.Context, arg BGPHistoryParams) ([]BGPHistoryRow, error)
 	CountFlows(ctx context.Context) (int64, error)
 	CountKernelRoutes(ctx context.Context, arg CountKernelRoutesParams) (int64, error)
+	CountOutboxSentSince(ctx context.Context, since *int64) (int64, error)
 	CreateAPIKey(ctx context.Context, arg CreateAPIKeyParams) error
 	CreateAnnouncement(ctx context.Context, arg CreateAnnouncementParams) (sql.Result, error)
+	DeleteAlert(ctx context.Context, key string) error
 	DeleteAnnouncement(ctx context.Context, id int64) (int64, error)
 	DeleteFlowNamesResolvedBefore(ctx context.Context, before int64) error
 	DeleteFlowsEndedBefore(ctx context.Context, before int64) error
@@ -22,14 +25,22 @@ type Querier interface {
 	DeleteMacro(ctx context.Context, id string) (int64, error)
 	DeleteSession(ctx context.Context, id string) error
 	DeleteSwitchCredentials(ctx context.Context, name string) (int64, error)
+	DueOutbox(ctx context.Context, arg DueOutboxParams) ([]DueOutboxRow, error)
 	FlowBytesSince(ctx context.Context, since int64) (int64, error)
 	FlowNames(ctx context.Context, addresses interface{}) ([]FlowNamesRow, error)
 	FlowPaths(ctx context.Context, arg FlowPathsParams) ([]FlowPathsRow, error)
 	FlowSeries(ctx context.Context, arg FlowSeriesParams) ([]FlowSeriesRow, error)
+	FlowsEndedBetween(ctx context.Context, arg FlowsEndedBetweenParams) ([]FlowsEndedBetweenRow, error)
 	GetActiveAPIKeyByHash(ctx context.Context, tokenHash []byte) (GetActiveAPIKeyByHashRow, error)
+	GetAlert(ctx context.Context, key string) (AlertState, error)
+	GetReport(ctx context.Context, id int64) (Report, error)
 	GetSetting(ctx context.Context, key string) (string, error)
 	GetSwitchCredentials(ctx context.Context, name string) ([]byte, error)
 	GetUILayout(ctx context.Context, key string) (string, error)
+	HourlyPathsBetween(ctx context.Context, arg HourlyPathsBetweenParams) ([]HourlyPathsBetweenRow, error)
+	HourlyServicesBetween(ctx context.Context, arg HourlyServicesBetweenParams) ([]HourlyServicesBetweenRow, error)
+	HourlySpeakersBetween(ctx context.Context, arg HourlySpeakersBetweenParams) ([]HourlySpeakersBetweenRow, error)
+	IfaceCountersBetween(ctx context.Context, arg IfaceCountersBetweenParams) ([]IfaceCountersBetweenRow, error)
 	IfaceHistory(ctx context.Context, arg IfaceHistoryParams) ([]IfaceHistoryRow, error)
 	IfaceTotals(ctx context.Context, arg IfaceTotalsParams) ([]IfaceTotalsRow, error)
 	InsertBGPStat(ctx context.Context, arg InsertBGPStatParams) error
@@ -39,6 +50,7 @@ type Querier interface {
 	InsertLLDPNeighbor(ctx context.Context, arg InsertLLDPNeighborParams) error
 	InsertMacro(ctx context.Context, arg InsertMacroParams) error
 	InsertNeighborStat(ctx context.Context, arg InsertNeighborStatParams) error
+	InsertOutbox(ctx context.Context, arg InsertOutboxParams) error
 	InsertProbeStat(ctx context.Context, arg InsertProbeStatParams) error
 	InsertProtoStat(ctx context.Context, arg InsertProtoStatParams) error
 	InsertSession(ctx context.Context, arg InsertSessionParams) error
@@ -58,33 +70,56 @@ type Querier interface {
 	ListAnnouncements(ctx context.Context) ([]Announcement, error)
 	ListEnabledAnnouncements(ctx context.Context) ([]Announcement, error)
 	ListMacros(ctx context.Context) ([]Macro, error)
+	ListReports(ctx context.Context, arg ListReportsParams) ([]Report, error)
 	ListSwitchCredentialNames(ctx context.Context) ([]string, error)
 	ListUserSessions(ctx context.Context, username string) ([]ListUserSessionsRow, error)
 	LoadMacro(ctx context.Context, id string) (Macro, error)
 	LoadMacroByName(ctx context.Context, name string) (Macro, error)
 	LoadSession(ctx context.Context, id string) (Session, error)
 	MarkMacroApplied(ctx context.Context, arg MarkMacroAppliedParams) error
+	MarkOutboxFailed(ctx context.Context, arg MarkOutboxFailedParams) error
+	MarkOutboxRetry(ctx context.Context, arg MarkOutboxRetryParams) error
+	MarkOutboxSent(ctx context.Context, arg MarkOutboxSentParams) error
+	OldestFlowEnd(ctx context.Context) (int64, error)
+	OutboxForReport(ctx context.Context, reportID *int64) ([]OutboxForReportRow, error)
 	ProbeHistory(ctx context.Context, arg ProbeHistoryParams) ([]ProbeHistoryRow, error)
 	ProtoHistory(ctx context.Context, arg ProtoHistoryParams) ([]ProtoHistoryRow, error)
 	PruneBGPStats(ctx context.Context, ts int64) error
+	PruneHourlyPaths(ctx context.Context, before int64) error
+	PruneHourlyServices(ctx context.Context, before int64) error
+	PruneHourlySpeakers(ctx context.Context, before int64) error
 	PruneIfaceStats(ctx context.Context, ts int64) error
 	PruneLLDPNeighbors(ctx context.Context, ts int64) error
 	PruneNeighborStats(ctx context.Context, ts int64) error
+	PruneOutbox(ctx context.Context, before int64) error
 	PruneProbeStats(ctx context.Context, ts int64) error
 	PruneProtoStats(ctx context.Context, ts int64) error
+	PruneReports(ctx context.Context, before int64) error
 	PruneSystemStats(ctx context.Context, ts int64) error
+	PruneTraffic5m(ctx context.Context, before int64) error
 	QueryKernelRoutes(ctx context.Context, arg QueryKernelRoutesParams) ([]KernelRoute, error)
 	RecentFlows(ctx context.Context, arg RecentFlowsParams) ([]Flow, error)
+	RecentOutbox(ctx context.Context, rowLimit int64) ([]RecentOutboxRow, error)
+	ReportExists(ctx context.Context, arg ReportExistsParams) (int64, error)
 	RevokeAPIKey(ctx context.Context, arg RevokeAPIKeyParams) (int64, error)
+	RollupDone(ctx context.Context, name string) (int64, error)
+	SaveReport(ctx context.Context, arg SaveReportParams) (int64, error)
+	SetRollupDone(ctx context.Context, arg SetRollupDoneParams) error
 	SetSetting(ctx context.Context, arg SetSettingParams) error
 	SetUILayout(ctx context.Context, arg SetUILayoutParams) error
 	SystemHistory(ctx context.Context, arg SystemHistoryParams) ([]SystemHistoryRow, error)
 	TopFlows(ctx context.Context, arg TopFlowsParams) ([]TopFlowsRow, error)
+	Traffic5mBetween(ctx context.Context, arg Traffic5mBetweenParams) ([]Traffic5mBetweenRow, error)
 	TrimFlowsToNewest(ctx context.Context, keep int64) error
 	UpdateAnnouncement(ctx context.Context, arg UpdateAnnouncementParams) (int64, error)
 	UpdateSession(ctx context.Context, arg UpdateSessionParams) (int64, error)
+	UpsertAlert(ctx context.Context, arg UpsertAlertParams) error
 	UpsertFlowName(ctx context.Context, arg UpsertFlowNameParams) error
+	UpsertHourlyPath(ctx context.Context, arg UpsertHourlyPathParams) error
+	UpsertHourlyService(ctx context.Context, arg UpsertHourlyServiceParams) error
+	UpsertHourlySpeaker(ctx context.Context, arg UpsertHourlySpeakerParams) error
 	UpsertSwitchCredentials(ctx context.Context, arg UpsertSwitchCredentialsParams) error
+	UpsertTraffic5m(ctx context.Context, arg UpsertTraffic5mParams) error
 }
 
 var _ Querier = (*Queries)(nil)

@@ -22,6 +22,10 @@ func BGPSummaryJSON() ([]byte, error) {
 	return runVtysh("show bgp summary json")
 }
 
+func BGPVRFSummaryJSON() ([]byte, error) {
+	return runVtysh("show bgp vrf all summary json")
+}
+
 func OSPFNeighborsJSON() ([]byte, error) {
 	return runVtysh("show ip ospf neighbor json")
 }

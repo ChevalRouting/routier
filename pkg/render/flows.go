@@ -17,24 +17,42 @@ func renderFlowsTable(cfg *config.Config) string {
 		return ""
 	}
 
-	match := "iifname " + nftNameSet(devices)
-	if rate := cfg.Monitoring.Flows.SamplingRate(); rate > 1 {
-		match += fmt.Sprintf(" numgen random mod %d 0", rate)
+	set := nftNameSet(devices)
+	ingress := "iifname " + set
+	egress := "oifname " + set + " iifname != " + set
+	chains := []flowChain{
+		{hook: "forward", matches: []string{ingress, egress}},
+		{hook: "input", matches: []string{ingress}},
+		{hook: "output", matches: []string{"oifname " + set}},
 	}
-
-	rule := fmt.Sprintf("%s log group %d snaplen %d comment \"routier: sflow sampling\"", match, config.FlowLogGroup, config.FlowSnaplen)
 
 	var b strings.Builder
 	_, _ = b.WriteString("table inet routier_flows {\n")
-	for _, hook := range []string{"forward", "input"} {
-		_, _ = fmt.Fprintf(&b, "\tchain sample_%s {\n", hook)
-		_, _ = fmt.Fprintf(&b, "\t\ttype filter hook %s priority filter - 10; policy accept;\n", hook)
-		_, _ = fmt.Fprintf(&b, "\t\t%s\n", rule)
+	for _, chain := range chains {
+		_, _ = fmt.Fprintf(&b, "\tchain sample_%s {\n", chain.hook)
+		_, _ = fmt.Fprintf(&b, "\t\ttype filter hook %s priority filter - 10; policy accept;\n", chain.hook)
+		for _, match := range chain.matches {
+			_, _ = fmt.Fprintf(&b, "\t\t%s\n", sampleRule(cfg, match))
+		}
+
 		_, _ = b.WriteString("\t}\n")
 	}
 
 	_, _ = b.WriteString("}\n")
 	return b.String()
+}
+
+type flowChain struct {
+	hook    string
+	matches []string
+}
+
+func sampleRule(cfg *config.Config, match string) string {
+	if rate := cfg.Monitoring.Flows.SamplingRate(); rate > 1 {
+		match += fmt.Sprintf(" numgen random mod %d 0", rate)
+	}
+
+	return fmt.Sprintf("%s log group %d snaplen %d comment \"routier: sflow sampling\"", match, config.FlowLogGroup, config.FlowSnaplen)
 }
 
 func nftNameSet(names []string) string {
