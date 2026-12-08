@@ -292,8 +292,84 @@ jobs:
         if: always()
         run: rm -rf "$WORK"
 
+  publish-packages:
+    needs: [version, packages]
+    runs-on: routier-build
+    container:
+      image: docker.io/library/alpine:3.24
+      volumes:
+        - /var/lib/routier-runner/work:/var/lib/routier-runner/work
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      RELEASE: ${{ needs.version.outputs.release }}
+      CHANNEL: ${{ needs.version.outputs.channel }}
+      ALPINE_VERSION: ${{ needs.version.outputs.alpine }}
+      WORK: /var/lib/routier-runner/work/${{ forgejo.run_id }}-publish-packages
+      MIRROR: /var/lib/routier-runner/work/routier-site-mirror
+      STATIC_PUBLISH_USER: ${{ vars.STATIC_PUBLISH_USER }}
+      REMOTE: ${{ vars.STATIC_PUBLISH_USER }}@${{ vars.STATIC_HOST }}::routier-site
+    steps:
+      - name: Install tools
+        run: apk add --no-cache podman-remote git nodejs openssh-client rsync && ln -sf /usr/bin/podman-remote /usr/local/bin/podman
+
+      - uses: actions/checkout@v4
+
+      - name: Stage the work tree
+        env:
+          ROUTIER_RSA: ${{ secrets.ROUTIER_RSA }}
+          ROUTIER_RSA_PUB: ${{ secrets.ROUTIER_RSA_PUB }}
+          STATIC_KNOWN_HOSTS: ${{ vars.STATIC_KNOWN_HOSTS }}
+          STATIC_PUBLISH_KEY: ${{ secrets.STATIC_PUBLISH_KEY }}
+        run: |
+          rm -rf "$WORK"
+          mkdir -p "$WORK/ssh"
+          cp -a . "$WORK"
+          printf '%s\n' "$ROUTIER_RSA" > "$WORK/routier.rsa"
+          printf '%s\n' "$ROUTIER_RSA_PUB" > "$WORK/routier.rsa.pub"
+          printf '%s\n' "$STATIC_PUBLISH_KEY" > "$WORK/ssh/key"
+          printf '%s\n' "$STATIC_KNOWN_HOSTS" > "$WORK/ssh/known_hosts"
+          chmod 600 "$WORK/routier.rsa" "$WORK/ssh/key"
+
+      - uses: https://code.forgejo.org/forgejo/download-artifact@v4
+        with:
+          path: ${{ env.WORK }}/artifacts
+          pattern: packages-*
+
+      - name: Lay out the builds
+        run: |
+          cd "$WORK"
+          for arch in x86_64 aarch64; do
+            mkdir -p "dist/$ALPINE_VERSION/$arch"
+            cp artifacts/packages-"$arch"/* "dist/$ALPINE_VERSION/$arch/"
+          done
+
+      - name: Pull the published tree
+        run: |
+          mkdir -p "$MIRROR"
+          rsync -rlt --delete -e "ssh -l $STATIC_PUBLISH_USER -i $WORK/ssh/key -o UserKnownHostsFile=$WORK/ssh/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes" "$REMOTE/" "$MIRROR/"
+
+      - name: Publish the packages
+        env:
+          REPO_TARGET: ${{ env.MIRROR }}/repo
+          CONTAINER: podman
+        run: |
+          cd "$WORK"
+          for arch in x86_64 aarch64; do
+            sh scripts/repo.sh add "v$ALPINE_VERSION/$CHANNEL" "$arch" "$VERSION" "$RELEASE"
+            next=$(sh scripts/repo.sh counter next "$arch" "$VERSION")
+            [ "$RELEASE" -lt "$next" ] || sh scripts/repo.sh counter set "$arch" "$VERSION" "$RELEASE"
+          done
+
+      - name: Push the published tree
+        run: |
+          rsync -rlt --delete-delay --delay-updates -e "ssh -l $STATIC_PUBLISH_USER -i $WORK/ssh/key -o UserKnownHostsFile=$WORK/ssh/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes" "$MIRROR/" "$REMOTE/"
+
+      - name: Clean up
+        if: always()
+        run: rm -rf "$WORK"
+
   publish:
-    needs: [version, packages, iso]
+    needs: [version, iso, publish-packages]
     runs-on: routier-build
     container:
       image: docker.io/library/alpine:3.24
@@ -333,15 +409,12 @@ jobs:
       - uses: https://code.forgejo.org/forgejo/download-artifact@v4
         with:
           path: ${{ env.WORK }}/artifacts
+          pattern: iso-*
 
       - name: Lay out the builds
         run: |
           cd "$WORK"
           mkdir -p dist/iso
-          for arch in x86_64 aarch64; do
-            mkdir -p "dist/$ALPINE_VERSION/$arch"
-            cp artifacts/packages-"$arch"/* "dist/$ALPINE_VERSION/$arch/"
-          done
           cp artifacts/iso-*/*.iso dist/iso/
           ls -l dist/iso
 
@@ -350,22 +423,19 @@ jobs:
           mkdir -p "$MIRROR"
           rsync -rlt --delete -e "ssh -l $STATIC_PUBLISH_USER -i $WORK/ssh/key -o UserKnownHostsFile=$WORK/ssh/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes" "$REMOTE/" "$MIRROR/"
 
-      - name: Publish packages and ISOs
+      - name: Publish the ISOs
         env:
           REPO_TARGET: ${{ env.MIRROR }}/repo
           CONTAINER: podman
         run: |
           cd "$WORK"
           for arch in x86_64 aarch64; do
-            sh scripts/repo.sh add "v$ALPINE_VERSION/$CHANNEL" "$arch" "$VERSION" "$RELEASE"
             if [ "$CHANNEL" = nightly ]; then
               sh scripts/repo.sh iso "$arch" installer nightly
             else
               sh scripts/repo.sh iso "$arch" installer
               sh scripts/repo.sh iso "$arch" installer-virt
             fi
-            next=$(sh scripts/repo.sh counter next "$arch" "$VERSION")
-            [ "$RELEASE" -lt "$next" ] || sh scripts/repo.sh counter set "$arch" "$VERSION" "$RELEASE"
           done
 
       - name: Publish the site
@@ -432,7 +502,7 @@ jobs:
           done
 
   cleanup:
-    needs: [version, packages, iso, publish, release]
+    needs: [version, packages, iso, publish-packages, publish, release]
     if: always()
     runs-on: ${{ matrix.arch == 'aarch64' && 'routier-build-arm64' || 'routier-build' }}
     container:

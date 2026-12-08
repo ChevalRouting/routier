@@ -409,13 +409,15 @@ number a stable release took. A stable release raises the counters to its own
 number. The workflow refuses a tag whose build number already exists on the
 nightly channel; tag a higher release instead.
 
-The `publish` job keeps a copy of the published tree on the build runner,
-pulls the server's tree into it with `rsync --delete` (an empty server is a
-valid starting point), runs `scripts/repo.sh` against that copy (`add` for
-each architecture, which also adds the FRR build, `iso`, `counter set`),
-builds the site with
-`scripts/build-site.sh` and mirrors it with `repo.sh site`, then pushes the
-copy back with `rsync --delete-delay --delay-updates`, so new packages appear
+Publishing happens in two jobs that share a copy of the published tree on the
+build runner. Each pulls the server's tree into it with `rsync --delete` (an
+empty server is a valid starting point) and runs `scripts/repo.sh` against it.
+`publish-packages` runs as soon as the packages are built, while the ISOs are
+still building: `add` for each architecture, which also adds the FRR build, and
+`counter set`, so a build can be tested with `apk upgrade` early. `publish`
+follows the ISO builds: `iso`, then the site built with `scripts/build-site.sh`
+and mirrored with `repo.sh site`. Both push the copy back with
+`rsync --delete-delay --delay-updates`, so new packages appear
 together with the index that lists them. The transfer is rsync over SSH to an
 rsync module of the server, which should be the only module the publishing key
 can reach.
