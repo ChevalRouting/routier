@@ -183,7 +183,7 @@ func TestVNetIRBGatewayRefusals(t *testing.T) {
 			cfg.Interfaces["servers"].Addresses = []string{"dhcp"}
 		},
 		"mac 02:00:00:0a:bc:01 is the mac of interface uplink": func(cfg *Config) {
-			cfg.Interfaces["uplink"] = &Interface{Select: "mac(BC:24:11:C6:96:BC)"}
+			cfg.Interfaces["uplink"] = &Interface{Select: "mac(02:00:00:0A:BC:01)"}
 		},
 	}
 	for want, mutate := range cases {

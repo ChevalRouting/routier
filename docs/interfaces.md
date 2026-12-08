@@ -44,7 +44,7 @@ differs, so an apply that changes nothing never resets a link.
 ```yaml
 interfaces:
   core1:
-    select: mac(a0:36:9f:52:da:f4)
+    select: mac(02:00:00:00:da:f4)
     rx_flow_hash:
       udp4: sdfn
       udp6: sdfn
@@ -359,7 +359,7 @@ anycast gateway of the segment, like EVPN hypervisors running symmetric IRB:
     vrf: infra
     mtu: 1350
     bridge:
-      members: [evcore-v100]
+      members: [infra-v100]
     vnet:
       vni: 10100
       vlan: 100

@@ -139,7 +139,7 @@ func TestDNSInheritedViewValidation(t *testing.T) {
 	cases["appears more than once"] = rewrite("fc00::/7", "2001:db8::38")
 	cases["must not cover the whole address family"] = rewrite("::/0", "2001:db8::38")
 	cases["at least one address is required"] = rewrite("fd00:1:23::/64")
-	cases["is not a valid IP address"] = rewrite("fd00:1:23::/64", "lb3")
+	cases["is not a valid IP address"] = rewrite("fd00:1:23::/64", "lb1")
 
 	for want, view := range cases {
 		errs := strings.Join(errorStrings(Validate(inheritConfig(view), false)), "\n")

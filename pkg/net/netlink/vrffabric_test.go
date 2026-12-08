@@ -108,8 +108,8 @@ func fabricSite(name string, interfaces map[string]*config.Interface, routes map
 		VRFs: map[string]*config.VRFConfig{
 			"infra":     {Table: 1010},
 			"customers": {Table: 1020},
-			"dmz":   {Table: 1030},
-			"transit":  {Table: 1090},
+			"dmz":       {Table: 1030},
+			"transit":   {Table: 1090},
 		},
 		Routing: &config.Routing{VRFs: vrfs},
 		Nftables: &config.NftablesConfig{

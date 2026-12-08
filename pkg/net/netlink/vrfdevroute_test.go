@@ -92,7 +92,7 @@ func turnaroundConfig() *config.Config {
 		VRFs: map[string]*config.VRFConfig{
 			"infra":     {Table: 1010},
 			"customers": {Table: 1020},
-			"interco":     {Table: 1090},
+			"interco":   {Table: 1090},
 		},
 		Routing: &config.Routing{
 			Static: []config.StaticRoute{

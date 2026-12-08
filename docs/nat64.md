@@ -48,7 +48,7 @@ nftables:
       id: 1
       interface: public
       source: 2001:db8:1::/64
-      egress: air
+      egress: wg-exit
       pool4: 192.0.2.64
       dns64: true
 ```

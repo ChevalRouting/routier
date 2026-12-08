@@ -18,7 +18,7 @@ func TestWireguardLinkSpecKeepsVRF(t *testing.T) {
 		VRFs: map[string]*config.VRFConfig{"services": {Table: 1010}},
 		VPN: config.VPNConfig{Wireguard: map[string]*config.Wireguard{
 			"wg-admin": {VRF: "services"},
-			"wg0":        {},
+			"wg0":      {},
 		}},
 	}
 

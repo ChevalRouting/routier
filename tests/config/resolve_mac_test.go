@@ -12,7 +12,7 @@ import (
 func TestResolveMACBondIdentity(t *testing.T) {
 	root := t.TempDir()
 
-	first, second := "a0:36:9f:52:da:f4", "a0:36:9f:52:da:f6"
+	first, second := "02:00:00:00:da:f4", "02:00:00:00:da:f6"
 	for _, name := range []string{"core", "isp", "eth1", "eth2"} {
 		writeMACFixture(t, root, name, "address", first)
 	}

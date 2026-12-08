@@ -66,7 +66,7 @@ func TestValidateWebReportsMistakes(t *testing.T) {
 		"eab_kid and eab_key must be set together":              {ACME: &WebACME{EABKID: "kid", Domains: []string{"rt1.example.net"}}},
 		"web.tls.acme.eab_key must be base64url encoded":        {ACME: &WebACME{EABKID: "kid", EABKey: "not base64!", Domains: []string{"rt1.example.net"}}},
 		`web.tls.acme.ca_pem must contain a PEM certificate`:    {ACME: &WebACME{CAPEM: "not a certificate", Domains: []string{"rt1.example.net"}}},
-		`web.tls.acme.vrf "services" not found in vrfs`:        {ACME: &WebACME{VRF: "services", Domains: []string{"rt1.example.net"}}},
+		`web.tls.acme.vrf "services" not found in vrfs`:         {ACME: &WebACME{VRF: "services", Domains: []string{"rt1.example.net"}}},
 		"web.tls.acme.sources needs web.tls.acme.vrf":           {ACME: &WebACME{Sources: []string{"192.0.2.1"}, Domains: []string{"rt1.example.net"}}},
 		`web.tls.acme.sources: "nope" is not an IP address`:     {ACME: &WebACME{Sources: []string{"nope"}, Domains: []string{"rt1.example.net"}}},
 	}
@@ -112,15 +112,15 @@ func TestValidateWebVRFListenersAcceptGoodDefinitions(t *testing.T) {
 func TestValidateWebVRFListenersReportMistakes(t *testing.T) {
 	allow := []string{"198.51.100.11/32"}
 	cases := map[string][]WebVRFListener{
-		`web.vrf_listeners[0]: vrf "nope" not declared in vrfs`:                                    {{VRF: "nope", Address: "192.0.2.10", Port: 8080, Allow: allow}},
-		"web.vrf_listeners[0]: port must be between 1 and 65535":                                   {{VRF: "infra", Address: "192.0.2.10", Allow: allow}},
-		`web.vrf_listeners[0]: address "0.0.0.0" must be a unicast IP address`:                     {{VRF: "infra", Address: "0.0.0.0", Port: 8080, Allow: allow}},
-		`web.vrf_listeners[0]: address "fe80::1" must be a unicast IP address`:                     {{VRF: "infra", Address: "fe80::1", Port: 8080, Allow: []string{"fe80::/64"}}},
-		`web.vrf_listeners[0]: address "192.0.2.0/24" must be a unicast IP address`:              {{VRF: "infra", Address: "192.0.2.0/24", Port: 8080, Allow: allow}},
-		"web.vrf_listeners[0]: address 192.0.2.1 is not an address of an interface in vrf infra": {{VRF: "infra", Address: "192.0.2.1", Port: 8080, Allow: allow}},
+		`web.vrf_listeners[0]: vrf "nope" not declared in vrfs`:                                   {{VRF: "nope", Address: "192.0.2.10", Port: 8080, Allow: allow}},
+		"web.vrf_listeners[0]: port must be between 1 and 65535":                                  {{VRF: "infra", Address: "192.0.2.10", Allow: allow}},
+		`web.vrf_listeners[0]: address "0.0.0.0" must be a unicast IP address`:                    {{VRF: "infra", Address: "0.0.0.0", Port: 8080, Allow: allow}},
+		`web.vrf_listeners[0]: address "fe80::1" must be a unicast IP address`:                    {{VRF: "infra", Address: "fe80::1", Port: 8080, Allow: []string{"fe80::/64"}}},
+		`web.vrf_listeners[0]: address "192.0.2.0/24" must be a unicast IP address`:               {{VRF: "infra", Address: "192.0.2.0/24", Port: 8080, Allow: allow}},
+		"web.vrf_listeners[0]: address 192.0.2.1 is not an address of an interface in vrf infra":  {{VRF: "infra", Address: "192.0.2.1", Port: 8080, Allow: allow}},
 		"web.vrf_listeners[0]: address 192.0.2.10 is not an address of an interface in vrf other": {{VRF: "other", Address: "192.0.2.10", Port: 8080, Allow: allow}},
-		"web.vrf_listeners[0]: allow must list at least one source prefix":                         {{VRF: "infra", Address: "192.0.2.10", Port: 8080}},
-		`web.vrf_listeners[0]: allow "198.51.100.11" must be a CIDR prefix`:                         {{VRF: "infra", Address: "192.0.2.10", Port: 8080, Allow: []string{"198.51.100.11"}}},
+		"web.vrf_listeners[0]: allow must list at least one source prefix":                        {{VRF: "infra", Address: "192.0.2.10", Port: 8080}},
+		`web.vrf_listeners[0]: allow "198.51.100.11" must be a CIDR prefix`:                       {{VRF: "infra", Address: "192.0.2.10", Port: 8080, Allow: []string{"198.51.100.11"}}},
 		"web.vrf_listeners[0]: allow 2001:db8::/32 is not the same address family as 192.0.2.10":  {{VRF: "infra", Address: "192.0.2.10", Port: 8080, Allow: []string{"2001:db8::/32"}}},
 		"web.vrf_listeners[1]: 192.0.2.10 port 8080 in vrf infra is duplicated": {
 			{VRF: "infra", Address: "192.0.2.10", Port: 8080, Allow: allow},

@@ -55,8 +55,8 @@ func TestNAT64LinuxNetworkIntegration(t *testing.T) {
 	cfg := &config.Config{
 		Hostname: "nat64-test",
 		Interfaces: map[string]*config.Interface{
-			"public": {Device: "nat64-in", Addresses: []string{"2001:db8:1::1/64"}},
-			"wg-exit":    {Device: "nat64-out"},
+			"public":  {Device: "nat64-in", Addresses: []string{"2001:db8:1::1/64"}},
+			"wg-exit": {Device: "nat64-out"},
 		},
 		Routing: &config.Routing{RADVD: &config.RADVDConfig{Interfaces: map[string]*config.RADVDInterface{
 			"public": {AdvSendAdvert: true, Prefixes: []config.RADVDPrefix{{Prefix: "2001:db8:1::/64", AdvOnLink: true, AdvAutonomous: true}}},

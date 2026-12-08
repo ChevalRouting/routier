@@ -16,8 +16,8 @@ import (
 func proxyNeighborConfig() *config.Config {
 	return &config.Config{Interfaces: map[string]*config.Interface{
 		"services-site-a": {Type: "vnet", VRF: "services", Device: "services-site-a", ProxyNeighbors: []string{"2001:db8:250:1:0::2", "10.250.1.2"}},
-		"legacy":     {Type: "vnet", Device: "legacy", ProxyNeighbors: []string{"10.250.2.2"}},
-		"uplink":     {Device: "eth0"},
+		"legacy":          {Type: "vnet", Device: "legacy", ProxyNeighbors: []string{"10.250.2.2"}},
+		"uplink":          {Device: "eth0"},
 	}}
 }
 

@@ -327,7 +327,7 @@ the label can be changed. It does not affect BIND.
 dns:
   server:
     zones:
-      - name: 10.64.100.in-addr.arpa
+      - name: 113.0.203.in-addr.arpa
         label: site-a public 203.0.113.0/24
 ```
 
