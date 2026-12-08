@@ -6,6 +6,7 @@ import { BackupTab } from '@/components/system-config/BackupTab'
 import { GeneralTab } from '@/components/system-config/GeneralTab'
 import { MonitoringTab } from '@/components/system-config/MonitoringTab'
 import { NotificationsTab } from '@/components/system-config/NotificationsTab'
+import { PackagesTab } from '@/components/system-config/PackagesTab'
 import { ApiDocsTab, CONFIG_TABS, EMPTY_SAVE, SYSTEM_TABS, SystemTab, TabSaveState } from '@/components/system-config/shared'
 import { SnapshotsTab } from '@/components/system-config/SnapshotsTab'
 import { SysctlTab } from '@/components/system-config/SysctlTab'
@@ -44,6 +45,7 @@ export default function SystemConfig() {
         {activeTab === 'sysctl'    && <SysctlTab onStateChange={setSaveState} />}
         {activeTab === 'monitoring' && <MonitoringTab onStateChange={setSaveState} />}
         {activeTab === 'notifications' && <NotificationsTab onStateChange={setSaveState} />}
+        {activeTab === 'packages' && <PackagesTab onStateChange={setSaveState} />}
         {activeTab === 'users' && <ConfigUsers embedded onActionChange={setTabAction} />}
         {activeTab === 'services' && <Services embedded onActionChange={setTabAction} />}
         {activeTab === 'updates'   && <UpdatesPanel onActionChange={setTabAction} />}

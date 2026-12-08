@@ -4,7 +4,7 @@ import {
   BookOpen, Workflow, Terminal, Boxes, Handshake,
   Cable, Calculator, Globe, KeyRound, Users, Cog, Gauge,
   Download, History, Camera, Archive, Code, FileText, ShieldCheck,
-  Cpu, ListTree, ScrollText, ArrowDownUp, Share2, Waypoints, Radar, Waves, ChartSpline, FileChartColumn, Mail,
+  Cpu, ListTree, ScrollText, ArrowDownUp, Share2, Waypoints, Radar, Waves, ChartSpline, FileChartColumn, Mail, Package,
 } from 'lucide-react'
 
 type IconShape = { className?: string }
@@ -94,6 +94,7 @@ export const systemSections: SystemSection[] = [
   { key: 'sysctl', label: 'Sysctl', group: 'Configuration', icon: FileText },
   { key: 'monitoring', label: 'Monitoring', group: 'Configuration', icon: Gauge },
   { key: 'notifications', label: 'Notifications', group: 'Configuration', icon: Mail },
+  { key: 'packages', label: 'Packages', group: 'Configuration', icon: Package },
   { key: 'updates', label: 'Updates', group: 'Maintenance', icon: Download },
   { key: 'apply', label: 'Apply History', group: 'Maintenance', icon: History },
   { key: 'snapshots', label: 'Snapshots', group: 'Maintenance', icon: Camera },
