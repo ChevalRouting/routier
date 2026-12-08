@@ -22,7 +22,9 @@ LEGACY_RELEASE = '3.23'
 BRANCH = re.compile(r'^v\d+\.\d+$')
 BROWSE = Path('/browse.html')
 SITE_KEEP = ('repo',)
-SETUP_STYLE = '  .setup { padding: 4px 16px; margin-bottom: 16px; }\n  .setup pre { overflow-x: auto; }\n'
+SETUP_STYLE = ('  .setup { padding: 16px; margin-bottom: 24px; }\n'
+               '  .setup p { margin: 0 0 12px; }\n'
+               '  .setup pre { margin: 0; padding: 12px 14px; overflow-x: auto; background: var(--code); border-radius: 7px; line-height: 1.6; }\n')
 
 
 class Failure(Exception):
@@ -296,12 +298,14 @@ def render_pages(entries, template, repo, site):
         rows += [row('file', f'{base}/{entry.name}', name, human(entry.size), entry.stamp[:16].replace('/', '-'))
                  for name, entry in files[path]]
         title = f'Routier packages – /{path}' if path else 'Routier packages'
+        heading = f'/{path}' if path else 'Packages'
         pages[path] = (page_head(template, title)
                        + (breadcrumbs(base, path) if path else '')
                        + '  </header>\n\n  <main>\n'
+                       + f'    <h1>{html.escape(heading)}</h1>\n'
+                       + f'    <p class="summary">{len(subdirs[path])} directories, {len(files[path])} files</p>\n'
                        + ('' if path else setup_note(repo, site))
                        + '    <div class="boxed-list">\n' + ''.join(rows) + '    </div>\n'
-                       + f'    <p class="summary">{len(subdirs[path])} directories, {len(files[path])} files</p>\n'
                        + '  </main>\n</body>\n</html>\n')
 
     return pages

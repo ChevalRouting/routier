@@ -8,14 +8,29 @@ const tokens: Record<string, string> = {
   '%%GITHUB_URL%%': GITHUB_URL,
 };
 
+const SCREENSHOTS = 'screenshots/';
+const BASE_URL = process.env.SITE_BASE_URL ?? '/';
+
+interface JsxAttribute {
+  name?: string;
+  value?: unknown;
+}
+
 interface MdastNode {
   value?: string;
   url?: string;
+  attributes?: JsxAttribute[];
   children?: MdastNode[];
 }
 
 function replaceTokens(text: string): string {
   return Object.entries(tokens).reduce((out, [token, value]) => out.split(token).join(value), text);
+}
+
+function rootScreenshot(attribute: JsxAttribute): void {
+  if ((attribute.name === 'src' || attribute.name === 'href') && typeof attribute.value === 'string' && attribute.value.startsWith(SCREENSHOTS)) {
+    attribute.value = BASE_URL + attribute.value.slice(SCREENSHOTS.length);
+  }
 }
 
 function substitute(node: MdastNode): void {
@@ -25,6 +40,7 @@ function substitute(node: MdastNode): void {
   if (typeof node.url === 'string') {
     node.url = replaceTokens(node.url);
   }
+  node.attributes?.forEach(rootScreenshot);
   node.children?.forEach(substitute);
 }
 

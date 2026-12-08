@@ -16,6 +16,7 @@ const config: Config = {
   title: 'Routier',
   tagline: 'Declarative router and firewall appliance',
   favicon: 'img/logo.svg',
+  staticDirectories: ['static', '../docs/screenshots'],
 
   future: {
     v4: true,
@@ -77,14 +78,6 @@ const config: Config = {
         src: 'img/logo.svg',
       },
       items: [
-        {
-          type: 'docSidebar',
-          sidebarId: 'docs',
-          position: 'left',
-          label: 'Documentation',
-        },
-        {to: '/docs/quickstart', label: 'Try it', position: 'left'},
-        {to: '/docs/help-test', label: 'Help test', position: 'left'},
         {href: GITHUB_URL, label: 'GitHub', position: 'right'},
         ...(hasReleasedVersions
           ? [{type: 'docsVersionDropdown', position: 'right'} as const]
@@ -92,7 +85,7 @@ const config: Config = {
       ],
     },
     footer: {
-      style: 'dark',
+      style: 'light',
       copyright: [
         `<a href="${GITHUB_URL}/blob/main/LICENSE">MIT License</a>`,
         `Built by <a href="${GITHUB_OWNER_URL}">@ChevalRouting</a>`,
@@ -105,7 +98,7 @@ const config: Config = {
     },
     prism: {
       theme: prismThemes.github,
-      darkTheme: prismThemes.dracula,
+      darkTheme: prismThemes.vsDark,
       additionalLanguages: ['yaml', 'bash', 'json'],
     },
   } satisfies Preset.ThemeConfig,

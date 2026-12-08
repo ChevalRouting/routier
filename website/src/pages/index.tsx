@@ -6,16 +6,22 @@ import Layout from "@theme/Layout";
 import CodeBlock from "@theme/CodeBlock";
 
 import dashboard from "../../../docs/screenshots/routier-desktop-dashboard.png";
+import reports from "../../../docs/screenshots/routier-desktop-reports.png";
+import topology from "../../../docs/screenshots/routier-desktop-topology.png";
+import phoneDashboard from "../../../docs/screenshots/routier-phone-dashboard.png";
+import phoneInterfaces from "../../../docs/screenshots/routier-phone-interfaces.png";
+import phoneDiff from "../../../docs/screenshots/routier-phone-diff.png";
 import styles from "./index.module.css";
 
-type Feature = {
+type Card = {
 	title: string;
 	body: string;
 };
 
-type Audience = {
-	title: string;
-	body: string;
+type Shot = {
+	src: string;
+	alt: string;
+	caption: string;
 };
 
 type TryPath = {
@@ -26,7 +32,7 @@ type TryPath = {
 	code?: (repoUrl: string) => string;
 };
 
-const audiences: Audience[] = [
+const audiences: Card[] = [
 	{
 		title: "Home and homelab",
 		body: "A guided setup on first sign-in covers the Internet uplink and local networks, then every section stays one page away.",
@@ -41,7 +47,7 @@ const audiences: Audience[] = [
 	},
 ];
 
-const features: Feature[] = [
+const features: Card[] = [
 	{
 		title: "One declarative config",
 		body: "Interfaces, routing, firewall and services live in a single YAML document. Routier renders it and applies only what changed.",
@@ -73,7 +79,7 @@ const tryPaths: TryPath[] = [
 		title: "In a virtual machine",
 		body: "Boot the ISO with two network adapters, open the web UI and follow the setup. Your own network stays untouched.",
 		to: "/docs/quickstart",
-		action: "Try it in a VM",
+		action: "Try it",
 	},
 	{
 		title: "On a cloud provider",
@@ -88,8 +94,39 @@ const tryPaths: TryPath[] = [
 		action: "Install the package",
 		code: (repoUrl: string) => `setup-apkrepos -c -1
 wget -qO /etc/apk/keys/routier.rsa.pub ${repoUrl}/routier.rsa.pub
-echo ${repoUrl}/nightly >> /etc/apk/repositories
+echo ${repoUrl}/v$(cut -d. -f1,2 /etc/alpine-release)/nightly >> /etc/apk/repositories
 apk update && apk add routier`,
+	},
+];
+
+const desktopShots: Shot[] = [
+	{
+		src: topology,
+		alt: "The network topology with routes, BGP neighbors, VRFs and WireGuard tunnels",
+		caption: "Network topology",
+	},
+	{
+		src: reports,
+		alt: "Traffic reports with top talkers and protocols",
+		caption: "Traffic reports",
+	},
+];
+
+const phoneShots: Shot[] = [
+	{
+		src: phoneDashboard,
+		alt: "The dashboard on a phone",
+		caption: "Dashboard",
+	},
+	{
+		src: phoneInterfaces,
+		alt: "The interface list on a phone",
+		caption: "Interfaces",
+	},
+	{
+		src: phoneDiff,
+		alt: "The pending change review on a phone",
+		caption: "Review a change",
 	},
 ];
 
@@ -145,57 +182,80 @@ dns:
     upstreams: [1.1.1.1, 9.9.9.9]
 `;
 
+function useSiteUrls(): { repoUrl: string; githubUrl: string } {
+	const { siteConfig } = useDocusaurusContext();
+	return siteConfig.customFields as { repoUrl: string; githubUrl: string };
+}
+
 function Hero(): ReactNode {
 	const { siteConfig } = useDocusaurusContext();
+	const { githubUrl } = useSiteUrls();
 	const logo = useBaseUrl("/img/logo.svg");
 	return (
 		<header className={styles.hero}>
-			<img className={styles.heroLogo} src={logo} alt="" />
-			<h1 className={styles.heroTitle}>{siteConfig.title}</h1>
-			<p className={styles.heroLead}>
-				A router and firewall for Alpine Linux, configured from one YAML file,
-				a web UI or an API, with a rollback safety net on every change.
-			</p>
-			<p className={styles.heroTagline}>
-				{"Déjà vu, I've just been in this state before."}
-			</p>
-			<div className={styles.buttons}>
-				<Link className="button button--primary button--lg" to="/docs/quickstart">
-					Try it in a VM
-				</Link>
-				<Link className="button button--secondary button--lg" to="/docs/">
-					Read the docs
-				</Link>
+			<div className={styles.wrap}>
+				<div className={styles.logo}>
+					<img src={logo} alt="" />
+				</div>
+				<h1 className={styles.title}>{siteConfig.title}</h1>
+				<p className={styles.tagline}>
+					A router and firewall for Alpine Linux, configured from one YAML
+					file, a web UI or an API, with a rollback safety net on every change.
+				</p>
+				<p className={styles.motto}>
+					{"Déjà vu, I've just been in this state before."}
+				</p>
+				<div className={styles.actions}>
+					<Link className={styles.button} to="/docs/quickstart">
+						Try it
+					</Link>
+					<Link
+						className={`${styles.button} ${styles.buttonSecondary}`}
+						to="/docs/"
+					>
+						Read the docs
+					</Link>
+				</div>
+				<p className={styles.meta}>
+					Free and open source, MIT licensed · <Link href={githubUrl}>GitHub</Link>{" "}
+					· <Link to="/docs/installation">Installation</Link>
+				</p>
 			</div>
-			<p className={styles.heroNote}>Free and open source, MIT licensed.</p>
 		</header>
+	);
+}
+
+function Figure({ shot, className }: { shot: Shot; className?: string }): ReactNode {
+	return (
+		<figure className={`${styles.shot} ${className ?? ""}`}>
+			<img src={shot.src} alt={shot.alt} loading="lazy" />
+			<figcaption>{shot.caption}</figcaption>
+		</figure>
+	);
+}
+
+function Cards({ items }: { items: Card[] }): ReactNode {
+	return (
+		<div className={styles.cards}>
+			{items.map((item) => (
+				<div className={styles.card} key={item.title}>
+					<h3>{item.title}</h3>
+					<p>{item.body}</p>
+				</div>
+			))}
+		</div>
 	);
 }
 
 function Showcase(): ReactNode {
 	return (
-		<section className={styles.showcase}>
-			<img
-				className={styles.screenshot}
-				src={dashboard}
-				alt="The Routier dashboard with interface status, resource usage and traffic charts"
-			/>
-		</section>
-	);
-}
-
-function Audiences(): ReactNode {
-	return (
 		<section className={styles.section}>
-			<h2 className={styles.sectionTitle}>Who it is for</h2>
-			<div className={styles.grid3}>
-				{audiences.map((audience) => (
-					<div className={styles.card} key={audience.title}>
-						<div className={styles.cardTitle}>{audience.title}</div>
-						<p className={styles.cardBody}>{audience.body}</p>
-					</div>
-				))}
-			</div>
+			<figure className={styles.shot}>
+				<img
+					src={dashboard}
+					alt="The Routier dashboard with interface status, resource usage and traffic charts"
+				/>
+			</figure>
 		</section>
 	);
 }
@@ -203,53 +263,36 @@ function Audiences(): ReactNode {
 function Features(): ReactNode {
 	return (
 		<section className={styles.section}>
-			<h2 className={styles.sectionTitle}>What you get</h2>
-			<div className={styles.grid3}>
-				{features.map((feature) => (
-					<div className={styles.card} key={feature.title}>
-						<div className={styles.cardTitle}>{feature.title}</div>
-						<p className={styles.cardBody}>{feature.body}</p>
-					</div>
-				))}
-			</div>
+			<Cards items={features} />
 		</section>
 	);
 }
 
-function Example(): ReactNode {
+function Audiences(): ReactNode {
 	return (
-		<section className={styles.example}>
-			<h2 className={styles.sectionTitle}>A whole router, in one file</h2>
-			<p className={styles.sectionLead}>
-				The web UI writes the same document you can edit by hand. Run{" "}
-				<code>routier plan</code> to see what changes and{" "}
-				<code>routier apply</code> to apply it.
+		<section className={styles.section}>
+			<h2>Who it is for</h2>
+			<p className={styles.lead}>
+				From a home network to a fleet of branch routers, on the same engine.
 			</p>
-			<CodeBlock language="yaml" title="/etc/routier/config.yml">
-				{exampleConfig}
-			</CodeBlock>
-			<p className={styles.exampleLink}>
-				<Link to="/docs/configuration">See the configuration model →</Link>
-			</p>
+			<Cards items={audiences} />
 		</section>
 	);
-}
-
-function useSiteUrls(): { repoUrl: string; githubUrl: string } {
-	const { siteConfig } = useDocusaurusContext();
-	return siteConfig.customFields as { repoUrl: string; githubUrl: string };
 }
 
 function TryIt(): ReactNode {
 	const { repoUrl } = useSiteUrls();
 	return (
 		<section className={styles.section}>
-			<h2 className={styles.sectionTitle}>Three ways to try it</h2>
-			<div className={styles.grid3}>
+			<h2>Three ways to try it</h2>
+			<p className={styles.lead}>
+				Networking is left alone until you apply a change and confirm it.
+			</p>
+			<div className={styles.cards}>
 				{tryPaths.map((path) => (
 					<div className={`${styles.card} ${styles.tryCard}`} key={path.title}>
-						<div className={styles.cardTitle}>{path.title}</div>
-						<p className={styles.cardBody}>{path.body}</p>
+						<h3>{path.title}</h3>
+						<p>{path.body}</p>
 						{path.code && (
 							<CodeBlock language="bash" className={styles.tryCode}>
 								{path.code(repoUrl)}
@@ -265,23 +308,77 @@ function TryIt(): ReactNode {
 	);
 }
 
+function Example(): ReactNode {
+	return (
+		<section className={styles.section}>
+			<h2>A whole router, in one file</h2>
+			<p className={styles.lead}>
+				The web UI writes the same document you can edit by hand. Run{" "}
+				<code>routier plan</code> to see what changes and{" "}
+				<code>routier apply</code> to apply it.{" "}
+				<Link to="/docs/configuration">See the configuration model →</Link>
+			</p>
+			<CodeBlock language="yaml" title="/etc/routier/config.yml">
+				{exampleConfig}
+			</CodeBlock>
+		</section>
+	);
+}
+
+function Screens(): ReactNode {
+	return (
+		<section className={styles.section}>
+			<h2>Routing and traffic</h2>
+			<p className={styles.lead}>
+				See how traffic leaves the router and where it goes, live and over time.
+			</p>
+			<div className={styles.grid}>
+				{desktopShots.map((shot) => (
+					<Figure shot={shot} key={shot.caption} />
+				))}
+			</div>
+			<div className={styles.phone}>
+				<div className={styles.phoneText}>
+					<h2>Designed for your phone</h2>
+					<p className={styles.lead}>
+						The web UI is built for small screens first, not shrunk to fit
+						them: large touch targets, settings in bottom sheets, and a full
+						diff to review before every change. Add it to your home screen
+						and manage the router from anywhere.
+					</p>
+				</div>
+				<div className={styles.phoneShots}>
+					{phoneShots.map((shot) => (
+						<Figure shot={shot} className={styles.phoneShot} key={shot.caption} />
+					))}
+				</div>
+			</div>
+		</section>
+	);
+}
+
 function HelpTest(): ReactNode {
 	const { githubUrl } = useSiteUrls();
 	return (
-		<section className={styles.callout}>
-			<h2 className={styles.sectionTitle}>Help shape Routier</h2>
-			<p className={styles.sectionLead}>
-				Routier is young and moves quickly. Reports from hardware, networks and
-				workflows we do not have are the most useful contribution right now,
-				whether it is a crash or a label that did not make sense.
-			</p>
-			<div className={styles.buttons}>
-				<Link
-					className="button button--primary button--lg"
-					href={`${githubUrl}/issues/new/choose`}
-				>
-					Report an issue
-				</Link>
+		<section className={styles.section}>
+			<div className={styles.callout}>
+				<h2>Help shape Routier</h2>
+				<p className={styles.lead}>
+					Routier is young and moves quickly. Reports from hardware, networks
+					and workflows we do not have are the most useful contribution right
+					now, whether it is a crash or a label that did not make sense.
+				</p>
+				<div className={styles.actions}>
+					<Link className={styles.button} href={`${githubUrl}/issues/new/choose`}>
+						Report an issue
+					</Link>
+					<Link
+						className={`${styles.button} ${styles.buttonSecondary}`}
+						to="/docs/help-test"
+					>
+						How to help test
+					</Link>
+				</div>
 			</div>
 		</section>
 	);
@@ -291,15 +388,18 @@ export default function Home(): ReactNode {
 	const { siteConfig } = useDocusaurusContext();
 	return (
 		<Layout title={siteConfig.title} description={siteConfig.tagline}>
-			<Hero />
-			<main>
-				<Showcase />
-				<Audiences />
-				<TryIt />
-				<Features />
-				<Example />
-				<HelpTest />
-			</main>
+			<div className={styles.page}>
+				<Hero />
+				<main className={styles.wrap}>
+					<Showcase />
+					<Features />
+					<Audiences />
+					<TryIt />
+					<Example />
+					<Screens />
+					<HelpTest />
+				</main>
+			</div>
 		</Layout>
 	);
 }

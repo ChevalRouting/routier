@@ -6,94 +6,131 @@
 <title>{{html .Name}}</title>
 <style>
   :root {
-    --window-bg: #fafafb;
-    --view-bg: #ffffff;
-    --headerbar-bg: #ebebeb;
-    --fg: rgba(0,0,0,.8);
-    --dim-fg: rgba(0,0,0,.55);
-    --accent: #1c71d8;
-    --accent-bg: #3584e4;
-    --border: rgba(0,0,0,.1);
-    --hover: rgba(0,0,0,.04);
+    --background: hsl(240 11% 96%);
+    --foreground: hsl(240 3% 12%);
+    --muted: hsl(240 3% 38%);
+    --card: hsl(0 0% 100%);
+    --card-shadow: 0 0 0 0.5px hsl(0 0% 0% / 0.08), 0 1px 3px hsl(0 0% 0% / 0.06), 0 6px 16px hsl(0 0% 0% / 0.04);
+    --accent: hsl(240 6% 92%);
+    --primary: hsl(213 100% 44%);
+    --primary-label: hsl(212 100% 39%);
+    --ring: hsl(213 100% 44%);
+    --border: hsl(240 5% 86%);
+    --hairline: hsl(0 0% 0% / 0.08);
+    --sidebar: hsl(240 6% 93%);
+    --code: #f0f0f3;
+    --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Inter, system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --window-bg: #242424;
-      --view-bg: #1e1e1e;
-      --headerbar-bg: #303030;
-      --fg: #ffffff;
-      --dim-fg: rgba(255,255,255,.55);
-      --accent: #78aeed;
-      --accent-bg: #3584e4;
-      --border: rgba(255,255,255,.1);
-      --hover: rgba(255,255,255,.05);
+      --background: hsl(240 3% 11%);
+      --foreground: hsl(240 11% 96%);
+      --muted: hsl(240 3% 69%);
+      --card: hsl(240 2% 17%);
+      --card-shadow: 0 0 0 0.5px hsl(0 0% 100% / 0.1), 0 1px 3px hsl(0 0% 0% / 0.4);
+      --accent: hsl(240 2% 24%);
+      --primary: hsl(213 100% 48%);
+      --primary-label: hsl(210 100% 71%);
+      --ring: hsl(207 100% 60%);
+      --border: hsl(240 2% 26%);
+      --hairline: hsl(0 0% 100% / 0.08);
+      --sidebar: hsl(240 2% 14%);
+      --code: #232326;
     }
   }
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
-    font-family: "Adwaita Sans", "Cantarell", "Inter", system-ui, sans-serif;
-    background: var(--window-bg);
-    color: var(--fg);
-    font-size: 14px;
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--foreground);
+    font: 14px/1.45 var(--font-system);
+    letter-spacing: -0.003em;
+    -webkit-font-smoothing: antialiased;
   }
+  ::selection { background: hsl(213 100% 50% / 0.25); }
+  a { color: var(--primary-label); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 7px; }
+  code, pre { font-family: var(--font-mono); font-size: 12.5px; }
+  code { padding: 1px 5px; border-radius: 5px; background: var(--code); }
   header {
-    position: sticky; top: 0;
-    background: var(--headerbar-bg);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 16px;
-    box-shadow: 0 1px 2px rgba(0,0,0,.06);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    min-height: 52px;
+    padding: 8px max(16px, calc((100% - 928px) / 2));
+    background: var(--sidebar);
+    box-shadow: 0 0.5px 0 var(--hairline);
   }
   .brand { display: flex; align-items: center; gap: 10px; }
-  .brand:not(:last-child) { margin-bottom: 10px; }
-  .logo { width: 30px; height: 30px; display: block; }
-  .wordmark { font-weight: 800; font-size: 17px; letter-spacing: .2px; }
-  .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-weight: 700; }
-  .breadcrumbs a { color: var(--fg); text-decoration: none; padding: 4px 8px; border-radius: 6px; }
-  .breadcrumbs a:hover { background: var(--hover); }
-  .breadcrumbs a:not(:last-child)::after { content: "/"; color: var(--dim-fg); margin-left: 8px; font-weight: 400; }
-  main { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+  .logo {
+    width: 30px;
+    height: 30px;
+    padding: 3px;
+    display: block;
+    border-radius: 7px;
+    background: linear-gradient(180deg, #3a3a3e, #1f1f22);
+    box-shadow: 0 0 0 0.5px hsl(0 0% 0% / 0.2), 0 1px 2px hsl(0 0% 0% / 0.15);
+  }
+  .wordmark { font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
+  .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-weight: 500; }
+  .breadcrumbs::before { content: ""; width: 1px; height: 18px; margin-right: 8px; background: var(--border); }
+  .breadcrumbs a { color: var(--foreground); padding: 4px 8px; border-radius: 7px; }
+  .breadcrumbs a:hover { background: var(--hairline); text-decoration: none; }
+  .breadcrumbs a:last-child { font-weight: 600; background: var(--accent); }
+  .breadcrumbs a:not(:last-child)::after { content: "/"; color: var(--muted); margin-left: 10px; font-weight: 400; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { margin: 0 0 2px; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
   .boxed-list {
-    background: var(--view-bg);
-    border: 1px solid var(--border);
+    background: var(--card);
     border-radius: 12px;
+    box-shadow: var(--card-shadow);
     overflow: hidden;
   }
   .row {
     display: grid;
-    grid-template-columns: 24px 1fr auto auto;
+    grid-template-columns: 18px minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 12px;
-    padding: 10px 16px;
-    color: var(--fg);
-    text-decoration: none;
-    border-top: 1px solid var(--border);
+    min-height: 40px;
+    padding: 0 16px;
+    color: var(--foreground);
   }
-  .row:first-child { border-top: none; }
-  .row:hover { background: var(--hover); }
-  .icon { width: 16px; height: 16px; color: var(--dim-fg); }
-  .row.dir .icon { color: var(--accent); }
+  .row + .row { border-top: 1px solid var(--border); }
+  .row:hover { background: var(--accent); text-decoration: none; }
+  .icon { width: 18px; height: 18px; color: var(--muted); }
+  .row.dir .icon { color: var(--primary); }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .meta { color: var(--dim-fg); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .meta { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
   .size { text-align: right; min-width: 72px; }
-  .date { text-align: right; min-width: 130px; }
-  .summary { color: var(--dim-fg); text-align: center; margin: 16px 0; font-size: 13px; }
-  .empty { text-align: center; padding: 72px 16px; color: var(--dim-fg); }
-  .empty-icon { width: 56px; height: 56px; color: var(--dim-fg); opacity: .45; }
-  .empty-title { font-size: 16px; font-weight: 700; color: var(--fg); margin: 16px 0 4px; }
+  .date { text-align: right; min-width: 128px; }
+  .summary { color: var(--muted); margin: 0 0 16px; font-size: 13px; }
+  .empty { text-align: center; padding: 72px 16px; color: var(--muted); }
+  .empty-icon { width: 56px; height: 56px; color: var(--muted); opacity: .45; }
+  .empty-title { font-size: 17px; font-weight: 600; color: var(--foreground); margin: 16px 0 4px; }
   .empty-sub { margin: 0 0 20px; font-size: 13px; }
   .back {
     display: inline-block;
-    padding: 8px 16px;
-    background: var(--accent-bg);
+    padding: 7px 16px;
+    background: var(--primary);
     color: #fff;
-    text-decoration: none;
-    border-radius: 999px;
-    font-weight: 700;
-    font-size: 13px;
+    border-radius: 980px;
+    font-weight: 500;
   }
-  .back:hover { filter: brightness(1.05); }
-  @media (max-width: 560px) { .date { display: none; } }
+  .back:hover { filter: brightness(1.08); text-decoration: none; }
+  @media (max-width: 639px) {
+    body { font-size: 15px; }
+    .row { min-height: 44px; grid-template-columns: 18px minmax(0, 1fr) auto; }
+    .date { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -145,7 +182,9 @@
   </header>
 
   <main>
+    <h1>{{html .Name}}</h1>
     {{- if .Items}}
+    <p class="summary">{{.NumDirs}} directories, {{.NumFiles}} files</p>
     <div class="boxed-list">
       {{- if .CanGoUp}}
       <a class="row dir" href="..">
@@ -164,7 +203,6 @@
       </a>
       {{- end}}
     </div>
-    <p class="summary">{{.NumDirs}} directories, {{.NumFiles}} files</p>
     {{- else}}
     <div class="empty">
       <svg class="empty-icon"><use href="#i-folder"/></svg>
