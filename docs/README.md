@@ -10,20 +10,16 @@ they can do has a CLI equivalent.
 
 ## Routier in action
 
-The dashboard brings interface, routing, and firewall status together with live
-CPU, memory, and traffic statistics.
+Routier works as well from a phone as from a desk: live status first, every
+setting in a bottom sheet, and the exact diff of the configuration and of every
+file it will write before anything is applied. More in the
+[screenshots](#screenshots).
 
-![Routier dashboard showing network configuration, resource usage, and traffic charts](screenshots/routier-dashboard.png)
-
-The interactive topology view connects the router to its BGP neighbor,
-WireGuard peer, and IPv4 and IPv6 default routes.
-
-![Routier routing topology showing BGP, WireGuard, and default routes](screenshots/routier-routing-topology.png)
-
-General settings group hostname, DNS, SSH, users, services, monitoring, and
-backups in one place.
-
-![Routier General settings showing hostname configuration and system settings navigation](screenshots/routier-general-settings.png)
+<p align="center">
+  <img src="screenshots/routier-phone-dashboard.png" width="220" alt="Routier dashboard on a phone with CPU, memory and traffic" />
+  <img src="screenshots/routier-phone-diff.png" width="220" alt="Pending changes on a phone, showing the configuration diff before applying" />
+  <img src="screenshots/routier-phone-traffic.png" width="220" alt="Watched flows with their 95th percentile against the limit on a phone" />
+</p>
 
 ## Getting started
 
@@ -111,3 +107,28 @@ Whatever the tool, the contributor owns the result: they know what the code
 does, have tested it, and can explain it. See [code-style.md](code-style.md)
 for the coding style, the other rules, and how backend and frontend changes are
 reviewed.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="screenshots/routier-phone-interfaces.png"><img src="screenshots/routier-phone-interfaces.png" alt="Editing an interface in a bottom sheet on a phone" /></a></td>
+    <td width="33%" align="center"><a href="screenshots/routier-phone-report.png"><img src="screenshots/routier-phone-report.png" alt="A daily traffic report opened on a phone" /></a></td>
+    <td width="33%" align="center"><a href="screenshots/routier-phone-notifications.png"><img src="screenshots/routier-phone-notifications.png" alt="Mail notification settings on a phone" /></a></td>
+  </tr>
+  <tr>
+    <td align="center">Interface settings</td>
+    <td align="center">A daily traffic report</td>
+    <td align="center">Mail notifications</td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><a href="screenshots/routier-desktop-dashboard.png"><img src="screenshots/routier-desktop-dashboard.png" alt="Routier dashboard with interface counts, resource usage and traffic charts" /></a></td>
+    <td width="33%" align="center"><a href="screenshots/routier-desktop-topology.png"><img src="screenshots/routier-desktop-topology.png" alt="Routier routing topology with routes, BGP, VRRP, VRFs and WireGuard" /></a></td>
+    <td width="33%" align="center"><a href="screenshots/routier-desktop-reports.png"><img src="screenshots/routier-desktop-reports.png" alt="Routier traffic reports with a daily report open in the inspector" /></a></td>
+  </tr>
+  <tr>
+    <td align="center">Dashboard</td>
+    <td align="center">Routing topology</td>
+    <td align="center">Traffic reports</td>
+  </tr>
+</table>

@@ -5,7 +5,7 @@ import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import Layout from "@theme/Layout";
 import CodeBlock from "@theme/CodeBlock";
 
-import dashboard from "../../../docs/screenshots/routier-dashboard.png";
+import dashboard from "../../../docs/screenshots/routier-desktop-dashboard.png";
 import styles from "./index.module.css";
 
 type Feature = {
