@@ -8,7 +8,9 @@ kernels="kernels/$alpine"
 [ -f "$kernels" ] || { echo "no kernel pins for this Alpine release in $kernels" >&2; exit 1; }
 
 kernel_packages=$(awk '$3 == "build" { printf "linux-%s-dev=%s linux-%s=%s ", $1, $2, $1, $2 }' "$kernels")
-apk add --no-cache --no-scripts $kernel_packages kmod
+apk_cache=--no-cache
+[ -d /etc/apk/cache ] && apk_cache=
+apk add $apk_cache --no-scripts $kernel_packages kmod
 
 OUTDIR="dist/$alpine/$(apk --print-arch)"
 
@@ -78,11 +80,15 @@ fi
 
 cp /home/builder/.abuild/*.pub /etc/apk/keys/
 
-mkdir -p /app/dist/cache/npm
-chmod -R a+rwX /app/dist/cache
+npm_cache="${npm_config_cache:-/app/dist/cache/npm}"
+mkdir -p "$npm_cache" /home/builder/.cache/go-build /var/cache/distfiles
+chmod -R a+rwX "$npm_cache"
+chown builder:builder /home/builder/.cache /home/builder/.cache/go-build
+chgrp abuild /var/cache/distfiles
+chmod 2775 /var/cache/distfiles
 
 rm -rf /home/builder/packages
-su builder -c "cd /work && export npm_config_cache=/app/dist/cache/npm && abuild checksum && abuild -F"
+su builder -c "cd /work && export npm_config_cache='$npm_cache' && abuild checksum && abuild -F"
 
 find /home/builder/packages -name '*.apk' -exec cp {} "$OUTDIR/" \;
 cp /home/builder/.abuild/*.pub "$OUTDIR/" || true

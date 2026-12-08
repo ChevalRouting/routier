@@ -11,7 +11,8 @@ vars:
   PUBLIC_REPO_URL: '{{.PUBLIC_REPO_URL | default "https://routier.chevalrouting.org/repo"}}'
   MCP_GOOS: '{{.MCP_GOOS | default "linux"}}'
   ALPINE_VERSION: '{{.ALPINE_VERSION | default "3.24"}}'
-  ISO_APORTS: '{{.ISO_APORTS | default (printf "./dist/aports-%s" .ALPINE_VERSION)}}'
+  BUILD_CACHE: '{{.BUILD_CACHE | default ""}}'
+  ISO_APORTS: '{{.ISO_APORTS | default (ternary (printf "%s/aports-%s-%s" .BUILD_CACHE .ALPINE_VERSION .FLAVOR) (printf "./dist/aports-%s" .ALPINE_VERSION) (ne .BUILD_CACHE ""))}}'
   CHEVAL_UI_DIR: '{{.CHEVAL_UI_DIR | default "../cheval-ui"}}'
   ROOT_DIR: '{{.TASKFILE_DIR}}'
   HOST_UID:
@@ -31,6 +32,8 @@ vars:
   MCP_DIST: 'dist/{{.ARCH}}/routier-mcp'
   DOCKER_PLATFORM: '{{.DOCKER_PLATFORM | default (ternary "linux/arm64" "linux/amd64" (eq .ARCH "aarch64"))}}'
   PLATFORM_FLAG: '--platform {{.DOCKER_PLATFORM}}'
+  BUILD_CACHE_DIRS: '{{if .BUILD_CACHE}}{{range $dir := list "apk" "distfiles" "npm" "go-build"}}{{printf "%s/%s" $.BUILD_CACHE $dir | shellQuote}} {{end}}{{end}}'
+  BUILD_CACHE_MOUNTS: '{{if .BUILD_CACHE}}-v {{printf "%s/apk:/etc/apk/cache:z" .BUILD_CACHE | shellQuote}} -v {{printf "%s/distfiles:/var/cache/distfiles:z" .BUILD_CACHE | shellQuote}} -v {{printf "%s/npm:/var/cache/npm:z" .BUILD_CACHE | shellQuote}} -e npm_config_cache=/var/cache/npm -v {{printf "%s/go-build:/home/builder/.cache/go-build:z" .BUILD_CACHE | shellQuote}}{{end}}'
   APK_ANYK_MOUNT: '{{if eq .LOCAL_ANYK "1"}}-v {{printf "%s/../anyk:/anyk:z" .ROOT_DIR | shellQuote}}{{end}}'
   GO_TAGS: '{{if eq .EMBED "1"}}-tags prod{{end}}'
   BUILDER_IMAGE: 'routier:{{.VERSION}}-{{.RELEASE}}-alpine{{.ALPINE_VERSION}}'
@@ -402,9 +405,10 @@ tasks:
       - task: 'signing-key'
       - |
         set -e
+        {{if .BUILD_CACHE}}mkdir -p {{.BUILD_CACHE_DIRS}}{{end}}
         EMBED=1 LOCAL_ANYK={{.LOCAL_ANYK}} {{.CONTAINER}} run {{.PLATFORM_FLAG}} {{.PODMAN_TTY}} --rm \
         	-e RELEASE="{{.RELEASE}}" -e VERSION="{{.VERSION}}" -e LOCAL_ANYK="{{.LOCAL_ANYK}}" \
-        	-v {{printf "%s:/app:z" .ROOT_DIR | shellQuote}} {{.APK_ANYK_MOUNT}} \
+        	-v {{printf "%s:/app:z" .ROOT_DIR | shellQuote}} {{.APK_ANYK_MOUNT}} {{.BUILD_CACHE_MOUNTS}} \
         	--entrypoint sh "{{.BUILDER_IMAGE}}" /app/scripts/mkpkg.sh
   frr:
     desc: 'Build the signed FRR packages of packaging/frr/<release> (slow, skipped when dist already holds them)'
@@ -427,7 +431,12 @@ tasks:
     internal: true
     cmds:
       - |
-        test -d {{printf "%s/.git" .ISO_APORTS | shellQuote}} || git clone --depth=1 --branch {{.ALPINE_VERSION}}-stable https://gitlab.alpinelinux.org/alpine/aports {{.ISO_APORTS | shellQuote}}
+        set -e
+        if [ -d {{printf "%s/.git" .ISO_APORTS | shellQuote}} ]; then
+        	{{if .BUILD_CACHE}}git -C {{.ISO_APORTS | shellQuote}} fetch -q --depth=1 origin {{.ALPINE_VERSION}}-stable && git -C {{.ISO_APORTS | shellQuote}} reset -q --hard FETCH_HEAD{{else}}true{{end}}
+        else
+        	git clone --depth=1 --branch {{.ALPINE_VERSION}}-stable https://gitlab.alpinelinux.org/alpine/aports {{.ISO_APORTS | shellQuote}}
+        fi
   iso-all:
     desc: 'Build all architecture and kernel flavor combinations'
     cmds:

@@ -11,7 +11,8 @@ concurrency:
 
 env:
   VERSION: 1.0.0
-  CONTAINER: docker
+  CONTAINER: podman
+  CONTAINER_HOST: unix:///var/run/docker.sock
 
 jobs:
   version:
@@ -124,14 +125,16 @@ jobs:
       image: docker.io/library/alpine:3.24
       volumes:
         - /var/lib/routier-runner/work:/var/lib/routier-runner/work
+        - /var/lib/routier-runner/cache:/var/lib/routier-runner/cache
     env:
       VERSION: ${{ needs.version.outputs.version }}
       RELEASE: ${{ needs.version.outputs.release }}
       ARCH: ${{ matrix.arch }}
       WORK: /var/lib/routier-runner/work/${{ forgejo.run_id }}-packages-${{ matrix.arch }}
+      BUILD_CACHE: /var/lib/routier-runner/cache/${{ matrix.arch }}
     steps:
       - name: Install tools
-        run: apk add --no-cache bash docker-cli git nodejs openssl
+        run: apk add --no-cache bash podman-remote git nodejs openssl && ln -sf /usr/bin/podman-remote /usr/local/bin/podman
 
       - uses: actions/checkout@v4
 
@@ -153,7 +156,7 @@ jobs:
           chmod 600 "$WORK/routier.rsa"
 
       - name: Build packages
-        run: cd "$WORK" && task apk VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" PODMAN_TTY=
+        run: cd "$WORK" && task apk VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" BUILD_CACHE="$BUILD_CACHE" PODMAN_TTY=
 
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
@@ -172,6 +175,7 @@ jobs:
       image: docker.io/library/alpine:3.24
       volumes:
         - /var/lib/routier-runner/work:/var/lib/routier-runner/work
+        - /var/lib/routier-runner/cache:/var/lib/routier-runner/cache
     strategy:
       matrix:
         arch: [x86_64, aarch64]
@@ -183,10 +187,11 @@ jobs:
       ARCH: ${{ matrix.arch }}
       WANTED: ${{ needs.version.outputs.channel == 'stable' || matrix.flavor == 'installer' }}
       WORK: /var/lib/routier-runner/work/${{ forgejo.run_id }}-iso-${{ matrix.arch }}-${{ matrix.flavor }}
+      BUILD_CACHE: /var/lib/routier-runner/cache/${{ matrix.arch }}
     steps:
       - name: Install tools
         if: env.WANTED == 'true'
-        run: apk add --no-cache bash docker-cli git nodejs
+        run: apk add --no-cache bash podman-remote git nodejs && ln -sf /usr/bin/podman-remote /usr/local/bin/podman
 
       - uses: actions/checkout@v4
         if: env.WANTED == 'true'
@@ -218,7 +223,7 @@ jobs:
 
       - name: Build the ISO
         if: env.WANTED == 'true'
-        run: cd "$WORK" && task iso-image VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" FLAVOR='${{ matrix.flavor }}' CHANNEL="$CHANNEL" PODMAN_TTY=
+        run: cd "$WORK" && task iso-image VERSION="$VERSION" RELEASE="$RELEASE" ARCH="$ARCH" BUILD_CACHE="$BUILD_CACHE" FLAVOR='${{ matrix.flavor }}' CHANNEL="$CHANNEL" PODMAN_TTY=
 
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         if: env.WANTED == 'true'
@@ -250,7 +255,7 @@ jobs:
       REMOTE: ${{ vars.STATIC_PUBLISH_USER }}@${{ vars.STATIC_HOST }}::routier-site
     steps:
       - name: Install tools
-        run: apk add --no-cache docker-cli git nodejs openssh-client rsync
+        run: apk add --no-cache podman-remote git nodejs openssh-client rsync && ln -sf /usr/bin/podman-remote /usr/local/bin/podman
 
       - uses: actions/checkout@v4
 
@@ -293,7 +298,7 @@ jobs:
       - name: Publish packages and ISOs
         env:
           REPO_TARGET: ${{ env.MIRROR }}/repo
-          CONTAINER: docker
+          CONTAINER: podman
         run: |
           cd "$WORK"
           for arch in x86_64 aarch64; do
@@ -310,7 +315,7 @@ jobs:
 
       - name: Publish the site
         env:
-          CONTAINER: docker
+          CONTAINER: podman
         run: |
           cd "$WORK"
           sh scripts/build-site.sh
@@ -383,5 +388,5 @@ jobs:
     steps:
       - name: Remove the builder image
         run: |
-          apk add --no-cache docker-cli
-          docker image rm "routier:${{ needs.version.outputs.version }}-${{ needs.version.outputs.release }}-alpine${{ needs.version.outputs.alpine }}" 2>/dev/null || true
+          apk add --no-cache podman-remote
+          podman-remote image rm "routier:${{ needs.version.outputs.version }}-${{ needs.version.outputs.release }}-alpine${{ needs.version.outputs.alpine }}" 2>/dev/null || true

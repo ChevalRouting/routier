@@ -108,6 +108,23 @@ dependency change also rebuilds the builder image, where Go modules are primed).
 If an offline ISO build reports a missing Alpine package, add it to the fetch
 list in `scripts/prefetch.sh` and re-run `task prefetch`.
 
+### Persistent build cache
+
+`BUILD_CACHE=<dir>` keeps downloads and build outputs between `task apk` and
+`task iso-image` runs, outside the per-build `dist/`:
+
+| Path | Mounted at | Content |
+| --- | --- | --- |
+| `<dir>/apk` | `/etc/apk/cache` | Alpine packages, the kernel `-dev` packages included |
+| `<dir>/distfiles` | `/var/cache/distfiles` | abuild source downloads |
+| `<dir>/npm` | `/var/cache/npm` | the npm download cache |
+| `<dir>/go-build` | `/home/builder/.cache/go-build` | the Go build cache |
+| `<dir>/aports-<alpine>-<flavor>` | `/aports` | the aports checkout, refreshed on each ISO build |
+
+The directory is a path on the container engine's host. Without `BUILD_CACHE`,
+builds use `dist/cache` and `dist/aports-<alpine>` as before. The workflow
+sets it to `/var/lib/routier-runner/cache/<arch>` on the build runners.
+
 ## Build the MCP binary
 
 Build the standalone Linux MCP server and place it beside the other
