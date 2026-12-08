@@ -6,6 +6,7 @@ import (
 
 	"github.com/ChevalRouting/routier/pkg/config"
 	webdb "github.com/ChevalRouting/routier/pkg/db"
+	"github.com/ChevalRouting/routier/pkg/host/updates"
 	appctx "github.com/ChevalRouting/routier/pkg/server/api/app"
 	"github.com/ChevalRouting/routier/pkg/server/api/requests"
 	"github.com/ChevalRouting/routier/pkg/types"
@@ -49,5 +50,5 @@ func ensureConfig(path string) error {
 		hostname = "routier"
 	}
 
-	return config.Save(path, &config.Config{Version: config.CurrentVersion, Hostname: hostname})
+	return config.Save(path, &config.Config{Version: config.CurrentVersion, Hostname: hostname, Packages: updates.HostPackages("/")})
 }

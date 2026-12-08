@@ -238,6 +238,85 @@ Config, database and backups are never touched by an upgrade. Peer-facing
 protocol changes are not negotiated, so friend nodes are expected to run the
 same version and upgrade together.
 
+### Package configuration
+
+Without a `packages` section, Routier leaves `/etc/apk/repositories`,
+`/etc/apk/config` and `/etc/apk/keys` as they are and runs apk directly. With
+the section, it owns the apk configuration: apply renders the files below, and
+`routier plan`, confirm and rollback cover them like any other generated file.
+The same settings are under System › General › Packages in the web UI.
+
+New installs come with the section: the first configuration written by the
+ISO, the cloud image, `setup-routier` and the onboarding of a package install
+carries `packages.repositories` derived from the `/etc/apk/repositories` the
+build or the installer wrote, so the routier channel matches the build
+(`nightly` or `stable`) and the rendered file has the same lines. A file that
+the section cannot reproduce line for line (an empty offline image, an
+unusual layout) leaves the section out. Existing configurations are not
+migrated, and a configuration supplied in cloud-init user-data is used as
+given.
+
+```yaml
+packages:
+  vrf: mgmt
+  proxy: http://proxy.example.net:3128
+  timeout: 120
+  cache: true
+  repositories:
+    mirror: https://dl-cdn.alpinelinux.org/alpine
+    alpine: [main, community]
+    testing: false
+    routier:
+      url: https://routier.example.net/repo
+      channel: stable
+    extra:
+      - "@local https://packages.example.net/alpine"
+  keys:
+    builder@example.net-6165ee59: |
+      -----BEGIN PUBLIC KEY-----
+      ...
+      -----END PUBLIC KEY-----
+```
+
+| Key | Default | Effect |
+|-----|---------|--------|
+| `vrf` | none | runs the apk commands that reach the network as `ip vrf exec <vrf> apk ...`; the VRF must be declared in `vrfs` |
+| `proxy` | none | HTTP or HTTPS proxy URL, passed as `http_proxy` and `https_proxy` to the apk commands Routier runs |
+| `timeout` | apk default (60) | `timeout` in `/etc/apk/config`, in seconds without progress |
+| `cache` | `false` | `cache-packages` in `/etc/apk/config`: keeps downloaded packages in `/var/cache/apk` |
+| `repositories` | not managed | renders `/etc/apk/repositories` (see below) |
+| `keys` | none | trusted signing keys, written as `/etc/apk/keys/<name>.rsa.pub` |
+
+`vrf` is needed when the repositories are only reachable through a VRF device:
+with `net.ipv4.tcp_l3mdev_accept=0`, a process in the default VRF cannot
+complete a TCP connection over routes that point into a VRF. The resolver has
+to work inside that VRF too, so `dns.nameservers` must list a nameserver
+reachable there. `routier update`, `routier upgrade`, `routier upgrade
+--release` and the Updates page all use it; `apk version` only reads the local
+index and runs directly.
+
+`repositories` lists, in order:
+
+- `<mirror>/<branch>/<component>` for each `alpine` component (`main`,
+  `community`);
+- `@testing <mirror>/edge/testing` when `testing` is set; the tag keeps those
+  packages out unless they are requested as `name@testing`;
+- `<url>/<branch>/<channel>` for the Routier repository (`url` defaults to
+  `%%REPO_URL%%`, `channel` to `nightly`; `none` leaves the line out, for
+  routers updated with `task deploy`);
+- each `extra` entry as written: an `http`, `https` or `file` URL or an
+  absolute path, optionally preceded by an `@tag`.
+
+`<branch>` is derived from `/etc/alpine-release` (`v3.24`), so the file follows
+the installed release. Removing `repositories` stops the rendering and keeps
+the last rendered file; removing a key from `keys` leaves its file in
+`/etc/apk/keys`, delete it by hand.
+
+`proxy` reaches only the apk commands Routier runs. apk reads a proxy from the
+environment only, so a manual `apk` run needs `http_proxy` and `https_proxy`
+exported in the shell. Credentials in the proxy URL are stored in the
+configuration in clear text.
+
 ### Alpine release upgrade
 
 `apk upgrade` stays within the Alpine release of `/etc/apk/repositories`.
@@ -285,6 +364,11 @@ and runs the dry run (see [building.md](building.md#deploy-directly-to-a-router)
 Routers that follow a channel of the public repository get routier from the
 rewritten channel line and need no `--packages`. Output goes to
 `/var/lib/routier/upgrade.log` (`--log`).
+
+When `packages.repositories` is set, the preflight and the upgrade do not
+rewrite the existing lines: they render the managed repositories for the
+target release, which is the file the next apply renders after the upgrade.
+With `packages.vrf`, every apk command of the upgrade runs in that VRF.
 
 Alpine merges new default configuration as `*.apk-new` files next to the
 kept ones (`/etc/passwd.apk-new`, `/etc/hosts.apk-new` and so on); review

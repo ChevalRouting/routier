@@ -53,7 +53,7 @@ type JobStatus struct {
 	Error          string    `json:"error,omitempty"`
 }
 
-func Check(ctx context.Context) (Available, error) {
+func Check(ctx context.Context, apk APK) (Available, error) {
 	result := Available{
 		Version:   InstalledVersion(),
 		Packages:  []Package{},
@@ -61,7 +61,7 @@ func Check(ctx context.Context) (Available, error) {
 		CheckedAt: time.Now(),
 	}
 
-	if err := run(ctx, io.Discard, "apk", "update"); err != nil {
+	if err := apk.Run(ctx, io.Discard, "update"); err != nil {
 		return result, fmt.Errorf("apk update: %w", err)
 	}
 
@@ -76,16 +76,16 @@ func Check(ctx context.Context) (Available, error) {
 	return result, nil
 }
 
-func Upgrade(ctx context.Context, w io.Writer) error {
+func Upgrade(ctx context.Context, w io.Writer, apk APK) error {
 	if boot.IsLive() {
 		return fmt.Errorf("cannot upgrade the live image: changes do not persist. Install to disk with setup-routier or rebuild the ISO")
 	}
 
-	if err := run(ctx, w, "apk", "update"); err != nil {
+	if err := apk.Run(ctx, w, "update"); err != nil {
 		return fmt.Errorf("apk update: %w", err)
 	}
 
-	if err := run(ctx, w, "apk", "upgrade", "--available"); err != nil {
+	if err := apk.Run(ctx, w, "upgrade", "--available"); err != nil {
 		return fmt.Errorf("apk upgrade: %w", err)
 	}
 
@@ -145,13 +145,6 @@ func ReadStatus() JobStatus {
 	}
 
 	return status
-}
-
-func run(ctx context.Context, w io.Writer, name string, args ...string) error {
-	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Stdout = w
-	cmd.Stderr = w
-	return cmd.Run()
 }
 
 func parseUpgradable(out string) []Package {

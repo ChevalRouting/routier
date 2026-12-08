@@ -75,7 +75,8 @@ func runUpgrade(cmd *cobra.Command, yes, reboot bool, logPath string) error {
 	out, closeLog := upgradeLog(cmd.OutOrStdout(), logPath)
 	defer closeLog()
 
-	avail, _ := updates.Check(ctx)
+	apk := updates.LoadAPK(defaultConfigPath)
+	avail, _ := updates.Check(ctx, apk)
 	started := time.Now()
 	_ = updates.WriteStatus(updates.JobStatus{
 		State:      updates.StateRunning,
@@ -83,7 +84,7 @@ func runUpgrade(cmd *cobra.Command, yes, reboot bool, logPath string) error {
 		SelfUpdate: avail.SelfUpdate,
 	})
 
-	upErr := updates.Upgrade(ctx, out)
+	upErr := updates.Upgrade(ctx, out, apk)
 
 	status := updates.JobStatus{
 		State:          updates.StateDone,
@@ -147,7 +148,7 @@ func confirmUpgrade(cmd *cobra.Command) bool {
 }
 
 func runUpdate(asJSON bool, cmd *cobra.Command) error {
-	avail, err := updates.Check(cmd.Context())
+	avail, err := updates.Check(cmd.Context(), updates.LoadAPK(defaultConfigPath))
 	if err != nil {
 		return err
 	}

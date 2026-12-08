@@ -26,6 +26,29 @@ type Config struct {
 	Switches      map[string]*Switch    `yaml:"switches,omitempty"     json:"switches,omitempty" validate:"optional"`
 	Web           *Web                  `yaml:"web,omitempty"           json:"web,omitempty" validate:"optional"`
 	Notifications *NotificationsConfig  `yaml:"notifications,omitempty" json:"notifications,omitempty" validate:"optional"`
+	Packages      *PackagesConfig       `yaml:"packages,omitempty"      json:"packages,omitempty" validate:"optional"`
+}
+
+type PackagesConfig struct {
+	VRF          string               `yaml:"vrf,omitempty"          json:"vrf,omitempty" validate:"optional"`
+	Proxy        string               `yaml:"proxy,omitempty"        json:"proxy,omitempty" validate:"optional"`
+	Timeout      int                  `yaml:"timeout,omitempty"      json:"timeout,omitempty" validate:"optional"`
+	Cache        bool                 `yaml:"cache,omitempty"        json:"cache,omitempty" validate:"optional"`
+	Repositories *PackageRepositories `yaml:"repositories,omitempty" json:"repositories,omitempty" validate:"optional"`
+	Keys         map[string]string    `yaml:"keys,omitempty"         json:"keys,omitempty" validate:"optional"`
+}
+
+type PackageRepositories struct {
+	Mirror  string             `yaml:"mirror,omitempty"  json:"mirror,omitempty" validate:"optional"`
+	Alpine  []string           `yaml:"alpine,omitempty"  json:"alpine,omitempty" validate:"optional"`
+	Testing bool               `yaml:"testing,omitempty" json:"testing,omitempty" validate:"optional"`
+	Routier *RoutierRepository `yaml:"routier,omitempty" json:"routier,omitempty" validate:"optional"`
+	Extra   []string           `yaml:"extra,omitempty"   json:"extra,omitempty" validate:"optional"`
+}
+
+type RoutierRepository struct {
+	URL     string `yaml:"url,omitempty"     json:"url,omitempty" validate:"optional"`
+	Channel string `yaml:"channel,omitempty" json:"channel,omitempty" validate:"optional"`
 }
 
 type NotificationsConfig struct {

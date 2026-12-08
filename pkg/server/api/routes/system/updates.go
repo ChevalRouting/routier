@@ -34,7 +34,7 @@ func Updates(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	avail, err := updates.Check(ctx)
+	avail, err := updates.Check(ctx, updates.LoadAPK(app.ConfigPath))
 	if err != nil {
 		types.Error(log.Logger, w, types.Wrap(http.StatusInternalServerError, err, "failed to check for updates"))
 		return

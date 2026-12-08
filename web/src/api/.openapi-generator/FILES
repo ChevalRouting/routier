@@ -102,6 +102,8 @@ models/ConfigPBR.ts
 models/ConfigPBRMapEntry.ts
 models/ConfigPBRNexthop.ts
 models/ConfigPBRNexthopGroup.ts
+models/ConfigPackageRepositories.ts
+models/ConfigPackagesConfig.ts
 models/ConfigPingProbe.ts
 models/ConfigPrefixEntry.ts
 models/ConfigRADVDConfig.ts
@@ -112,6 +114,7 @@ models/ConfigRADVDRDNSS.ts
 models/ConfigRADVDRoute.ts
 models/ConfigReportsConfig.ts
 models/ConfigRouteMapEntry.ts
+models/ConfigRoutierRepository.ts
 models/ConfigRouting.ts
 models/ConfigRuleMatch.ts
 models/ConfigSSH.ts

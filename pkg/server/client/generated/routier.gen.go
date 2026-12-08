@@ -337,6 +337,7 @@ type ConfigConfig struct {
 	Monitoring    *ConfigMonitoringConfig     `json:"monitoring,omitempty"`
 	Nftables      *ConfigNftablesConfig       `json:"nftables,omitempty"`
 	Notifications *ConfigNotificationsConfig  `json:"notifications,omitempty"`
+	Packages      *ConfigPackagesConfig       `json:"packages,omitempty"`
 	Routing       *ConfigRouting              `json:"routing,omitempty"`
 	Services      *map[string]ConfigService   `json:"services,omitempty"`
 	Ssh           *ConfigSSH                  `json:"ssh,omitempty"`
@@ -879,6 +880,25 @@ type ConfigPBRNexthopGroup struct {
 	Nexthops *[]ConfigPBRNexthop `json:"nexthops,omitempty"`
 }
 
+// ConfigPackageRepositories defines model for config.PackageRepositories.
+type ConfigPackageRepositories struct {
+	Alpine  *[]string                `json:"alpine,omitempty"`
+	Extra   *[]string                `json:"extra,omitempty"`
+	Mirror  *string                  `json:"mirror,omitempty"`
+	Routier *ConfigRoutierRepository `json:"routier,omitempty"`
+	Testing *bool                    `json:"testing,omitempty"`
+}
+
+// ConfigPackagesConfig defines model for config.PackagesConfig.
+type ConfigPackagesConfig struct {
+	Cache        *bool                      `json:"cache,omitempty"`
+	Keys         *map[string]string         `json:"keys,omitempty"`
+	Proxy        *string                    `json:"proxy,omitempty"`
+	Repositories *ConfigPackageRepositories `json:"repositories,omitempty"`
+	Timeout      *int                       `json:"timeout,omitempty"`
+	Vrf          *string                    `json:"vrf,omitempty"`
+}
+
 // ConfigPingProbe defines model for config.PingProbe.
 type ConfigPingProbe struct {
 	Interval *int   `json:"interval,omitempty"`
@@ -966,6 +986,12 @@ type ConfigRouteMapEntry struct {
 	OnMatch  *string            `json:"on_match,omitempty"`
 	Seq      int                `json:"seq"`
 	Set      *map[string]string `json:"set,omitempty"`
+}
+
+// ConfigRoutierRepository defines model for config.RoutierRepository.
+type ConfigRoutierRepository struct {
+	Channel *string `json:"channel,omitempty"`
+	Url     *string `json:"url,omitempty"`
 }
 
 // ConfigRouting defines model for config.Routing.

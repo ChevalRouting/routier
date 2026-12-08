@@ -8,6 +8,7 @@ import (
 
 	"github.com/ChevalRouting/routier/pkg/config"
 	"github.com/ChevalRouting/routier/pkg/host/motd"
+	"github.com/ChevalRouting/routier/pkg/host/updates"
 	"github.com/ChevalRouting/routier/pkg/net/netlink"
 	"github.com/spf13/cobra"
 	"gopkg.in/yaml.v3"
@@ -58,6 +59,7 @@ func runFirstboot(command *cobra.Command, _ []string) error {
 	}
 
 	cfg.Interfaces = ifaces
+	cfg.Packages = updates.HostPackages("/")
 
 	if err := os.MkdirAll("/etc/routier", 0750); err != nil {
 		return err

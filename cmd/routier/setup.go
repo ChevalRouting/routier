@@ -723,6 +723,7 @@ func (s *installer) writeRoutierConfig(opts setupOptions, hostname string) error
 
 	cfg.Hostname = hostname
 	cfg.Interfaces = opts.ifaces
+	cfg.Packages = updates.HostPackages("/mnt")
 	if opts.gateway != "" {
 		if cfg.Routing == nil {
 			cfg.Routing = &config.Routing{}

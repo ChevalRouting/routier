@@ -341,6 +341,7 @@ func Validate(cfg *Config, resolveIfaces bool) []error {
 	validateSwitches(cfg, add)
 	validateWeb(cfg, add)
 	validateNotifications(cfg, add)
+	validatePackages(cfg, add)
 
 	return errs
 }

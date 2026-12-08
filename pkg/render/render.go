@@ -158,6 +158,7 @@ func All(cfg *config.Config, opts ...Option) ([]Output, error) {
 	}
 
 	out = append(out, nat64)
+	out = append(out, renderAPK(cfg)...)
 	return out, nil
 }
 
@@ -230,6 +231,8 @@ func NameForDest(dest string) string {
 		lldpdOptsDest:                         lldpdOptsName,
 		NamedConfDest:                         NamedConfName,
 		"/etc/routier/nat64.json":             NAT64Name,
+		APKRepositoriesDest:                   apkRepositoriesName,
+		APKConfigDest:                         apkConfigName,
 	}
 	if n, ok := m[dest]; ok {
 		return n
@@ -241,6 +244,10 @@ func NameForDest(dest string) string {
 
 	if strings.HasPrefix(dest, namedZoneDest) {
 		return namedZonePfx + filepath.Base(dest)
+	}
+
+	if strings.HasPrefix(dest, apkKeysDir) {
+		return apkKeyPrefix + filepath.Base(dest)
 	}
 
 	if strings.HasPrefix(dest, SwitchArtifactDir) {

@@ -15,6 +15,7 @@ type VersionResponse struct {
 	Flavor        string `json:"flavor"`
 	RebootPending bool   `json:"reboot_pending"`
 	Live          bool   `json:"live"`
+	AlpineBranch  string `json:"alpine_branch"`
 }
 
 // @Summary  Current software and kernel version
@@ -30,7 +31,17 @@ func Version(w http.ResponseWriter, _ *http.Request) {
 		Flavor:        boot.RunningFlavor(),
 		RebootPending: updates.RebootPending(),
 		Live:          boot.IsLive(),
+		AlpineBranch:  alpineBranch(),
 	})
+}
+
+func alpineBranch() string {
+	release, err := updates.ReadRelease(updates.AlpineReleasePath)
+	if err != nil {
+		return ""
+	}
+
+	return release.Branch()
 }
 
 func currentVersion() string {

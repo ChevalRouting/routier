@@ -773,6 +773,9 @@ const docTemplate = `{
                     "notifications": {
                         "$ref": "#/components/schemas/config.NotificationsConfig"
                     },
+                    "packages": {
+                        "$ref": "#/components/schemas/config.PackagesConfig"
+                    },
                     "routing": {
                         "$ref": "#/components/schemas/config.Routing"
                     },
@@ -2475,6 +2478,60 @@ const docTemplate = `{
                 },
                 "type": "object"
             },
+            "config.PackageRepositories": {
+                "properties": {
+                    "alpine": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "extra": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "mirror": {
+                        "type": "string"
+                    },
+                    "routier": {
+                        "$ref": "#/components/schemas/config.RoutierRepository"
+                    },
+                    "testing": {
+                        "type": "boolean"
+                    }
+                },
+                "type": "object"
+            },
+            "config.PackagesConfig": {
+                "properties": {
+                    "cache": {
+                        "type": "boolean"
+                    },
+                    "keys": {
+                        "additionalProperties": {
+                            "type": "string"
+                        },
+                        "type": "object"
+                    },
+                    "proxy": {
+                        "type": "string"
+                    },
+                    "repositories": {
+                        "$ref": "#/components/schemas/config.PackageRepositories"
+                    },
+                    "timeout": {
+                        "type": "integer"
+                    },
+                    "vrf": {
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
             "config.PingProbe": {
                 "properties": {
                     "interval": {
@@ -2725,6 +2782,17 @@ const docTemplate = `{
                     "action",
                     "seq"
                 ],
+                "type": "object"
+            },
+            "config.RoutierRepository": {
+                "properties": {
+                    "channel": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    }
+                },
                 "type": "object"
             },
             "config.Routing": {

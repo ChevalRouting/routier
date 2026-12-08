@@ -27,6 +27,13 @@ import {
     ConfigNftablesConfigToJSON,
     ConfigNftablesConfigToJSONTyped,
 } from './ConfigNftablesConfig';
+import type { ConfigPackagesConfig } from './ConfigPackagesConfig';
+import {
+    ConfigPackagesConfigFromJSON,
+    ConfigPackagesConfigFromJSONTyped,
+    ConfigPackagesConfigToJSON,
+    ConfigPackagesConfigToJSONTyped,
+} from './ConfigPackagesConfig';
 import type { ConfigDHCP } from './ConfigDHCP';
 import {
     ConfigDHCPFromJSON,
@@ -220,6 +227,12 @@ export interface ConfigConfig {
     notifications?: ConfigNotificationsConfig;
     /**
      * 
+     * @type {ConfigPackagesConfig}
+     * @memberof ConfigConfig
+     */
+    packages?: ConfigPackagesConfig;
+    /**
+     * 
      * @type {ConfigRouting}
      * @memberof ConfigConfig
      */
@@ -311,6 +324,7 @@ export function ConfigConfigFromJSONTyped(json: any, ignoreDiscriminator: boolea
         'monitoring': json['monitoring'] == null ? undefined : ConfigMonitoringConfigFromJSON(json['monitoring']),
         'nftables': json['nftables'] == null ? undefined : ConfigNftablesConfigFromJSON(json['nftables']),
         'notifications': json['notifications'] == null ? undefined : ConfigNotificationsConfigFromJSON(json['notifications']),
+        'packages': json['packages'] == null ? undefined : ConfigPackagesConfigFromJSON(json['packages']),
         'routing': json['routing'] == null ? undefined : ConfigRoutingFromJSON(json['routing']),
         'services': json['services'] == null ? undefined : (mapValues(json['services'], ConfigServiceFromJSON)),
         'ssh': json['ssh'] == null ? undefined : ConfigSSHFromJSON(json['ssh']),
@@ -347,6 +361,7 @@ export function ConfigConfigToJSONTyped(value?: ConfigConfig | null, ignoreDiscr
         'monitoring': ConfigMonitoringConfigToJSON(value['monitoring']),
         'nftables': ConfigNftablesConfigToJSON(value['nftables']),
         'notifications': ConfigNotificationsConfigToJSON(value['notifications']),
+        'packages': ConfigPackagesConfigToJSON(value['packages']),
         'routing': ConfigRoutingToJSON(value['routing']),
         'services': value['services'] == null ? undefined : (mapValues(value['services'], ConfigServiceToJSON)),
         'ssh': ConfigSSHToJSON(value['ssh']),

@@ -18,6 +18,7 @@ import (
 	"github.com/ChevalRouting/routier/pkg/host/boot"
 	"github.com/ChevalRouting/routier/pkg/host/updates"
 	"github.com/ChevalRouting/routier/pkg/managers"
+	"github.com/ChevalRouting/routier/pkg/render"
 	"github.com/ChevalRouting/routier/pkg/state/backup"
 	"github.com/spf13/cobra"
 )
@@ -48,6 +49,8 @@ type releaseUpgrade struct {
 	backupPath  string
 	savedRepos  string
 	transaction bool
+	apk         updates.APK
+	managed     *config.PackageRepositories
 }
 
 func runReleaseUpgrade(cmd *cobra.Command, opts releaseOptions, logPath string) error {
@@ -131,6 +134,7 @@ func (u *releaseUpgrade) check() error {
 	}
 
 	u.running, u.target = running, target
+	u.loadPackages()
 	if u.opts.packages == "" {
 		return nil
 	}
@@ -149,26 +153,26 @@ func (u *releaseUpgrade) check() error {
 	return nil
 }
 
+func (u *releaseUpgrade) loadPackages() {
+	cfg, err := config.Load(defaultConfigPath)
+	if err != nil || cfg.Packages == nil {
+		return
+	}
+
+	u.apk = updates.APKFor(cfg.Packages)
+	u.managed = cfg.Packages.Repositories
+}
+
 func (u *releaseUpgrade) preflight(ctx context.Context) error {
 	original, err := os.ReadFile(repositoriesPath)
 	if err != nil {
 		return err
 	}
 
-	rewritten, changes, err := updates.RewriteRepositories(string(original), u.running, u.target)
-	if err != nil {
-		return err
-	}
-
-	u.original, u.rewritten = original, rewritten
+	u.original = original
 	u.say("Alpine %s -> %s", u.running, u.target)
-	u.say("repositories:")
-	if len(changes) == 0 {
-		u.say("  already on %s", u.target.Branch())
-	}
-
-	for _, c := range changes {
-		u.say("  %s\n    -> %s", c.Old, c.New)
+	if err := u.rewriteRepositories(); err != nil {
+		return err
 	}
 
 	if u.packages != "" {
@@ -188,13 +192,13 @@ func (u *releaseUpgrade) preflight(ctx context.Context) error {
 	}
 
 	u.say("\nchecking the Alpine %s repositories...", u.target)
-	if err := runTo(ctx, u.out, "apk", "update", "--repositories-file", tmp.Name()); err != nil {
+	if err := u.apk.Run(ctx, u.out, "update", "--repositories-file", tmp.Name()); err != nil {
 		return fmt.Errorf("the Alpine %s repositories are not reachable: %w", u.target, err)
 	}
 
 	u.say("simulating the upgrade...")
 	var sim bytes.Buffer
-	simErr := runTo(ctx, &sim, "apk", "upgrade", "--available", "--simulate", "--repositories-file", tmp.Name())
+	simErr := u.apk.Run(ctx, &sim, "upgrade", "--available", "--simulate", "--repositories-file", tmp.Name())
 	if simErr != nil {
 		_, _ = u.out.Write(sim.Bytes())
 		return fmt.Errorf("the simulated upgrade failed, nothing was changed: %w", simErr)
@@ -206,6 +210,35 @@ func (u *releaseUpgrade) preflight(ctx context.Context) error {
 	}
 
 	u.printPlan()
+	return nil
+}
+
+func (u *releaseUpgrade) rewriteRepositories() error {
+	if u.managed != nil {
+		u.rewritten = render.APKRepositories(u.managed, u.target)
+		u.say("repositories: rendered from packages.repositories for %s", u.target.Branch())
+		for _, line := range u.managed.Lines(u.target.Branch()) {
+			u.say("  %s", line)
+		}
+
+		return nil
+	}
+
+	rewritten, changes, err := updates.RewriteRepositories(string(u.original), u.running, u.target)
+	if err != nil {
+		return err
+	}
+
+	u.rewritten = rewritten
+	u.say("repositories:")
+	if len(changes) == 0 {
+		u.say("  already on %s", u.target.Branch())
+	}
+
+	for _, c := range changes {
+		u.say("  %s\n    -> %s", c.Old, c.New)
+	}
+
 	return nil
 }
 
@@ -224,7 +257,7 @@ func (u *releaseUpgrade) apply(ctx context.Context) error {
 	}
 
 	u.say("%s now points at %s (previous file: %s)", repositoriesPath, u.target.Branch(), u.savedRepos)
-	if err := runTo(ctx, u.out, "apk", "update"); err != nil {
+	if err := u.apk.Run(ctx, u.out, "update"); err != nil {
 		return u.restoreRepositories(fmt.Errorf("apk update: %w", err))
 	}
 
@@ -235,7 +268,7 @@ func (u *releaseUpgrade) apply(ctx context.Context) error {
 
 	u.say("\nupgrading %d packages to Alpine %s...", len(u.plan.Steps), u.target)
 	u.transaction = true
-	if err := runTo(ctx, u.out, "apk", args...); err != nil {
+	if err := u.apk.Run(ctx, u.out, args...); err != nil {
 		u.printRecovery(args)
 		return fmt.Errorf("apk upgrade: %w", err)
 	}
@@ -343,12 +376,12 @@ func (u *releaseUpgrade) printRecovery(args []string) {
 the Alpine %[1]s upgrade failed after the package transaction started.
 the system may be partly upgraded: do not reboot before apk is consistent.
   repositories: %[2]s (previous file: %[3]s)
-  retry:        apk fix && apk %[4]s
-  inspect:      apk %[4]s --simulate
+  retry:        %[8]s fix && %[8]s %[4]s
+  inspect:      %[8]s %[4]s --simulate
   resume:       routier upgrade --release %[1]s, while %[7]s still reads %[5]s
 if it cannot be repaired, roll back: reinstall Alpine %[5]s from the routier ISO, then
   routier restore %[6]s`,
-		u.target, repositoriesPath, u.savedRepos, strings.Join(args, " "), u.running, u.backupPath, updates.AlpineReleasePath)
+		u.target, repositoriesPath, u.savedRepos, strings.Join(args, " "), u.running, u.backupPath, updates.AlpineReleasePath, u.apk.CommandLine())
 }
 
 func (u *releaseUpgrade) repositoriesWithPackages() string {
@@ -394,13 +427,6 @@ func saveOnce(path string, data []byte) error {
 	}
 
 	return os.WriteFile(path, data, 0644)
-}
-
-func runTo(ctx context.Context, w io.Writer, name string, args ...string) error {
-	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Stdout = w
-	cmd.Stderr = w
-	return cmd.Run()
 }
 
 func confirmRelease(cmd *cobra.Command, target updates.Release) bool {

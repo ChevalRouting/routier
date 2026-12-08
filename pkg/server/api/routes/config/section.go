@@ -75,6 +75,8 @@ func GetSection(w http.ResponseWriter, r *http.Request) {
 		data = cfg.Web
 	case "notifications":
 		data = cfg.Notifications
+	case "packages":
+		data = cfg.Packages
 	default:
 		types.Err(http.StatusNotFound, "unknown section: "+section).Write(w)
 		return
@@ -288,6 +290,13 @@ func applySectionBody(cfg *cfgpkg.Config, section string, body []byte) *types.Ap
 		}
 
 		cfg.Notifications = v
+	case "packages":
+		var v *cfgpkg.PackagesConfig
+		if err := json.Unmarshal(body, &v); err != nil {
+			return unmarshalErr(err)
+		}
+
+		cfg.Packages = v
 	default:
 		return types.Errorf(http.StatusNotFound, "unknown section: %s", section)
 	}

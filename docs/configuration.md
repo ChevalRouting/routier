@@ -29,6 +29,7 @@ applies them; there is no other source of truth.
 | `monitoring` | stats collection, probes, LLDP, flows and the Prometheus exporter ([monitoring.md](monitoring.md)) |
 | `switches` | managed switches: port VLANs and bonds |
 | `web` | web UI certificate: self-signed, files, or ACME, and listeners inside VRFs ([web-tls.md](web-tls.md)) |
+| `packages` | apk repositories, keys, cache, proxy and the VRF used for package updates ([installation.md](installation.md#package-configuration)) |
 
 Each section is documented in its own page (see the [index](README.md)).
 
