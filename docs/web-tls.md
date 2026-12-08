@@ -17,8 +17,7 @@ not issued yet, a failed issuance, or a name that is not an ACME domain (for
 example the router's IP address) is served the fallback certificate. With
 `cert_file` and `key_file`, those files are the fallback instead.
 
-`routier-ui` follows the applied config (`/var/lib/routier/last-applied.yml`),
-so a change takes effect after `routier apply`, an apply from the UI, or a
+`routier-ui` follows the applied config, so a change takes effect after `routier apply`, an apply from the UI, or a
 rollback, without restarting the service. Replacing a certificate file under
 the same name is picked up on the next connection.
 
@@ -32,7 +31,7 @@ web:
 ```
 
 Both names are plain file names in `/var/lib/routier/tls`. Paste the PEM
-certificate chain and private key under System > Certificates (Custom), or copy
+certificate chain and private key under System › Certificates (Custom), or copy
 the files there. Pasted PEMs are stored under new names, so the served
 certificate changes only on apply. Keys are stored with mode `0600`.
 
@@ -103,8 +102,7 @@ web:
 | `port` | TCP port, 1 to 65535; it may equal the main listener's port |
 | `allow` | source prefixes (CIDR, same family as `address`) allowed to connect |
 
-Each listener is bound to the VRF device (`SO_BINDTODEVICE`, the device is
-named after the VRF) and serves the same API, UI and certificate as the main
+Each listener is bound to the VRF device and serves the same API, UI and certificate as the main
 listener: HTTPS when the main listener uses TLS, plain HTTP otherwise. A
 `(vrf, address, port)` triple may appear only once.
 
@@ -130,6 +128,6 @@ authenticate with a bearer token or a session, as on the main listener.
 
 ## Status
 
-System > Certificates shows the certificates being served, with
+System › Certificates shows the certificates being served, with
 their issuer, expiry, and the last issuance error. The same data is available
 from `GET /api/web/tls`.

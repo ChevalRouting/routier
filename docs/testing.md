@@ -1,9 +1,8 @@
 # Testing
 
-All tests live **outside the source tree**, in `tests/`, organized into one
-subpackage per domain. The `pkg/...` and `cmd/...` trees contain no
-`*_test.go` files; logic that needs testing is exported into a proper package
-and exercised from here.
+White-box unit tests sit beside the package they test, in `pkg/...` and
+`cmd/...`. Black-box and integration tests live in `tests/`, one subpackage
+per domain, and use only exported APIs.
 
 Run everything:
 
@@ -17,7 +16,30 @@ Run only the project-wide suite, with coverage of the library packages:
 go test ./tests/... -coverpkg=./pkg/...
 ```
 
-## Layout
+## Repository layout
+
+| Path | Contents |
+|------|----------|
+| `cmd/routier` | CLI and daemon entry point |
+| `cmd/routier-ui` | web UI server entry point |
+| `pkg/config` | config types, loading, validation, selectors |
+| `pkg/render` | template rendering of all artifacts |
+| `pkg/apply` | file writing, snapshots, rollback |
+| `pkg/managers` | apply orchestration, apply lock, pending/watchdog, rollback, boot, friend sync |
+| `pkg/svc` | service control, reload ordering, service reconciliation |
+| `pkg/net` | netlink reconciliation, iproute, probes, ipcalc |
+| `pkg/daemon` | clients for Kea, BIND, dhcpcd, keepalived and vtysh |
+| `pkg/telemetry` | stats, flows, sFlow, LLDP, conntrack, reports, the Prometheus exporter |
+| `pkg/server` | HTTP APIs (web/UI and REST v1), the API client, the MCP server, the embedded web app |
+| `pkg/friends` | peer router protocol (poll, pairing, variables) |
+| `pkg/auth` | identity, Unix authentication, secrets |
+| `pkg/state` | apply log, failure bundles, backups |
+| `pkg/host` | boot, cloud-init, live system, MOTD, takeover, updates |
+| `pkg/db` | SQLite storage, embedded migrations and the sqlc-generated queries |
+| `web/` | React/TypeScript frontend |
+| `tests/` | black-box and integration tests |
+
+## Test packages
 
 | Package | Area |
 |---------|------|
@@ -30,6 +52,7 @@ go test ./tests/... -coverpkg=./pkg/...
 | `tests/system` | conntrack/ip/vtysh parsing (mocked executors), keepalived parsing, rndc/named-stats/dig parsing, dhcpcd/netlink dry-run, MOTD |
 | `tests/persistence` | apply-log lifecycle, backup round-trip, database queries, macros |
 | `tests/identity` | ed25519 persist, sign/verify, fingerprint |
+| `tests/mcp` | MCP server instance configuration: multiple instances, token sources |
 | `tests/cli` | builds the `routier` binary and runs `version`/`validate`, and checks the `dns` subcommands exist |
 
 Every `pkg/...` package is exercised. The suite is **hermetic**: no root, no
@@ -133,6 +156,16 @@ docker run --rm --privileged -v "$PWD":/workspace -w /workspace golang:1.25-alpi
   CGO_ENABLED=0 ROUTIER_TEST_FRR=1 go test ./pkg/net/netlink/ -run "VNet|L3VNI" -v
 '
 ```
+
+## NAT64 namespaces
+
+`TestNAT64LinuxNetworkIntegration` runs with `ROUTIER_NAT64_INTEGRATION=1`
+inside an isolated privileged Linux container with iproute2, nftables, radvd,
+BIND and a generated `/etc/bind/rndc.key`. It validates the namespace and
+policy routing and the syntax of the generated configuration. Its Jool
+commands are stubbed, because the module must match the test kernel, so it
+does not prove packet translation or CLAT discovery; those remain tests on a
+target system (see [nat64.md](nat64.md#verifying)).
 
 ## Link benchmark
 

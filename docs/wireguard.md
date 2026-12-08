@@ -40,16 +40,14 @@ for the peers (below).
 
 Key material can be generated via `POST /api/wireguard/keygen`, and
 `POST /api/wireguard/pubkey` derives a public key from a private one. UI:
-**Network > VPN > WireGuard**.
+**Network › VPN › WireGuard**.
 
 ## VRF
 
-`vrf` places the device in a VRF declared in `vrfs`. The rendered config
-enslaves the device in a `PostUp` hook that runs before your own hooks, then
-puts back the `addresses` (enslaving cycles the link, and the kernel drops its
-IPv6 addresses when it goes down). Apply checks the membership again after
-`wg-quick` and enslaves the device when something moved it. The device then
-counts in the firewall `$vrf_<name>_members` set.
+`vrf` places the device in a VRF declared in `vrfs`. The device joins the VRF
+in a `PostUp` step that runs before your own hooks, with its `addresses`
+restored afterwards, and apply puts it back in the VRF if something moved it.
+The device then counts in the firewall `$vrf_<name>_members` set.
 
 `table` must be `off` (or omitted) with a `vrf`: `wg-quick` would install the
 peer routes in the main table before the device joins the VRF. Route the peers
@@ -78,20 +76,20 @@ vpn:
         - name: alice
           public_key: <base64>
           preshared_key_file: /etc/wireguard/wg-admin-alice.psk
-          allowed_ips: ["10.250.1.2/32", "2001:db8:250:1::2/128"]
+          allowed_ips: ["198.51.100.2/32", "2001:db8:250:1::2/128"]
           keepalive: 25
 
 routing:
   vrfs:
     services:
       static:
-        - { destination: 10.250.1.0/28, type: blackhole }
+        - { destination: 198.51.100.0/28, type: blackhole }
         - { destination: "2001:db8:250:1::/124", type: blackhole }
-        - { destination: 10.250.1.2/32, dev: wg-admin }
+        - { destination: 198.51.100.2/32, dev: wg-admin }
         - { destination: "2001:db8:250:1::2/128", dev: wg-admin }
       bgp:
         address_families:
-          ipv4-unicast: { networks: [10.250.1.0/28] }
+          ipv4-unicast: { networks: [198.51.100.0/28] }
           ipv6-unicast: { networks: ["2001:db8:250:1::/124"] }
 ```
 
@@ -99,7 +97,7 @@ routing:
   the rendered config loads them with `wg set` in `PostUp`, so no secret ends
   up in the config or the snapshots.
 - Each client gets addresses from a slice reserved for the VPN
-  (`10.250.1.0/28` and `2001:db8:250:1::/124` here). Its `allowed_ips` lists
+  (`198.51.100.0/28` and `2001:db8:250:1::/124` here). Its `allowed_ips` lists
   exactly those addresses, and one static route per address sends them to the
   device inside the VRF.
 - The blackhole routes cover the whole slice, so addresses without a client
@@ -124,18 +122,18 @@ interfaces:
     select: fabric
     vrf: services
     vnet: { vlan: 210, vni: 10210 }
-    addresses: ["10.250.1.1/24", "2001:db8:250:1::1/64"]
-    proxy_neighbors: ["10.250.1.2", "2001:db8:250:1::2"]
+    addresses: ["198.51.100.1/24", "2001:db8:250:1::1/64"]
+    proxy_neighbors: ["198.51.100.2", "2001:db8:250:1::2"]
 
 routing:
   vrfs:
     services:
       static:
-        - { destination: 10.250.1.2/32, dev: wg-admin }
+        - { destination: 198.51.100.2/32, dev: wg-admin }
         - { destination: "2001:db8:250:1::2/128", dev: wg-admin }
 ```
 
-The static route is what lets the kernel answer ARP for `10.250.1.2` on
+The static route is what lets the kernel answer ARP for `198.51.100.2` on
 `services-site-a`: it only proxies an IPv4 address routed through another interface.
 
 ## Friend-derived interfaces

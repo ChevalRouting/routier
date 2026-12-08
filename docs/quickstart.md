@@ -117,5 +117,5 @@ upgrade` does the same from a shell.
 - [The package](installation.md#package-install) on an existing Alpine Linux
   box.
 
-When something looks wrong, or just surprising, see
+When something looks wrong or surprising, see
 [Help test Routier](help-test.md) for what is most useful to report.

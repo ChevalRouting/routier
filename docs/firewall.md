@@ -3,8 +3,7 @@
 Routier **owns** a dual-stack `table inet routier` and its base chains. You
 contribute rules into those chains; Routier owns the table, the chains, their
 type/hook/priority, and the mandatory rules, and it automatically allows the
-traffic that enabled features need. This split means your rules never have to
-account for Routier's own plumbing.
+traffic that enabled features need.
 
 ## Model
 

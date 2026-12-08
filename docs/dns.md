@@ -1,11 +1,9 @@
 # DNS (BIND)
 
-Routier manages a BIND 9 name server declaratively. One daemon covers both
-roles a router needs: a **recursive/forwarding resolver** for its clients, and
-an **authoritative server** for local zones. Zones, records, forwarding and
-ACLs live in the `dns.server` section of the config; the apply pipeline renders
-`named.conf` plus one zone file per zone, validates them, and reloads `named`
-over its control channel.
+Routier runs BIND 9 as a recursive or forwarding resolver for its clients, an
+authoritative server for local zones, or both. Zones, records, forwarding and
+ACLs live in `dns.server`; apply renders `named.conf` and one zone file per
+zone, validates them, and reloads `named`.
 
 ## Overview
 
@@ -16,10 +14,10 @@ The `dns` section has two independent halves:
 | `dns.nameservers`, `dns.search` | the **router's own** resolver, rendered into `/etc/resolv.conf` |
 | `dns.server` | the DNS server the router **runs for its clients** |
 
-They are separate on purpose. `nameservers`/`search` only ever touch
-`/etc/resolv.conf` (see [system.md](system.md)); they do not configure BIND, and
-they are not upstreams for it. A router that resolves through its own server
-points `nameservers` at a loopback or listen address it serves:
+`nameservers`/`search` only touch `/etc/resolv.conf` (see
+[system.md](system.md)); they are not upstreams for BIND. A router that
+resolves through its own server points `nameservers` at a loopback or listen
+address it serves:
 
 ```yaml
 dns:
@@ -46,19 +44,14 @@ server performs:
 | `both` | yes | yes | the common appliance case |
 
 `mode` is optional. When omitted it is inferred: zones with no
-`upstreams`/`forward` is `authoritative`, zones alongside them is `both`, and
-anything else is `forwarder`. Setting it explicitly is worth doing anyway, it
-turns a silent misconfiguration into a validation error, so
-`mode: authoritative` with an upstream still configured is rejected rather than
-quietly recursing.
+`upstreams`/`forward` give `authoritative`, zones alongside them `both`, and
+anything else `forwarder`. An explicit mode is checked against the rest of the
+section: `mode: authoritative` with an upstream still configured is rejected.
 
-The mode is not cosmetic. `forwarder` and `both` render `recursion yes` plus
-`allow-recursion { routier_clients; }`; `authoritative` renders `recursion no`,
-so a query for anything outside the local zones is answered **REFUSED** and no
-root `forwarders` block is emitted. Without that distinction an authoritative
-server would still recurse from the root hints for any name outside its zones -
-an open resolver for every client in `allow_from`, which is both a wider
-service than intended and a DNS amplification risk.
+`forwarder` and `both` render `recursion yes` with recursion limited to
+`allow_from`. `authoritative` renders `recursion no`: a query for anything
+outside the local zones is answered REFUSED, and no root `forwarders` block is
+emitted.
 
 ```yaml
 dns:
@@ -74,10 +67,9 @@ dns:
 
 ## Forwarding resolver
 
-The minimum viable resolver is a set of listen addresses, an ACL, and
-upstreams. This is the full configuration of a site router that forwards one
-internal domain and its reverse space to an internal resolver and everything else
-to a public one:
+A resolver needs listen addresses, an ACL, and upstreams. This site router
+forwards one internal domain and its reverse space to an internal resolver and
+everything else to a public one:
 
 ```yaml
 dns:
@@ -92,7 +84,7 @@ dns:
       - iface(clients)        # 10.0.20.2
       - vips(clients)         # 10.0.20.1  (VRRP VIP)
       - iface(guest)          # 10.0.30.2
-      - iface(dum0)           # 10.0.0.53
+      - iface(svc)            # 10.0.0.53
     allow_from:
       - 10.0.10.0/24
       - 10.0.20.0/22
@@ -128,13 +120,10 @@ Server fields:
 | `views` | split-horizon views |
 | `extra` | raw lines appended inside `options` |
 
-`allow_from` is **mandatory** when the server is enabled. BIND would otherwise
-apply its own defaults, and an empty ACL means a resolver nobody can use.
+`allow_from` is mandatory when the server is enabled.
 
-`cache.disabled: true` renders `max-cache-ttl 0` and `max-ncache-ttl 0` rather
-than a zero-sized cache: every answer becomes non-cacheable while the cache
-structures stay allocated, which is the well-behaved way to express "do not
-cache" in BIND.
+`cache.disabled: true` renders `max-cache-ttl 0` and `max-ncache-ttl 0`, so no
+answer is cached.
 
 ### Listen address references
 
@@ -144,41 +133,29 @@ A `listen` entry is one of:
 - `iface(<name>)`, the static host addresses of that interface or VLAN
 - `vips(<name>)`, the VRRP virtual addresses associated with that interface
 
-The reference forms exist because interfaces are selected by MAC or by index
-(see [interfaces.md](interfaces.md)), so `wan` stays `wan` even when the NIC
-becomes `eth2` on the next box. Literal IPs in the DNS config would silently go
-stale in exactly the situation the rest of the config is designed to survive.
-
-Resolution is pure, it reads the config, never the live system, so
-`routier plan` stays safe to run anywhere. Addresses are sorted and
-de-duplicated, and split into `listen-on` / `listen-on-v6` by family. An
-interface whose only address is `dhcp` or `slaac` cannot be a listen target
-(the address is unknowable at render time) and is rejected by validation; use a
-literal or `0.0.0.0` there.
+References follow the interface definitions (see
+[interfaces.md](interfaces.md)), so the DNS config does not repeat addresses.
+They are resolved from the config, not from the live system. An interface
+whose only address is `dhcp` or `slaac` cannot be a listen target and is
+rejected by validation; use a literal or `0.0.0.0` there.
 
 ## VRRP virtual addresses
 
-Listening on a VRRP VIP is a normal thing for an HA pair to want: clients point
-at the VIP, and whichever node holds it answers. But the VIP does not exist on
-the BACKUP node, and BIND binds its `listen-on` addresses when it starts or
-reconfigures.
-
-Routier handles this by emitting
+The VIP does not exist on the BACKUP node, and BIND binds its `listen-on`
+addresses when it starts or reconfigures. Routier therefore emits
 
 ```
 net.ipv4.ip_nonlocal_bind = 1
 net.ipv6.ip_nonlocal_bind = 1
 ```
 
-into the rendered sysctl whenever any `listen` entry is a `vips(...)` reference
-- unless you have already set `net.ipv4.ip_nonlocal_bind` yourself, in which
-case your value wins. With it, `named` binds the VIP at startup whether or not
-the address is currently present, and no keepalived transition hook is needed.
+whenever a `listen` entry is a `vips(...)` reference, unless `sysctl` sets
+`net.ipv4.ip_nonlocal_bind` itself. `named` then binds the VIP whether or not
+the address is present.
 
-Note this is a **global** kernel toggle, not a per-socket one; it allows any
-process on the box to bind a non-local address. If you would rather not enable
-it, the alternative is `listen: [0.0.0.0]` with the firewall restricting who can
-reach port 53, at the cost of the per-address precision.
+This kernel setting is global: any process can then bind a non-local address.
+The alternative is `listen: [0.0.0.0]` with the firewall restricting who can
+reach port 53.
 
 ## Authoritative zones
 
@@ -230,12 +207,10 @@ only. `soa.email` is written in either form, `hostmaster@home.arpa` or
 
 ### Nameservers need address records
 
-Every name in `nameservers` that falls **inside** the zone must also have an
-`A` or `AAAA` record in that zone. This is not a style preference:
-`named-checkzone` treats missing NS glue as an **error**, not a warning, so the
-zone would be rejected at apply time. Validation catches it first, with a
-message naming the nameserver. A nameserver outside the zone needs no glue and
-is accepted as-is.
+Every name in `nameservers` that falls inside the zone must also have an `A`
+or `AAAA` record in that zone, otherwise BIND rejects the zone. Validation
+reports it with the name of the nameserver. A nameserver outside the zone needs
+no glue.
 
 ### Primary and secondary zone transfers
 
@@ -287,9 +262,9 @@ rejected before apply because BIND does not allow them there.
 ```yaml
 zones:
   - name: example.net
-    primaries: [198.51.100.12, "fd00:42::2"]
+    primaries: [198.51.100.12, "2001:db8:42::2"]
     transfer_source: 198.51.100.11
-    transfer_source_v6: fd00:42::1
+    transfer_source_v6: "2001:db8:42::1"
 ```
 
 `secondaries` renders a zone-specific `allow-transfer`, requiring the source IP
@@ -305,13 +280,12 @@ policy; declared DHCP-managed zones can use `secondaries` to override it.
 
 ### Automatic serials
 
-If `soa.serial` is set, it is used verbatim and the operator must advance it
-when editing the zone. Otherwise pure rendering uses a deterministic content
-hash. Under the apply lock, Routier compares the rendered zone with its existing
-file while ignoring the serial: unchanged content keeps the existing serial,
-and changed content advances it by one with 32-bit wraparound. Initial zones
-use the rendered hash. CLI plans and API render diffs use the same read-only
-serial preparation against existing files. DHCP-managed zones retain their dynamic serial handling.
+If `soa.serial` is set, it is used verbatim and must be advanced by hand when
+the zone changes. Otherwise Routier manages it: an apply that leaves the zone
+content unchanged keeps the serial, and a change advances it by one. A new
+zone starts from a serial derived from its content. `routier plan` and the
+render diff show the serial the apply will write. DHCP-managed zones keep
+their dynamic serials.
 
 ### Reverse zones
 
@@ -448,38 +422,28 @@ Clients in `192.168.0.0/24` get `ns1.example.net` at `2001:db8:1::1`, `api` at
 `2001:db8:9::38`, and no other unique local address; everyone else, the
 secondary at `10.0.0.2` included, gets the zone as declared.
 
-How it renders:
+Behaviour to know:
 
-- An `acl routier_view_<name>` per declared view. The `default` view matches
-  `!routier_view_<name>; ... any;`, so it comes first in `named.conf` and still
-  only catches the clients left over. BIND requires a zone to be defined before
-  another view can share it.
+- The `default` view comes first in `named.conf` and matches only the clients
+  no declared view matches.
 - Every declared view shares the top-level zones, and the zones DHCP updates,
-  with `in-view "default"`: one zone in memory, one file, one serial, and
+  with the `default` view: one zone in memory, one file, one serial, and
   dynamic updates seen by every view. Transfers and notifications to
   secondaries come from the `default` view only, so the secondaries must not
   match a declared view.
-- A view with `exclude_addresses` or `overrides` gets a response policy zone,
-  `routier.rpz`, in `/etc/bind/zones/views/<view>/`. Each excluded prefix
-  becomes an `rpz-ip` trigger that turns an answer containing such an address
-  into an empty answer for that type, and each rewritten prefix an `rpz-ip`
-  trigger whose local data are the replacement addresses. BIND applies name
-  triggers before address triggers and picks the longest matching address
-  trigger, which gives the precedence above. A name with overrides, or with
-  an RRset whose addresses fall under different rules (kept, excluded or
-  rewritten), becomes a name trigger carrying the name's records with the
-  overrides and address rules applied, since an address trigger would replace
-  the whole RRset. The policy zone answers no queries itself and is never
+- `exclude_addresses`, `rewrite_addresses` and `overrides` are implemented as
+  a response policy zone of the view (`routier.rpz`, under
+  `/etc/bind/zones/views/<view>/`). It answers no queries itself and is never
   transferred.
 - Each declared view inherits the top-level `forward` entries; its own entries
   win for the same domain. `recursion` and `upstreams` work as in any view.
 
 Response policies apply to recursive queries, which is what stub resolvers and
 forwarders send. A query with recursion disabled (`dig +norec`) gets the zone
-as declared. The rewrites are computed from the configured records: a name
-trigger replaces every record of that name, so records added to the same name
-by DHCP updates are hidden in that view, while `rpz-ip` triggers, excluded and
-rewritten prefixes alike, also catch dynamic and recursive answers.
+as declared. Overrides, and names whose records fall under different address
+rules, replace every record of that name, so records added to the same name
+by DHCP updates are hidden in that view. Excluded and rewritten prefixes also
+apply to dynamic and recursive answers.
 
 Rules checked by validation:
 
@@ -504,9 +468,9 @@ including one with `mirror_zones`.
 
 ## Private and internal domains
 
-BIND ships defaults built for a public recursive resolver, and two of them
-break an internal, unsigned domain. For every `forward[].domain` and every
-`zones[].name` that does not set `dnssec: true`, Routier emits the countermeasure:
+Two BIND defaults break an internal, unsigned domain. For every
+`forward[].domain` and every `zones[].name` that does not set `dnssec: true`,
+Routier emits:
 
 ```
 validate-except {
@@ -516,35 +480,18 @@ validate-except {
 disable-empty-zone "10.in-addr.arpa";
 ```
 
-Each addresses a different failure:
+- `validate-except` keeps DNSSEC validation from turning answers for an
+  unsigned internal zone under a signed parent into SERVFAIL.
+- `disable-empty-zone` keeps BIND's built-in empty zones (RFC 1918 reverse
+  spaces, `home.arpa`, `resolver.arpa`, `service.arpa` and others) from
+  shadowing a forwarded or local zone of the same name with NXDOMAIN. It is
+  emitted only for names that have a built-in empty zone, the `in-addr.arpa`,
+  `ip6.arpa`, `home.arpa`, `resolver.arpa`, `service.arpa` and `empty.arpa`
+  families.
 
-1. **`validate-except`, SERVFAIL from DNSSEC validation.** When validation is
-   on, an internal server serving an unsigned zone under a signed parent yields
-   a bogus answer, and bogus answers are returned as SERVFAIL rather than as
-   data. `validate-except` marks the domain as an island of trust.
-   `validate-except` takes a **list**; BIND rejects repeated statements, so all
-   exempt domains are emitted in one block.
-2. **`disable-empty-zone`, NXDOMAIN from a built-in empty zone.** With
-   `empty-zones-enable` (BIND's default), BIND serves empty zones for the
-   RFC 1918 reverse spaces, `home.arpa`, `resolver.arpa`, `service.arpa` and a
-   long tail of others. A built-in empty zone **shadows** a `forward` or
-   `primary` zone of the same name: the query never reaches your server and
-   every lookup returns NXDOMAIN with no upstream traffic on the wire.
-
-`disable-empty-zone` is emitted only for names that actually have a built-in
-empty zone, the `in-addr.arpa`, `ip6.arpa`, `home.arpa`, `resolver.arpa`,
-`service.arpa` and `empty.arpa` families. Emitting it for an ordinary domain
-like `corp.example` would be a no-op that BIND warns about on every apply, so it
-is left out.
-
-Note that `home.arpa`, the conventional choice for an internal zone, and the
-example above, **is** on the empty-zone list. An internal `home.arpa` without
-`disable-empty-zone` silently returns NXDOMAIN for everything.
-
-Set `dnssec: true` on a `forward` or `zones` entry when that domain is genuinely
-DNSSEC-signed and you want it validated. Routier then omits it from
-`validate-except`. Setting it on an unsigned internal domain reintroduces
-failure mode 1 in full.
+Set `dnssec: true` on a `forward` or `zones` entry when that domain is signed
+and should be validated; Routier then omits it from `validate-except`. On an
+unsigned domain this brings back the SERVFAIL answers.
 
 `dns.server.dnssec` (the server-level flag) controls whether validation runs at
 all, `dnssec-validation auto` when set, `no` when not. It is off by default.
@@ -622,56 +569,34 @@ support). An instance that fails to start fails the apply. Each instance uses
 one worker thread unless `threads` is set. DHCP dynamic updates stay on the
 main resolver.
 
-Friend hello reports `dns_vrf: true`, so fleet controllers can refuse to stage
-these settings on routers that do not support them.
+## Applying changes
 
-## How Routier talks to named
-
-BIND is driven over its **rndc control channel** on `127.0.0.1:953`, keyed by
-`/etc/bind/rndc.key`. The key is generated with `rndc-confgen` on first apply if
-it does not already exist, and is owned by `named` with mode `0640`. Unlike
-Kea's unix control socket, this is a loopback TCP port; it is bound to
-`127.0.0.1` and its `allow` list is `127.0.0.1` only.
-
-Validation happens in two places, for a reason:
-
-- **Zone files, before they are written**, with `named-checkzone <origin>
-  <file>`. Zone files are self-contained, so they validate in a staging
-  directory and a bad zone aborts the apply before anything reaches disk.
-- **`named.conf`, after it is written**, with `named-checkconf`. The config
-  references its zone files by absolute path, so it can only be validated once
-  those files exist, the same reason Kea's config is validated in place. A
-  non-zero exit aborts the apply and the snapshot rollback fires.
-
-Both gates key off the **exit code**. Both tools emit warnings on healthy input
-(zone hygiene notes, unused-`nodefault` notices), and a warning must not fail an
-apply.
+The main resolver is controlled over rndc on `127.0.0.1:953`, with the key in
+`/etc/bind/rndc.key` (generated on first apply when missing). Zone files are
+validated with `named-checkzone` before they are written, and `named.conf`
+with `named-checkconf` after; a failure aborts the apply and rolls it back.
+Warnings do not fail an apply.
 
 Reload is as narrow as the change allows:
 
-1. Only zone data changed → `rndc reload <zone>` for each changed zone. Nothing
-   else is touched, and no cache is dropped. Because each zone is its own render
-   artifact, a one-record edit reloads exactly one zone.
-2. `named.conf` changed → `rndc reconfig`, which loads new and changed zones
+1. Only zone data changed: `rndc reload <zone>` for each changed zone, without
+   dropping the cache.
+2. `named.conf` changed: `rndc reconfig`, which loads new and changed zones
    without disturbing the rest.
-3. `rndc` unreachable → `rc-service named reload`, then `restart` as a last
+3. `rndc` unreachable: `rc-service named reload`, then `restart` as a last
    resort.
-4. `named` not running → `rc-service named start`.
+4. `named` not running: `rc-service named start`.
 
-Zone files for zones that have left the config are removed on apply, so a
-deleted zone does not linger on disk.
-
-Ordering: `named` is reloaded **before** Kea, so the resolver is answering
-before DHCP starts handing its address out to clients. See
-[architecture.md](architecture.md).
+Zone files of zones removed from the config are deleted on apply. `named` is
+reloaded before Kea, so the resolver answers before DHCP hands out its
+address (see [architecture.md](architecture.md)).
 
 ## Firewall
 
-In DNS settings, **Disable automatic DNS firewall rules** sits beside
-**Open the firewall on**. Enabling it hides the interface selector and suppresses
-only automatic DNS allow rules. Existing interface selections are retained, so
-turning it off restores them. BIND listen addresses and client access settings
-continue to apply. Other services keep their automatic firewall rules.
+`disable_auto_rules` (**Disable automatic DNS firewall rules** in the DNS
+settings) suppresses the automatic DNS allow rules only. The `allow_inbound`
+list is kept, so turning it off restores the rules; other services keep their
+automatic rules.
 
 ```yaml
 dns:
@@ -694,12 +619,9 @@ which emits, for each listed interface and each address family present in
 iifname $lan_interfaces ip saddr $dns_allow_from meta l4proto { tcp, udp } th dport 53 accept comment "routier: dns"
 ```
 
-The rule uses the configured `port`, so a non-default `dns.server.port` is
-followed automatically. Unlike the BGP and OSPF auto-allows, the DNS rule is
-scoped by the resolver's own `allow_from` ACL rather than by the interface's
-subnet: a resolver's clients are routed, not necessarily on-link, so subnet
-scoping would drop legitimate queries. Firewall and daemon therefore always
-agree on who may query.
+The rule follows `dns.server.port`. Unlike the BGP and OSPF auto-allows, it is
+scoped by `allow_from` rather than by the interface's subnet, since resolver
+clients are often routed rather than on-link.
 
 `allow_inbound` accepts an interface, VLAN, WireGuard or tunnel name. A name
 matching none of those emits no rule and logs a warning rather than failing the
@@ -726,7 +648,7 @@ See [firewall.md](firewall.md).
 | `GET /api/dns/queries/stream` | live query log (needs `log_queries: true`) |
 
 `GET /api/dns/stats` returns 200 with `running: false` when `named` is not
-running, rather than an error, so the UI can show "stopped" instead of a failure.
+running.
 
 The same operations exist on the CLI:
 
@@ -739,10 +661,9 @@ routier dns flush [name]          flush the cache or one name
 routier dns reload [zone]         reconfigure, or reload one zone
 ```
 
-Zone views report both what the config **declares** and whether the running
-server actually **answers** for the zone, with its live SOA serial. A zone that
-is declared but unanswered is the signature of a zone that failed to load, and
-is worth checking against the named log.
+Zone views report both what the config declares and whether the running server
+answers for the zone, with its live SOA serial. A zone that is declared but not
+answered failed to load; the named log has the reason.
 
 ## Migrating from VyOS `service dns forwarding`
 
@@ -760,7 +681,7 @@ is worth checking against the named log.
 | `no-serve-rfc1918` | inverted: Routier emits `disable-empty-zone` for the RFC 1918 reverse spaces you actually forward or serve |
 | `port <n>` | `dns.server.port` |
 | `system` | set `dns.server.upstreams` explicitly |
-|, | `dns.server.zones` has no VyOS equivalent; VyOS forwards only |
+| (none) | `dns.server.zones` has no VyOS equivalent; VyOS forwards only |
 
 ## Not supported
 
@@ -768,12 +689,10 @@ is worth checking against the named log.
   and renders `dnssec-policy default` with `inline-signing`, but Alpine's `bind`
   and `bind-tools` packages do not ship `dnssec-keygen`/`dnssec-signzone`, so key
   management is not yet wired up. Treat signing as untested.
-- **Zone transfers out.** `allow-transfer { none; }` is rendered
-  unconditionally; Routier does not model secondaries of its own zones. BIND is
-  capable of it, so this is a schema gap rather than a daemon limitation.
-- **Dynamic UPDATE.** `allow-update { none; }` is rendered unconditionally.
-  Routier owns the zone files, and an out-of-band update would be overwritten on
-  the next apply.
-- **Response policy zones / blocklists.** Not modelled.
+- **Dynamic UPDATE of declared zones.** Declared zones render
+  `allow-update { none; }`: Routier owns their zone files, and an out-of-band
+  update would be overwritten on the next apply. Only the zones fed by DHCP
+  accept updates, with their TSIG key.
+- **Blocklists.** Response policy zones of your own are not modelled.
 - **DNS statistics history.** Statistics are live only; they are not recorded
   into the stats database the way interface and BGP metrics are.

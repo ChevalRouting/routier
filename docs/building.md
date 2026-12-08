@@ -2,7 +2,7 @@
 
 Routier ships as a signed Alpine `apk`. Everything builds inside a podman
 container, so the host only needs `podman`, `task` and `git`; any Linux
-distro works, not just Alpine.
+distro works.
 
 ## Build the packages
 
@@ -31,20 +31,39 @@ repository index of the directory, each build gets its own signed index,
 Builds made before this layout stay in `dist/<arch>/`.
 
 `ALPINE_VERSION` in `Taskfile.yml` is the only place that names the Alpine
-release. The tasks pass it to every Dockerfile as a build argument, the
-builder image is tagged with it, the ISO scripts take their mirror from the
-container's `/etc/alpine-release`, and the aports checkout lives in
-`dist/aports-<release>`. Kernel pins are per release in `kernels/<release>`
-(see [NAT64](nat64.md#installation)); a release without such a file does not
-build.
+release; the builder image, the ISO mirror and the aports checkout
+(`dist/aports-<release>`) follow it. Kernel pins are per release in
+`kernels/<release>` (see [Kernel pins](#kernel-pins)); a release without such a
+file does not build.
+
+Useful variants:
+
+```bash
+task apk VERSION=0.5.4 RELEASE=1     # bump the -rN package release
+task apk VERSION=0.5.4 LOCAL_ANYK=1  # build against a local ../anyk checkout
+task apk VERSION=0.5.4 ALPINE_VERSION=3.23  # build for another Alpine release
+task apk_debug VERSION=0.5.4         # interactive shell in the builder image
+```
+
+### Kernel pins
+
+`kernels/<release>` lists one kernel per flavor as
+`<flavor> <kernel version> <jool source>`, and the build produces
+`routier-kernel-<flavor>` for each (see [NAT64](nat64.md#installation)).
+`alpine` as the Jool source depends on Alpine's `jool-modules-<flavor>` for
+that exact kernel; `build` compiles the Jool modules against the pinned kernel.
+To move a release to new kernels, edit the file and build; the build installs
+every listed kernel's headers and verifies each module's vermagic.
+`scripts/test-kernel-apk.sh` checks a flavor's package in a disposable Alpine
+container: module vermagic, ownership, the kernel pin and configuration
+preservation.
 
 ## Patched FRR
 
 `packaging/frr/<release>/` holds the FRR package source routier ships for an
 Alpine release: the aports `community/frr` APKBUILD of that release with its
 files, its `pkgrel` bumped, and the backported fixes as patches. For Alpine
-3.24 it is aports `3.24-stable` (commit `f7878822`, frr `10.6.1-r0`) built as
-`10.6.1-r3` with two backports:
+3.24 it is the aports `3.24-stable` FRR with two backports:
 
 - `evpn-import-ipv6-nexthop.patch`, FRR commit
   [`99df15ec40`](https://github.com/FRRouting/frr/commit/99df15ec40f04cd7dad0beed54dff183886be30c)
@@ -55,8 +74,7 @@ files, its `pkgrel` bumped, and the backported fixes as patches. For Alpine
   ([PR #23606](https://github.com/FRRouting/frr/pull/23606), master only): without it, a local type-5 route stays
   advertised with its old VTEP when the VRF best path of a prefix moves, until bgpd restarts.
 
-`r1` was an unsigned lab build; `r2` carried only the first patch. The build options, LTO and the test suite are the
-official package's.
+The build options, LTO and the test suite are the official package's.
 
 ```bash
 task frr VERSION=0.5.4 RELEASE=1     # ALPINE_VERSION selects packaging/frr/<release>
@@ -139,8 +157,8 @@ list in `scripts/prefetch.sh` and re-run `task prefetch`.
 | `<dir>/frr/<version>-<key>` | | the router packages and build index of the patched FRR, used by the workflow only |
 
 The directory is a path on the container engine's host. Without `BUILD_CACHE`,
-builds use `dist/cache` and `dist/aports-<alpine>` as before. The workflow
-sets it to `/var/lib/routier-runner/cache/<arch>` on the build runners.
+builds use `dist/cache` and `dist/aports-<alpine>`. The release workflow sets
+it to a per-architecture directory on its runners.
 
 ## Build the MCP binary
 
@@ -164,15 +182,6 @@ Go installation on the host and avoid Docker entirely:
 
 ```bash
 task mcp NATIVE=true VERSION=0.5.4
-```
-
-Useful variants:
-
-```bash
-task apk VERSION=0.5.4 RELEASE=1     # bump the -rN package release
-task apk VERSION=0.5.4 LOCAL_ANYK=1  # build against a local ../anyk checkout
-task apk VERSION=0.5.4 ALPINE_VERSION=3.23  # build for another Alpine release
-task apk_debug VERSION=0.5.4         # interactive shell in the builder image
 ```
 
 ## Local repository
@@ -243,7 +252,7 @@ Once at least one version exists, the in-development `docs/` is hidden from the
 built site: `/docs` serves the newest released version and the navbar dropdown
 switches between the released lines.
 
-## Database generation
+## Development tools and code generation
 
 The host development prerequisites are Docker, Task, and Git. Go, sqlc, swag,
 oapi-codegen, OpenAPI Generator, Java, and Node-based generation tools run from
@@ -407,9 +416,9 @@ each architecture, which also adds the FRR build, `iso`, `counter set`),
 builds the site with
 `scripts/build-site.sh` and mirrors it with `repo.sh site`, then pushes the
 copy back with `rsync --delete-delay --delay-updates`, so new packages appear
-together with the index that lists them. The transfer is rsync over SSH to
-the `routier-site` rsync module of the server, which should be the only
-module the publishing key can reach.
+together with the index that lists them. The transfer is rsync over SSH to an
+rsync module of the server, which should be the only module the publishing key
+can reach.
 
 The workflow reads these settings from the repository:
 
@@ -456,17 +465,14 @@ on stable. A package already published under the same name is kept as it is,
 so adding the same FRR build again, even rebuilt, changes nothing. `promote`
 copies only routier packages; stable receives FRR when a tag is built.
 
-Every change to a channel copies its packages to a staging directory, rebuilds
-and signs `APKINDEX.tar.gz`, checks that the index describes every package and
-carries the signature, then publishes new packages first, the index next and
-deletes pruned packages last, so clients never see an index that names a
-missing package. Each file is written next to its destination and renamed into
-place.
+Channel changes publish new packages first, the signed index next and delete
+pruned packages last, so clients never see an index that names a missing
+package.
 
 ## Task runner
 
-Build commands are defined in `Taskfile.yml` (Task v3). Install Task with
-`brew install go-task` on macOS, or follow the [Task installation guide](https://taskfile.dev/docs/installation).
+Build commands are defined in `Taskfile.yml` (Task v3, see the
+[installation guide](https://taskfile.dev/docs/installation)).
 Run `task --list` to see the available commands; running `task` builds all binaries.
 Options retain the `NAME=value` syntax, for example `task build NATIVE=true EMBED=1`.
 Individual binaries can be built with `task build-routier` or `task build-routier-ui`.

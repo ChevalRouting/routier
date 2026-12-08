@@ -230,8 +230,8 @@ wrapper is built in fixed slots:
   hook, running before the user's outbound rules.
 - BGP instances in VRFs keep binding the user's maps directly.
 
-Moving neighbors onto the wrappers rebinds their route-maps in one FRR reload.
-FRR applies the change with a soft refresh, without resetting the sessions.
+Rebinding a neighbor's route-maps is applied with a soft refresh, without
+resetting the session.
 
 ### Kernel route map
 
@@ -276,9 +276,7 @@ interface listed under `routing.vrfs.<vrf>` must belong to that VRF.
 Multihop BFD (UDP 4784) is added on an interface only when a neighbor of the
 same BGP instance has `bfd: true`, `ebgp_multihop` above 1 and an address in
 that interface's subnets: FRR runs such a session as multihop even on a shared
-link. Other multihop peers are not on a connected subnet, so a subnet-scoped
-rule could not admit them anyway; their source and path are only known to the
-operator, who adds that rule in the firewall.
+link. For other multihop peers, add the firewall rule yourself.
 
 ## OSPF / OSPFv3
 
@@ -361,7 +359,7 @@ sysctl:
   net.ipv4.conf.all.rp_filter: "2"
 ```
 
-UI: **Network > Routing**, with tabs for static, BGP, OSPF, PBR, and the rest.
+UI: **Network › Routing**, with tabs for static, BGP, OSPF, PBR, and the rest.
 The dashboard BGP card deep-links to the BGP neighbors tab.
 
 ## EVPN

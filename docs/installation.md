@@ -65,8 +65,9 @@ Every release publishes a UEFI qcow2 image,
 and
 [`routier-latest-cloud-aarch64.qcow2`](%%REPO_URL%%/cloud/routier-latest-cloud-aarch64.qcow2),
 with Alpine on the `virt` kernel, Routier, cloud-init and sshd already
-installed; `task cloud` builds the same image (see [building.md](building.md)). The root filesystem grows to the size of
-the instance disk on first boot, and the serial console is enabled.
+installed; `task cloud` builds the same image (see [building.md](building.md)).
+The root filesystem grows to the size of the instance disk on first boot, and
+the serial console is enabled.
 
 cloud-init configures the network and the default `alpine` user, which signs
 in over SSH with the keys from the user-data and has passwordless `doas`. A
@@ -141,7 +142,8 @@ apk update && apk add routier
 builds; `stable` holds tagged releases once they exist (replace `nightly` with
 `stable` in the line above). Packages are built per Alpine release, so the
 channel sits under the release branch (`v3.24/nightly`); see
-[Alpine release upgrade](#alpine-release-upgrade) to move to the next one. Keeping the channel in `/etc/apk/repositories` lets
+[Alpine release upgrade](#alpine-release-upgrade) to move to the next one.
+Keeping the channel in `/etc/apk/repositories` lets
 `apk upgrade` and the System › General › Updates page install new builds. The
 ISOs and cloud images list the channel they were built from.
 
@@ -188,8 +190,8 @@ writing `/etc/routier/config.yml` by hand and running `routier apply`.
 
 ### Host network takeover
 
-Routier manages interfaces through netlink and service runlevels itself, so
-Alpine's native `networking` (ifupdown) and `dhcpcd` services conflict with it.
+Routier manages interfaces and service runlevels itself, so Alpine's native
+`networking` (ifupdown) and `dhcpcd` services conflict with it.
 Until a configuration is confirmed, the native stack stays in charge: an apply
 that is not confirmed within 60 seconds rolls back, and the `routier` boot
 service does not apply anything while native networking is enabled.
@@ -228,11 +230,9 @@ them, including Routier itself. From a shell:
 apk update && apk upgrade routier
 ```
 
-Routier owns `/boot/grub/grub.cfg` on disk installs. The package sets
-`disable_trigger=1` in `/etc/update-grub.conf` so Alpine's grub trigger does not
-replace it, and an apk commit hook rewrites it for the installed kernel after
-every kernel change, restoring it if anything regenerated it during the
-transaction.
+Routier owns `/boot/grub/grub.cfg` on disk installs and rewrites it after
+every kernel change; edits to that file are not kept. The package disables
+Alpine's grub trigger in `/etc/update-grub.conf` for the same reason.
 
 Config, database and backups are never touched by an upgrade. Peer-facing
 protocol changes are not negotiated, so friend nodes are expected to run the
@@ -307,8 +307,7 @@ index and runs directly.
 - each `extra` entry as written: an `http`, `https` or `file` URL or an
   absolute path, optionally preceded by an `@tag`.
 
-`<branch>` is derived from `/etc/alpine-release` (`v3.24`), so the file follows
-the installed release. Removing `repositories` stops the rendering and keeps
+`<branch>` follows the installed Alpine release (`v3.24`). Removing `repositories` stops the rendering and keeps
 the last rendered file; removing a key from `keys` leaves its file in
 `/etc/apk/keys`, delete it by hand.
 
@@ -330,8 +329,8 @@ reboot
 
 1. It refuses on the live image, while an apply waits for confirmation, while
    another upgrade runs, and for any target other than the next release
-   (`3.23` to `3.24`, no downgrades, no skipped releases) that this routier
-   has packages for (one `kernels/<release>` pin file each).
+   (`3.23` to `3.24`, no downgrades, no skipped releases) and for a release
+   the installed routier has no packages for.
 2. Preflight, without changing the system: it rewrites the repositories in a
    temporary file (Alpine mirror lines and routier channel lines move from
    `v3.23` to `v3.24`, other lines stay), runs `apk update` against it, then
@@ -340,9 +339,7 @@ reboot
    to the target, or if `routier`, `routier-openrc` and the installed
    `routier-kernel-<flavor>` would not be replaced by a build for the target.
    It prints the plan: package counts, the kernel, FRR and routier changes,
-   and the packages downgraded to the target build (keepalived on 3.24 has a
-   lower package release than on 3.23, hence `--available`). `--dry-run`
-   stops here.
+   and the packages downgraded to the target build. `--dry-run` stops here.
 3. It writes a configuration backup to
    `/var/lib/routier/backups/routier-backup-before-alpine-<release>-<time>.tar.zst`
    (`--backup-dir`) and prints the latest config snapshot.

@@ -78,8 +78,8 @@ dns:
 
 ## High availability
 
-`dhcp.ha` pairs the local Kea servers with their peers through Kea's
-`libdhcp_ha.so` hook, so another router keeps serving leases when one fails.
+`dhcp.ha` pairs the local Kea servers with their peers through Kea's HA hook,
+so another router keeps serving leases when one fails.
 The block is the same on every router of the pair:
 
 ```yaml
@@ -113,33 +113,25 @@ lease database from its partner when it starts, then sends every lease update
 to the other peers. Each Kea server runs its own HA listener, so no Control
 Agent is needed.
 
-## How Routier talks to Kea
+## Applying changes
 
-Kea 3.0 deprecated the standalone Control Agent, so each local DHCP server
-exposes its own control socket. Routier talks to those unix sockets directly,
-which also avoids binding a loopback port the appliance may not have. Only
-base commands plus the stock `lease_cmds` hook are used, so a standard Kea
-build is enough; the premium `subnet_cmds`/`host_cmds` hooks are not needed.
-
-Applying DHCP changes uses `config-reload`, which re-reads the rendered config
-without dropping active leases. A failed reload falls back to a restart, and a
+Routier drives each Kea server through its local control socket; no Control
+Agent is used, and a standard Kea build with the stock `lease_cmds` hook is
+enough. Applying DHCP changes uses `config-reload`, which re-reads the rendered
+config without dropping active leases. A failed reload falls back to a restart, and a
 config that fails validation (`kea-dhcp4 -t`) aborts the apply and rolls back.
 
 ## Runtime operations
 
 The DHCP page (and the matching endpoints under `/api/dhcp/`) exposes:
 
-- **Leases**: a live list per subnet, with search (an exact IP is resolved by
-  Kea, anything else is matched server-side), reserved vs dynamic marking,
-  and pagination.
+- **Leases**: a live list per subnet, with search, reserved vs dynamic
+  marking, and pagination.
 - **Reserve from lease**: stages a reservation for a leased host, using a free
   address outside every dynamic pool, applies it, then clears the lease so the
-  client picks up its reserved address on the next request. IPv4 free
-  addresses are found by a deterministic scan that jumps pool ranges; IPv6 by
-  random selection with retry, since a /64 cannot be scanned.
+  client picks up its reserved address on the next request.
 - **Clear lease**: deletes an active lease.
 - **Statistics and live lease events**: key server statistics plus a streamed
   tail of the Kea lease logs.
 
-The same operations exist on the CLI (`routier dhcp ...`), which resolves the
-control endpoint the same way the API does, so both drive the same server.
+The same operations exist on the CLI (`routier dhcp ...`).

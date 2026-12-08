@@ -15,12 +15,12 @@ Create a local registry and keep it readable only by its owner:
 ```yaml
 instances:
   edge-a:
-    url: https://10.0.0.11:8080
+    url: https://192.0.2.11:8080
     token: <routier-api-token>
     tls:
       skip_verify: false
   edge-b:
-    url: https://10.0.0.12:8080
+    url: https://192.0.2.12:8080
     token: <routier-api-token>
     tls:
       skip_verify: true

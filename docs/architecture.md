@@ -10,28 +10,27 @@ same pipeline.
 config.yml ─▶ load + validate ─▶ resolve ─▶ render ─▶ apply ─▶ verify/rollback
 ```
 
-1. **Load and validate** (`pkg/config`). The YAML is parsed into typed Go
-   structs and validated: referential integrity (a subnet's interface must
-   exist, a route map referenced by a neighbor must be defined), value checks
-   (IPs, CIDRs, ASNs, ports), and cross-section rules.
-2. **Resolve** (`pkg/config`, `pkg/friends`). Interface selectors
-   (`prefix[idx]`, `mac(...)`) are resolved to real device names, and
-   friend-published variables are interpolated into the config.
-3. **Render** (`pkg/render`). The config becomes concrete artifacts: FRR
-   configuration, an nftables ruleset, wg-quick files, Kea DHCP server
-   configs, the BIND configuration and its zone files, keepalived, radvd,
-   lldpd, conntrackd, sshd, sysctl and more. Rendering is pure: no system state is
-   touched, which is what makes `routier plan` safe to run anywhere.
-4. **Apply** (`pkg/apply`, `pkg/managers`, `pkg/svc`). Artifacts are written
-   and services reloaded under a global apply lock (an in-process mutex plus a
-   file lock, so the CLI and the daemon cannot race each other).
+1. **Load and validate**. The YAML is parsed and validated: referential
+   integrity (a subnet's interface must exist, a route map referenced by a
+   neighbor must be defined), value checks (IPs, CIDRs, ASNs, ports), and
+   cross-section rules.
+2. **Resolve**. Interface selectors (`prefix[idx]`, `mac(...)`) are resolved
+   to real device names, and friend-published variables are interpolated into
+   the config.
+3. **Render**. The config becomes concrete artifacts: FRR configuration, an
+   nftables ruleset, wg-quick files, Kea DHCP server configs, the BIND
+   configuration and its zone files, keepalived, radvd, lldpd, conntrackd,
+   sshd, sysctl and more. Rendering touches no system state, which is what
+   makes `routier plan` safe to run anywhere.
+4. **Apply**. Artifacts are written and services reloaded under a global
+   apply lock, so the CLI and the daemon cannot race each other.
 5. **Verify or roll back**. Interactive applies arm a watchdog; if the
    operator does not confirm within the timeout, the previous state is
    restored.
 
 ## Apply, in order
 
-`managers.ApplyConfig` performs the steps below. The ordering is deliberate:
+An apply runs the steps below, in this order:
 
 1. Hostname, users and `/etc/resolv.conf` are applied first.
 2. Every artifact whose content changed is written; before the first write, a
@@ -119,29 +118,3 @@ always the single YAML file, and only a confirmed apply writes it.
 ## Boot
 
 At boot, `routier boot` renders and reloads everything, with no watchdog.
-
-## Repository layout
-
-| Path | Contents |
-|------|----------|
-| `cmd/routier` | CLI and daemon entry point |
-| `cmd/routier-ui` | Web UI server entry point |
-| `pkg/config` | Config types, loading, validation, selectors |
-| `pkg/render` | Template rendering of all artifacts |
-| `pkg/apply` | File writing, snapshots, rollback |
-| `pkg/managers` | Apply orchestration, apply lock, pending/watchdog, rollback, boot, friend sync |
-| `pkg/svc` | Service control, reload ordering, service reconciliation |
-| `pkg/net/netlink` | Link/address/route reconciliation |
-| `pkg/server/api` | HTTP APIs (web/UI and REST v1), embedded web app |
-| `pkg/friends` | Peer router protocol (poll, pairing, variables) |
-| `pkg/daemon/kea` | Kea DHCP control-socket client |
-| `pkg/daemon/bind` | BIND rndc client and runtime inspection |
-| `pkg/db` | SQLite storage, embedded migrations and the sqlc-backed persistence facade |
-
-Related packages are grouped by concern: `pkg/net` (netlink, iproute, probe,
-ipcalc), `pkg/daemon` (kea, bind, dhcpcd, keepalived, vtysh), `pkg/telemetry`
-(stats, bondstat, lldp, conntrack), `pkg/server` (api, client, mcpserver),
-`pkg/auth` (identity, unixauth), `pkg/state` (applylog, failures, backup) and
-`pkg/host` (boot, motd, updates).
-| `web/` | React/TypeScript frontend |
-| `tests/` | Integration tests with a mocked service runner |

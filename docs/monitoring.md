@@ -30,28 +30,26 @@ monitoring:
     routes: 60
 ```
 
-Stats history is kept for 30 days. The `routier-ui` daemon prunes older rows
-hourly, and a crontab entry (`routier prune-stats`) does the same so cleanup
-still runs when the UI is stopped. The database uses SQLite incremental
-auto-vacuum, so space freed by pruning is returned to the filesystem.
+Stats history is kept for 30 days. Older rows are pruned hourly, by the
+`routier-ui` daemon and by a `routier prune-stats` crontab entry that runs
+even when the UI is stopped; the freed space is returned to the filesystem.
 
 ## Live traffic
 
-**Monitoring > Network > Live Traffic** shows the throughput of one interface
+**Monitoring › Network › Live Traffic** shows the throughput of one interface
 as it happens, in the manner of `nload`. Incoming and outgoing traffic each get
 a bar graph of the last 60 seconds, with the current, average, minimum and
 maximum rate over that window, the current packet rate, and the total bytes
 the kernel has counted since the interface was created.
 
 `GET /api/stats/live?iface=<name>` streams one sample per second as server-sent
-events. Each sample carries the byte and packet rates computed from the
-interface counters in `/sys/class/net/<name>/statistics`, the counter totals,
+events. Each sample carries the byte and packet rates, the counter totals,
 and the operational state. Nothing is recorded into the stats database.
 
 ## Connectivity probes
 
 Scheduled ICMP checks record reachability and average round-trip time for a
-target. Configure them under **Monitoring > Network > Probes**; the dashboard shows their
+target. Configure them under **Monitoring › Network › Probes**; the dashboard shows their
 latest status and history read-only.
 
 ```yaml
@@ -72,7 +70,7 @@ the `probes` series.
 Routier can run the `lldpd` daemon to discover directly connected switches and
 routers over LLDP (802.1AB) and Cisco's CDP. Each neighbor reports the local
 interface, remote chassis name and management IP, remote port, and VLAN. The
-**Monitoring > Network > Neighbors** section shows these alongside the ARP/NDP tables, and
+**Monitoring › Network › Neighbors** section shows these alongside the ARP/NDP tables, and
 `GET /api/routing/lldp` returns the live view.
 
 Discovery is off by default and enabled per configuration:
@@ -105,7 +103,7 @@ collection interval and served by `GET /api/stats/lldp`.
 Routier samples forwarded and incoming packets, exports them as sFlow v5 to
 any number of collectors, such as an [akvorado](https://github.com/akvorado/akvorado)
 inlet, and keeps a bounded history of the resulting flows in the local SQLite
-database. **Monitoring > Network > Flows** draws that history as a Sankey
+database. **Monitoring › Network › Flows** draws that history as a Sankey
 diagram (source, service and destination, or the interfaces traffic crosses)
 and lists top talkers, services and per-interface traffic.
 
@@ -141,17 +139,13 @@ monitoring:
 - `retention` bounds the local history: flows older than `hours` (default 72)
   are deleted, and only the newest `max_flows` (default 200000) are kept.
 
-Sampling is a set of managed nftables rules in their own `routier_flows`
-table: packets entering a sampled interface (forward and input), packets
-leaving one that did not enter through another sampled interface (forward),
-and the router's own packets leaving one (output). Each rule logs
-one packet in N, before the filter chains, to netlink group 6343; the
-`routier-ui` daemon reads those packets, sends each sample as an sFlow flow
-sample with the input and output interface indexes, and sends interface counter
-samples every 20 seconds. It also groups samples into flows by
-interface, protocol, addresses and ports, closing a flow after 15 seconds
-without packets or 60 seconds after it started, and stores each flow with its
-estimated bytes and packets.
+Sampling runs in nftables rules of their own table, `routier_flows`, ahead of
+the filter chains, so it covers forwarded, incoming and the router's own
+outgoing traffic whatever the firewall decides. The `routier-ui` daemon is the
+sFlow agent: it sends each sample with its input and output interface indexes,
+and interface counter samples every 20 seconds. Locally, samples are grouped
+into flows by interface, protocol, addresses and ports; a flow closes after
+15 seconds without packets or 60 seconds after it started.
 
 The API:
 
@@ -197,7 +191,7 @@ Routier turns the flow history into daily, weekly and monthly reports and can
 mail them. A report covers one complete period and lists the total traffic,
 the 5-minute peak, the IPv4 and IPv6 split, the top speakers, the traffic per
 interface and per interface pair, the busiest services, and every watched
-flow. **Monitoring > Network > Reports** lists the stored reports, shows one
+flow. **Monitoring › Network › Reports** lists the stored reports, shows one
 in detail, previews the email, and resends it.
 
 ```yaml
@@ -302,7 +296,7 @@ the same values as the UI and adds no daemon:
 monitoring:
   exporter:
     enabled: true
-    listen: [10.0.0.1]
+    listen: [192.0.2.1]
     port: 9469
     allow_inbound: [lan]
 ```
@@ -372,9 +366,9 @@ list; a failing `vtysh` answers `502`. Entries are sorted by address, IPv4 first
   "result": {
     "vni": 100,
     "entries": [
-      {"ip": "10.20.0.1", "type": "local", "state": "active", "mac": "aa:bb:cc:00:00:01",
+      {"ip": "198.51.100.1", "type": "local", "state": "active", "mac": "aa:bb:cc:00:00:01",
        "local_seq": 0, "remote_seq": 0, "default_gateway": true},
-      {"ip": "10.20.0.13", "type": "remote", "state": "inactive", "mac": "52:54:00:12:34:57",
+      {"ip": "198.51.100.13", "type": "remote", "state": "inactive", "mac": "52:54:00:12:34:57",
        "vtep": "192.0.2.3", "local_seq": 0, "remote_seq": 1}
     ]
   }
@@ -410,16 +404,21 @@ All of it is read live from the daemon's control socket; unlike interface and
 routing metrics, DNS statistics are not recorded into the stats database, so
 there is no DNS history.
 
+The query view lists up to 500 queries, with filtering, details, pause and
+clear. It starts from the last 50 lines of the query log; queries logged while
+the view is disconnected are not backfilled. `GET /api/dns/queries/stream`
+emits parsed queries as server-sent events; `history=0` skips the initial
+lines.
+
 ## Logs
 
 - `GET /api/logs/stream` - live log stream.
-- UI: **Monitoring > System > Logs**.
+- UI: **Monitoring › System › Logs**.
 
 ## Interface and bond status
 
-Under **Monitor → System**, click an interface in the Network Interfaces stats
-table to open its live status in a modal. Close it to select another interface
-from the stats table. The modal shows kernel link state, flags,
+Under **Monitoring › System**, click an interface in the Network Interfaces
+table to open its live status in a detail sheet. It shows kernel link state, flags,
 MTU, master/parent relationships, counters, and type-specific attributes such
 as VLAN IDs, bridge settings, and tunnel parameters. It uses the equivalent of
 `ip -j -d -s link show dev <name>` and includes raw link details. All interface
@@ -434,16 +433,3 @@ counts alone do not mark a currently healthy bond as degraded.
 `GET /api/system/interfaces/{name}` returns link and optional bond details.
 `GET /api/system/bonds` returns all bond status through the authenticated
 API. Systems without bonding information return no bonds.
-
-## Live DNS queries
-
-Open the DNS page's query view after enabling query logging in Resolver
-settings. The view retains up to 500 queries and supports filtering, expanding
-query details, pausing, and clearing the table. The first connection reads the
-last 50 named log lines, then follows the log across rotation. Resuming and
-reconnecting follow new lines only; queries during a disconnection are not
-backfilled. Connection errors are displayed and retried every three seconds.
-
-`GET /api/dns/queries/stream` emits parsed queries as server-sent events. Pass
-`history=0` to skip the initial log lines. Comment frames establish the
-connection immediately and provide a heartbeat every 15 seconds.

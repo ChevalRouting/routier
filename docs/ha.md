@@ -18,7 +18,7 @@ ha:
     peer_ips: ["10.0.0.3"]
 ```
 
-API: `GET/PUT /api/v1/sessions/{id}/ha`. UI: **Network > HA**.
+API: `GET/PUT /api/v1/sessions/{id}/ha`. UI: **Network › HA**.
 
 ## VRRP
 
@@ -141,12 +141,9 @@ ha:
 Transition hooks reconcile toward the live VRRP state instead of replaying
 keepalived events. An instance is MASTER on this router when one of its VIPs
 is assigned to a local interface, and BACKUP otherwise. Each hook compares
-that state with what is actually running and changes only what differs, so
-hooks must be idempotent. The hooks live in `pkg/svc/vrrphooks.go`; a feature
-that reacts to VRRP state adds one entry to the hook list. The BGP prepend is
-the first hook: it reads the `ROUTIER-VRRP-<id>` entries from the bgpd running
-config and adds or removes `set as-path prepend` where they disagree. The EVPN
-default is the second, the VRF networks are the third.
+that state with what is actually running in FRR and changes only what
+differs: the `set as-path prepend` lines of the `ROUTIER-VRRP-<id>` route-maps,
+the EVPN `default-originate`, and the VRF networks.
 
 The reconcile is a one-shot job. `routier vrrp-sync` runs it from the package
 crontab every 30 seconds, which converges after an FRR restart outside an

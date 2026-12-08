@@ -68,11 +68,9 @@ than extending it.
 
 Each enabled instance runs `sshd` through `ip vrf exec`, so its listening
 sockets belong to that VRF. Its configuration is written to
-`/etc/ssh/vrfs/<name>/sshd_config` and is complete on its own: the merged
-settings, one `ListenAddress` per resolved `listen` entry, the host keys of
-the system sshd (`/etc/ssh/ssh_host_*_key`), and a PID file under
-`/etc/ssh/vrfs/<name>/run/`. Listen addresses must belong to interfaces in the
-named VRF. Without `listen`, the instance accepts connections on every address
+`/etc/ssh/vrfs/<name>/sshd_config` with the merged settings and one
+`ListenAddress` per resolved `listen` entry; it uses the host keys of the
+system sshd. Listen addresses must belong to interfaces in the named VRF. Without `listen`, the instance accepts connections on every address
 of the VRF.
 
 The system sshd service and its configuration are not changed by these
@@ -96,11 +94,8 @@ system sshd for default-VRF traffic.
 
 Use `allow_inbound` with interfaces of the VRF to accept SSH from their
 subnets in the generated firewall, or write explicit rules matching the VRF
-device as the input interface (`iifname "mgmt"`). The host needs Linux VRF process support
-(`ip vrf exec` and its cgroup support).
-
-Friend hello reports `ssh_vrf: true`, so fleet controllers can refuse to stage
-these settings on routers that do not support them.
+device as the input interface (`iifname "mgmt"`). The host needs Linux VRF
+process support (`ip vrf exec` and its cgroup support).
 
 ## sysctl
 
@@ -125,8 +120,8 @@ users:
 ```
 
 Fields: `uid`, `shell`, `home`, `groups`, `ssh_keys`, `system`,
-`password_hash`. Note that UI accounts (web login) are managed separately from
-these system users.
+`password_hash`. Web UI accounts are managed separately from these system
+users.
 
 ## Services
 

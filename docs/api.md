@@ -105,12 +105,10 @@ The answer carries the token (`rtr_api_...`) once; only its SHA-256 is stored.
 `DELETE /api/auth/api-keys/{id}` revokes one. Every key is refused on
 `/api/auth/*`, so a key never manages credentials, its own included.
 
-A key acts as the user who created it. Without `read_only` (the default, and
-the scope of every key created before scopes existed) it has full access: it
-can stage and apply configuration.
+A key acts as the user who created it. Without `read_only` (the default) it
+has full access: it can stage and apply configuration.
 
-A read-only key is limited by the authentication middleware, before any
-handler runs:
+A read-only key is limited as follows:
 
 - Only `GET`, `HEAD` and `OPTIONS` are allowed. Any other method answers
   `403` with a JSON error, for example

@@ -51,7 +51,8 @@ set it to `false` to keep automatic rule creation enabled.
 ## Versioning
 
 The config carries a `version` (`vX.Y.Z`). Routier compares the **major**
-version with its own `CurrentVersion` (`v5.0.0`) and rejects a major mismatch.
+version with the schema version it supports (`v5.0.0`) and rejects a major
+mismatch.
 
 ## Validation
 

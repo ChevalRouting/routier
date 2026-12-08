@@ -4,7 +4,7 @@ Friends are mutually-authenticated peer routers. A friend relationship is the
 substrate for cooperative features: **liveness** monitoring and **derived
 WireGuard** tunnels.
 
-Everything here is available from the web UI (**System > Friends**), the HTTP
+Everything here is available from the web UI (**System › Friends**), the HTTP
 API (`/api/friends/...`), and the CLI (`routier friends ...`).
 
 ## Identity

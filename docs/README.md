@@ -60,7 +60,7 @@ file it will write before anything is applied. More in the
 | [quickstart.md](quickstart.md) | try Routier in a VM from the ISO |
 | [help-test.md](help-test.md) | what to test and how to report it |
 | [installation.md](installation.md) | installation media, cloud images, package install, host takeover, upgrades |
-| [architecture.md](architecture.md) | the load/render/apply pipeline, apply ordering, repository layout |
+| [architecture.md](architecture.md) | the load/render/apply pipeline, apply ordering, watchdog and staging |
 | [configuration.md](configuration.md) | the config model: sections, versioning, staging, apply and rollback |
 
 ### Configuration sections
@@ -95,7 +95,7 @@ file it will write before anything is applied. More in the
 | Page | Purpose |
 |------|---------|
 | [building.md](building.md) | building and testing the Alpine package |
-| [testing.md](testing.md) | test layout and conventions |
+| [testing.md](testing.md) | repository and test layout, test conventions |
 | [code-style.md](code-style.md) | coding rules gofmt and eslint do not enforce |
 | [ui-guidelines.md](ui-guidelines.md) | web UI rules adapted from the GNOME HIG |
 

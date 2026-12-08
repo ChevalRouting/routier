@@ -38,8 +38,8 @@ Fields:
 
 `offload` and `rx_flow_hash` tune the network card through `ethtool`. They
 work on physical NICs and on bonds or VLANs whose feature flags the kernel lets
-you change. routier reads the current state first and only changes what
-differs, so an apply that changes nothing never resets a link.
+you change. Only settings that differ from the current state are changed, so
+an apply that changes nothing never resets a link.
 
 ```yaml
 interfaces:
@@ -83,8 +83,8 @@ interfaces:
     vnet:
       vlan: 210
       vni: 10210
-    addresses: ["10.250.1.1/24", "2001:db8:250:1::1/64"]
-    proxy_neighbors: ["10.250.1.2", "2001:db8:250:1::2"]
+    addresses: ["198.51.100.1/24", "2001:db8:250:1::1/64"]
+    proxy_neighbors: ["198.51.100.2", "2001:db8:250:1::2"]
     bridge:
       members: [site_a_port]
 ```
@@ -112,7 +112,7 @@ VRRP failover groups live under `routing.vrrp` and reference an interface by
 name (see [routing](routing.md)).
 
 API: `GET/PUT /api/v1/sessions/{id}/interfaces`, plus per-item routes for
-get/put/delete. UI: **Network > Interfaces**.
+get/put/delete. UI: **Network › Interfaces**.
 
 ## VLANs
 
@@ -151,9 +151,8 @@ unless `sysctl` sets them.
 
 ## Bonds
 
-A bond aggregates several physical NICs into one logical interface for
-redundancy or throughput. Declare it as a virtual interface with `type: bond`
-and list the member interfaces by their logical names:
+A bond is a virtual interface with `type: bond` whose members are listed by
+their logical names:
 
 ```yaml
 interfaces:
@@ -195,9 +194,9 @@ VRF via their `vrf` field, and routing protocols can run per-VRF
 (`routing.vrfs`).
 
 Routier keeps VRFs apart: each VRF table ends with an `unreachable default`
-(IPv4 and IPv6, metric 4278198272), and the `local` rule moves from priority 0
-to 32765, after the VRF rule, so a host in a VRF cannot reach the router's
-addresses in other tables. When Kea serves an interface that is in a VRF,
+route (IPv4 and IPv6) at a very high metric, so a configured default route in
+the VRF takes precedence, and the `local` rule moves after the VRF rule, so a
+host in a VRF cannot reach the router's addresses in other tables. When Kea serves an interface that is in a VRF,
 Routier sets `net.ipv4.ip_nonlocal_bind` and `net.ipv6.ip_nonlocal_bind` to 1
 (unless `sysctl` sets them) so Kea can bind that interface's address.
 
@@ -364,7 +363,7 @@ anycast gateway of the segment, like EVPN hypervisors running symmetric IRB:
       vni: 10100
       vlan: 100
       gateway:
-        ips: [10.20.0.1/24, "fd20::1/64"]
+        ips: [10.20.0.1/24, "2001:db8:20::1/64"]
         mac: 02:00:00:0a:bc:01
 ```
 
@@ -379,20 +378,15 @@ addresses (`arp_ignore=1`), so it never answers for the gateway. Firewall
 rules, DHCP, router advertisements and proxy neighbors that name the VNet now
 apply to the SVI.
 
-FRR maps an L2VNI to its SVI through the bridge and VLAN of the VNI: zebra
-looks for a VLAN device on the VLAN-aware bridge of the SVD with the VNI's
-VLAN. A VLAN device inside the separate VNet bridge, or the VNet bridge
-itself, is not on that bridge, so without a routed gateway `show evpn vni`
-shows the VNI with the default tenant VRF and no ARP. With it, zebra puts the
-VNI in the SVI's VRF, learns ARP and ND of local hosts on the SVI, advertises
-them as type-2 routes with their IP and the VRF's L3VNI and router MAC, and
-installs remote hosts as `/32` and `/128` routes through the L3VNI SVI.
-Those host routes win over the connected subnet, so routed traffic to a host
-behind another VTEP leaves through the L3VNI and is never bridged over the
-L2VNI. The prefix lengths give the connected subnet, so a silent local host is
-resolved on the SVI. The VNet VRF needs an `l3vni` on the same transport, and
-`advertise_all_vni` must be set in the BGP EVPN configuration (see
-[VRFs](#vrfs)).
+With the SVI on the transport bridge, FRR puts the VNI in the VNet VRF, learns
+ARP and ND of local hosts on the SVI, advertises them as type-2 routes with
+their IP, the VRF's L3VNI and router MAC, and installs remote hosts as `/32`
+and `/128` routes through the L3VNI. Those host routes win over the connected
+subnet, so routed traffic to a host behind another VTEP leaves through the
+L3VNI and is never bridged over the L2VNI. Without a routed gateway,
+`show evpn vni` shows the VNI in the default tenant VRF with no ARP. The VNet
+VRF needs an `l3vni` on the same transport, and `advertise_all_vni` must be set
+in the BGP EVPN configuration (see [VRFs](#vrfs)).
 
 The gateway MAC is shared by every gateway of the segment, routers and
 hypervisors: hosts keep the gateway's ARP or ND entry when they move between
@@ -411,10 +405,7 @@ or overlaps another gateway IP, a mix of IPs with and without prefix length,
 and a MAC that is the MAC of an interface selected with `mac(...)`. Apply
 refuses a gateway MAC that another link of the router already carries.
 `addresses` stays optional and must be other addresses of a gateway subnet with
-the same prefix length; they share the gateway MAC. `vnet.gateway` keeps the
-same shape (`ips`, `mac`) in both forms, so a generator that renders it, for
-example from the gateway addresses of an IPAM with their prefix length, owns
-only that section.
+the same prefix length; they share the gateway MAC.
 
 Switching a VNet to or from a routed gateway replaces its device (the bridge
 becomes a VLAN device or back), which briefly interrupts the segment on that
@@ -438,8 +429,8 @@ L3VNI:
       vlan: 200
       vni: 10200
       gateway:
-        ips: [10.20.0.1, "fd20::1"]
-    addresses: ["10.20.0.2/24", "fd20::2/64"]
+        ips: [10.20.0.1, "2001:db8:20::1"]
+    addresses: ["10.20.0.2/24", "2001:db8:20::2/64"]
 ```
 
 Each routier keeps its own address in `addresses` (use a different one per
@@ -479,4 +470,4 @@ interfaces:
 
 Fields: `mode` (required), `local`, `remote`, `ttl`, `addresses`, `mtu`.
 
-UI: **Network > Interfaces**.
+UI: **Network › Interfaces**.
